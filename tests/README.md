@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.62.1:** `earnings-archive.test.js` checks the owner-approved forward cycle 2026 → 2027 → 2024 → 2025 → 2026, wrapping at the latest saved year; the current-year start and earliest-year edge remain covered. Release stamps 1.62.1/v335; the E6 pinned floor is 1.53.1.
+
 **v1.62.0:** `roster-reconcile.test.js` checks selective unchecked removals, manual and other-month protection, incomplete rosters, stale reviews, cancellation and storage failure. `roster-live-reconcile.test.js` imports the owner's updated December 2026 and January 2027 PDFs, calculates, reviews, saves and undoes. `roster-pdf.test.js` exercises the same removal and undo flow with a synthetic roster. The year-toggle regression is in `earnings-archive.test.js`. Release pins: 1.62.0/v334; the dev-ui ladder's pinned floor is 1.53.0.
 
 | Suite | Feature contract |
