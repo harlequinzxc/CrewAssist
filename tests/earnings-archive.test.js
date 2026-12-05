@@ -1286,6 +1286,28 @@ function todayYmd() {
       R.eq(d.getElementById('ca-arch-seg-year').textContent, '2026', 'third tap is +1 - back to the current year');
       d.getElementById('ca-arch-seg-year').click(); await wait(150);
       R.eq(d.getElementById('ca-arch-seg-year').textContent, '2025', 'the cycle wraps to the earliest again');
+      // Future saved earnings must remain reachable after cycling through the default year.
+      const beforeFuture = w.localStorage.getItem('crewAssist.archive');
+      const futureEntries = JSON.parse(beforeFuture);
+      futureEntries.push({ id: 'future-year-test', monthKey: '2027-01', sectorDate: '2027-01-04', flightType: 'Layover', stationDisplay: 'LHR', amount: 100 });
+      w.localStorage.setItem('crewAssist.archive', JSON.stringify(futureEntries));
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2026', 'cycle passes through default year');
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2027', 'saved future year is reachable');
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2025', 'future year wraps to earliest saved year');
+      // With the default year also earliest, the first cycle must still advance.
+      w.localStorage.setItem('crewAssist.archive', JSON.stringify(futureEntries.filter(e => e.monthKey.slice(0, 4) !== '2025')));
+      d.querySelector('.ca-arch-seg[data-scope="month"]').click();
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2026', 'year view starts on default when it is earliest');
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2027', 'first cycle advances when default is earliest');
+      w.localStorage.setItem('crewAssist.archive', beforeFuture);
+      d.querySelector('.ca-arch-seg[data-scope="month"]').click();
+      d.getElementById('ca-arch-seg-year').click();
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
       const junBar = d.querySelector('.ca-arch-barcol[data-mk="2025-06"]');
       R.ok(!!junBar, 'the year view shows the selected year\u2019s months as bars');
       junBar.click(); await wait(150);
