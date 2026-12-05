@@ -18995,7 +18995,7 @@ SLOT|Special Lve others`;
                     if (yrs.length) {
                         const sel = archState.yearSel || cur;
                         let next;
-                        if (sel === cur) next = yrs[0];
+                        if (archState.yearSel === null && yrs[0] !== sel) next = yrs[0];
                         else { const i = yrs.indexOf(sel); next = (i >= 0 && i < yrs.length - 1) ? yrs[i + 1] : yrs[0]; }
                         if (next !== sel) { archState.yearSel = next; renderArch(); return; }
                     }
