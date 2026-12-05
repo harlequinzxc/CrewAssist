@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.62.0:** `roster-reconcile.test.js` checks selective unchecked removals, manual and other-month protection, incomplete rosters, stale reviews, cancellation and storage failure. `roster-live-reconcile.test.js` imports the owner's updated December 2026 and January 2027 PDFs, calculates, reviews, saves and undoes. `roster-pdf.test.js` exercises the same removal and undo flow with a synthetic roster. The year-toggle regression is in `earnings-archive.test.js`. Release pins: 1.62.0/v334; the dev-ui ladder's pinned floor is 1.53.0.
+
 | Suite | Feature contract |
 |---|---|
 | `api-sq.test.js` | The SQ proxy's server-side menu cache (v1.56.0, B5): the real handler imported via a data-URL ESM read, driven with mocked req/res, a mocked upstream and a mocked KV REST store. Pins the pre-B5 contract untouched (405/400 shapes, the 504/502 error names), the no-KV straight-through path (no cache headers, KV never touched), the key shapes (menu keys carry flight+date+cabin, getcabin keys don't), miss→fetch→store, fresh hit (upstream never called, X-CrewAssist-Cache: hit + saved-at), stale+healthy refresh, stale+unreachable served with the stale marker, unpublished 101s never stored, and the cache never breaking the proxy (kv get/set failures degrade silently). | v1.56.0 release: APP_VERSION 1.56.0 + CACHE_NAME v322 stamps live in the other suites; this suite owns the handler alone. |

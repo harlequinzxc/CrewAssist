@@ -457,6 +457,38 @@ const MONTH = [
     R.ok(backdrop.classList.contains('hidden'), 'combined summary closes');
   }
 
+  // Replacement roster save: selected removal and whole-save undo.
+  {
+    const { w, d } = await boot(APP);
+    const parsed = w.rosterParse(buildRoster(MONTH.slice(0, -2)));
+    parsed.reconcileMonths = ['2026-07'];
+    w.upcomingRemember(parsed);
+    parsed.reconcileRosterSnapshot = w.rosterReconcileSnapshot();
+    const old = [
+      { id:'removed', monthKey:'2026-07', sectorDate:'2026-07-30', stationDisplay:'ZZZ', flightType:'Layover', amount:123 },
+      { id:'manual', monthKey:'2026-07', sectorDate:'2026-07-31', stationDisplay:'MAN', flightType:'Layover', amount:234 },
+      { id:'other', monthKey:'2026-06', sectorDate:'2026-06-01', stationDisplay:'LHR', flightType:'Layover', amount:345 }
+    ];
+    w.localStorage.setItem('crewAssist.archive', JSON.stringify(old));
+    w.renderRosterConfirm(parsed, 'replacement.pdf'); await wait(100);
+    const bubble = d.getElementById('chat-container').lastElementChild;
+    R.ok(bubble.textContent.includes('Saved earnings may be out of date'), 'replacement warns earnings may be stale');
+    bubble.querySelector('.roster-calc-all-btn').click();
+    for (let i = 0; i < 140 && d.querySelectorAll('.ca-trip-head').length < 6; i++) await wait(50);
+    d.getElementById('btn-results-action').click(); await wait(50);
+    const rev = d.getElementById('ca-save-review');
+    const choices = rev.querySelectorAll('[data-archive-remove]');
+    R.eq(choices.length, 2, 'combined roster review offers unmatched same-month entries');
+    R.ok(!choices[0].checked && !choices[1].checked, 'removal choices start unchecked');
+    choices[0].checked = true;
+    d.getElementById('ca-save-confirm').click(); await wait(50);
+    const after = JSON.parse(w.localStorage.getItem('crewAssist.archive'));
+    R.ok(!after.some(e => e.id === 'removed') && after.some(e => e.id === 'manual') && after.some(e => e.id === 'other'), 'confirmed save removes only selected entry and protects others');
+    R.eq(after.length, 8, 'six calculated trips and two protected entries remain');
+    d.querySelector('#ca-arch-toast .ca-toast-undo').click(); await wait(50);
+    R.eq(w.localStorage.getItem('crewAssist.archive'), JSON.stringify(old), 'whole-save undo restores removed and updated entries');
+  }
+
   // ---- v1.32.1: positioning sectors build pre-marked paxing ----
   {
     // The roster prints no flight time for PU/TVL positioning sectors; the
