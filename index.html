@@ -3401,7 +3401,7 @@
             }
         }
 
-        var APP_VERSION = '1.61.0'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.62.0'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3423,6 +3423,10 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.62.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'Review outdated earnings when saving an updated roster.' },
+                { c: 'fix', t: 'Saved future years now appear in the earnings toggle.' }
+            ] },
             { v: '1.61.0', d: '2026-11-19', items: [
                 { c: 'imp', t: 'Light bites print their hidden proteins.' },
                 { c: 'imp', t: 'Unused code swept out; nothing you see changes.' }
@@ -6440,6 +6444,7 @@
                     displayMonth = rosterMonthName(months[0]) + ' – ' + rosterMonthName(months[months.length - 1]);
                     fileName = unique.map(f => f.name).join(' + ');
                 }
+                parsed.reconcileMonths = unique.map(f => f.month).filter(m => /^\d{4}-\d{2}$/.test(m));
                 const parsedRef = parsed, nameRef = fileName, monthRef = displayMonth;
                 // v1.44.0: snapshot the duty months this import replaces,
                 // BEFORE any store write — the card reports what changed
@@ -6447,6 +6452,7 @@
                 const oldByMonth = {};
                 unique.forEach((f) => { if (dutyBefore[f.month] && dutyBefore[f.month].length) oldByMonth[f.month] = dutyBefore[f.month]; });
                 upcomingRemember(parsedRef); // v1.28.0: remember upcoming flights for the greeting card
+                parsedRef.reconcileRosterSnapshot = rosterReconcileSnapshot();
                 await new Promise(res => enqueueBot(() => { renderRosterConfirm(parsedRef, nameRef, monthRef, oldByMonth); res(); }));
             } finally { setChatBusy(false); }
         }
@@ -11269,6 +11275,9 @@ SLOT|Special Lve others`;
             // the summary — silent on a first import, one line per replaced
             // month otherwise
             rosterImportDiffLines(oldByMonth || {}, parsed.days).forEach((l) => lines.push(l));
+            if ((parsed.reconcileMonths || []).some(m => loadArchive().some(e => e.monthKey === m))) {
+                lines.push('Saved earnings may be out of date. Calculate all and review the save to update them.');
+            }
             // v1.32.1: flag lines carry the trip's date to the day and year,
             // same as the paxing note — the crew can find the duty on the
             // paper roster before deciding what to do about it.
@@ -11410,7 +11419,7 @@ SLOT|Special Lve others`;
                             : "The cards aren't complete enough to calculate yet — fill in what's missing, then Calculate.");
                         return;
                     }
-                    showRosterAllOverlay(results, skipped, rateBlocked);
+                    showRosterAllOverlay(results, skipped, rateBlocked, parsed);
                 };
                 step();
             };
@@ -11451,7 +11460,7 @@ SLOT|Special Lve others`;
             return rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
         }
 
-        function showRosterAllOverlay(results, skipped, rateBlocked) {
+        function showRosterAllOverlay(results, skipped, rateBlocked, parsed) {
             const backdrop = document.getElementById('results-backdrop');
             const sheet = document.getElementById('results-sheet');
             const content = document.getElementById('results-content');
@@ -11551,11 +11560,16 @@ SLOT|Special Lve others`;
                     // v1.30.0: the roster save is reviewed trip by trip before
                     // anything is written (owner ruling) — re-attaching a roster
                     // shows exactly which trips are new, updated or unchanged.
-                    openSaveReviewPanel(content, payloads, () => {
+                    const reconcile = parsed && parsed.reconcileMonths ? {
+                        months: parsed.reconcileMonths,
+                        rosterSnapshot: parsed.reconcileRosterSnapshot,
+                        complete: !skipped && !rateBlocked && results.length === payloads.length && !(parsed.trips || []).some(t => !t.ok)
+                    } : null;
+                    openSaveReviewPanel(content, payloads, (removeIndices) => {
                         // v1.32.0 (E1, owner ruling): the same ten-second Undo as a
                         // single summary — a whole roster can be taken back.
                         const before = loadArchive();
-                        const res = persistArchiveSaving(payloads);
+                        const res = persistArchiveSaving(payloads, removeIndices);
                         if (res.ok === false) { setResultsAction('save', false); return; } // persistArchive already explained; the review closed, so Save re-arms for a retry
                         let rearm = null;
                         archToast(`${payloads.length} trip${payloads.length === 1 ? "'s" : "s'"} earnings saved${res.updated ? ' (' + res.updated + ' updated)' : ''}`, () => {
@@ -11573,7 +11587,7 @@ SLOT|Special Lve others`;
                         setResultsAction('check', false);
                         ab.disabled = true;
                         rearm = setTimeout(() => setResultsAction('save', true), 1200);
-                    });
+                    }, reconcile);
                 };
             }
             content.scrollTop = 0;
@@ -16627,10 +16641,15 @@ SLOT|Special Lve others`;
         // The review panel lists what the save will do — NEW entries, UPDATED
         // duties (old -> new amount) and NO CHANGE re-saves — and Confirm
         // commits it. Cancel closes the review and re-arms the Save button.
-        function openSaveReviewPanel(content, payloads, onConfirm) {
+        function openSaveReviewPanel(content, payloads, onConfirm, reconcile) {
             const prev = content.querySelector('#ca-save-review');
             if (prev) prev.remove();
+            const archiveSnapshot = JSON.stringify(loadArchive());
             const pv = archiveSavePreview(payloads);
+            const signatures = new Set((payloads || []).filter(Boolean).map(archiveSignature));
+            const months = new Set(reconcile && reconcile.complete ? reconcile.months : []);
+            const candidates = loadArchive().map((entry, index) => ({ entry, index }))
+                .filter(r => months.has(r.entry.monthKey) && !signatures.has(archiveSignature(r.entry)));
             const counts = { new: 0, upd: 0, same: 0 };
             pv.forEach((r) => { counts[r.kind]++; });
             // setResultsAction(null) hides the header button AND clears its
@@ -16665,13 +16684,23 @@ SLOT|Special Lve others`;
             wrap.innerHTML = '<p class="text-xs font-bold uppercase tracking-wide mb-1 text-sia-gold">Before you save</p>'
                 + '<p class="ca-micro font-bold mb-2">' + (parts.join(' \u00b7 ') || 'nothing to save') + '</p>'
                 + '<div class="divide-y divide-black/5 dark:divide-white/5 mb-3">' + rows + '</div>'
+                + (reconcile && !reconcile.complete ? '<p class="ca-micro mb-3">Some trips are incomplete or could not be calculated. No removals are offered; attach the missing roster or complete the cards and calculate again.</p>' : '')
+                + (candidates.length ? '<p class="ca-micro font-bold mb-2">These saved entries do not match this roster calculation. They may be manual or from another trip. Select only entries you want to remove.</p>' + candidates.map((r) => '<label class="flex items-center gap-2 py-2 text-xs"><input type="checkbox" data-archive-remove="' + r.index + '"><span>' + rosterEsc(archiveDayLabel(r.entry.sectorDate) + ' ' + String(r.entry.sectorDate || '').slice(0, 4) + ' · ' + (r.entry.stationDisplay || '—') + ' · ' + (r.entry.flightType || '')) + ' · ' + formatMoney(Number(r.entry.amount) || 0) + '</span></label>').join('') : '')
                 + '<div class="flex gap-2">'
                 + '<button id="ca-save-confirm" type="button" class="flex-1 py-2 rounded-lg bg-sia-gold text-black text-xs font-bold uppercase tracking-wide">Confirm save</button>'
                 + '<button id="ca-save-cancel" type="button" class="flex-1 py-2 rounded-lg border border-white/20 text-xs font-bold uppercase tracking-wide">Cancel</button>'
                 + '</div>';
             content.insertBefore(wrap, content.firstChild);
             content.scrollTop = 0;
-            wrap.querySelector('#ca-save-confirm').addEventListener('click', () => { wrap.remove(); onConfirm(); });
+            wrap.querySelector('#ca-save-confirm').addEventListener('click', () => {
+                if (reconcile && (JSON.stringify(loadArchive()) !== archiveSnapshot || !reconcile.rosterSnapshot || rosterReconcileSnapshot() !== reconcile.rosterSnapshot)) {
+                    wrap.remove(); setResultsAction('save', false);
+                    appAlert('The roster or saved earnings changed since this review. Reattach the roster and calculate again before saving.');
+                    return;
+                }
+                const indices = Array.from(wrap.querySelectorAll('[data-archive-remove]:checked')).map(el => Number(el.getAttribute('data-archive-remove')));
+                wrap.remove(); onConfirm(indices);
+            });
             wrap.querySelector('#ca-save-cancel').addEventListener('click', () => {
                 wrap.remove();
                 const sp = content.querySelector('#ca-station-prompt');
@@ -16909,8 +16938,13 @@ SLOT|Special Lve others`;
         function archiveSignature(e) {
             return [e.monthKey, e.sectorDate, e.flightType, e.stationDisplay].join('|');
         }
-        function persistArchiveSaving(payloads) {
-            const arr = loadArchive();
+        function rosterReconcileSnapshot() {
+            try { return JSON.stringify([localStorage.getItem('crewAssist.dutyDays'), localStorage.getItem('crewAssist.allFlights')]); }
+            catch (e) { return null; }
+        }
+        function persistArchiveSaving(payloads, removeIndices) {
+            const remove = new Set(removeIndices || []);
+            const arr = loadArchive().filter((_, i) => !remove.has(i));
             let updated = 0, fresh = 0;
             (payloads || []).forEach((p) => {
                 if (!p) return;
