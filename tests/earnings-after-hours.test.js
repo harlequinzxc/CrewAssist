@@ -1,0 +1,43 @@
+// Earnings rows and saved summaries derive after-hours reports from roster legs.
+const { R, boot, wait, APP } = require('./_harness');
+(async () => {
+  const { w, d } = await boot(APP, { now: '2026-09-20T12:00:00+08:00' });
+  const detail = (fn, date, dep = 'SIN') => ({ v:1, type:'Layover', rankRate:13.5, grandTotal:100, ifaTotal:80, lmaTotal:20,
+    sectors:[{fn, dep, arr:'KTM', depYmd:date, ftHm:'4H 0M', sdpHm:'6H 30M', mult:1.3, amount:80, logic:'Flight'}], stations:[] });
+  const ent = (id, date, fn, dep) => ({id, monthKey:date.slice(0,7), sectorDate:date, flightType:'Layover', stationDisplay:'KTM', amount:100, detail:detail(fn,date,dep)});
+  const entries = [ent('eligible','2026-09-15','442'), ent('late','2026-09-14','443'), ent('out','2026-09-13','444','KTM'), ent('unknown','2026-09-12','445'), {id:'legacy',monthKey:'2026-09',sectorDate:'2026-09-11',stationDisplay:'HKT',amount:80}];
+  const legs = [
+    { fn:'442', dep:'SIN', ymd:'2026-09-15', stdYmd:'2026-09-15', rpt:'0700' },
+    { fn:'443', dep:'SIN', ymd:'2026-09-14', stdYmd:'2026-09-14', rpt:'0701' },
+    { fn:'444', dep:'KTM', ymd:'2026-09-13', stdYmd:'2026-09-13', rpt:'0000' },
+    { fn:'999', dep:'SIN', ymd:'2026-09-12', stdYmd:'2026-09-12', rpt:'0000' },
+    { fn:'888', dep:'SIN', ymd:'2026-09-09', stdYmd:'2026-09-10', rpt:'0000' },
+    { fn:'777', dep:'SIN', ymd:'2026-09-08', stdYmd:'2026-09-08', rpt:'0000' }
+  ];
+  w.localStorage.setItem('crewAssist.archive', JSON.stringify(entries));
+  w.localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-09':legs}));
+  R.eq(w.archAfterHours(entries[0]).length, 1, '0700 at SIN qualifies');
+  R.eq(w.archAfterHours(entries[1]).length, 0, '0701 does not qualify');
+  R.eq(w.archAfterHours(entries[2]).length, 0, 'outstation report does not qualify');
+  R.eq(w.archAfterHours(entries[3]).length, 0, 'same date without matching flight is not attributed');
+  R.eq(w.archAfterHours(entries[4]).length, 0, 'legacy entry with no sectors is not guessed');
+  R.eq(w.archAfterHours(ent('overnight','2026-09-10','888')).length, 1, 'report-day and departure-day boundary matches by departure date');
+  R.eq(w.archAfterHours(ent('midnight','2026-09-08','SQ 777')).length, 1, '0000 and SQ-prefixed flight qualify');
+  R.eq(w.archAfterHours(entries[0], {'2026-09':[legs[0],legs[0]]}).length, 1, 'duplicate roster legs are not double-counted');
+  w.showArchiveOverlay(); await wait(100);
+  d.querySelector('.ca-arch-seg[data-scope="all"]').click(); await wait(100);
+  const row = d.querySelector('.ca-arch-row[data-id="eligible"] .ca-arch-rowmain');
+  const icon = row.querySelector('[data-lucide="car-taxi-front"]');
+  R.ok(!!icon && icon.getAttribute('aria-label') === 'After-hours transport', 'eligible row has an accessible taxi icon');
+  R.ok(icon && icon.previousElementSibling.textContent === 'KTM' && icon.nextElementSibling.textContent.includes('15 Sep'), 'taxi icon sits between station and date');
+  R.ok(!d.querySelector('.ca-arch-row[data-id="late"] [data-lucide="car-taxi-front"]') && !d.querySelector('.ca-arch-row[data-id="legacy"] [data-lucide="car-taxi-front"]'), 'nonqualifying and unknown rows have no taxi icon');
+  d.querySelector('.ca-arch-row[data-id="eligible"]').click(); await wait(100);
+  const body = d.getElementById('ca-arch-sub-body');
+  R.ok(body.textContent.includes('After-hours transport: $32.00') && body.textContent.includes('separate from the COP total'), 'overview mentions allowance separately from COP');
+  R.ok(body.textContent.indexOf('Flight Overview') < body.textContent.indexOf('After-hours Transport') && body.textContent.indexOf('After-hours Transport') < body.textContent.indexOf('IFA Breakdown'), 'transport section sits between overview and IFA breakdown');
+  R.ok(body.textContent.includes('report 0700H') && body.textContent.includes('Grand Total$100.00'), 'section shows report time without changing COP grand total');
+  w.localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-09':[]}));
+  w.openArchEntry('eligible');
+  R.ok(!body.textContent.includes('After-hours Transport'), 'removing roster evidence removes the badge, not a guessed allowance');
+  process.exit(R.done() ? 1 : 0);
+})();
