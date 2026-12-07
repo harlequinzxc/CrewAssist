@@ -3401,7 +3401,7 @@
             }
         }
 
-        var APP_VERSION = '1.62.1'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.63.0'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3423,6 +3423,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.63.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'After-hours transport appears on eligible saved flights.' }
+            ] },
             { v: '1.62.1', d: '2026-09-15', items: [
                 { c: 'fix', t: 'The year toggle moves forward before wrapping around.' }
             ] },
@@ -17037,6 +17040,36 @@ SLOT|Special Lve others`;
             });
             return n;
         }
+        // Match a saved trip to roster legs, never guessing from a date alone.
+        // The stored departure day may differ from the roster report day.
+        function archAfterHours(e, roster) {
+            const sectors = e && e.detail && Array.isArray(e.detail.sectors) ? e.detail.sectors : [];
+            const store = roster || loadAllFlights();
+            const normalizeFn = fn => String(fn || '').toUpperCase().replace(/^SQ\s*/, '').replace(/^0+/, '').trim();
+            const matches = [], seen = new Set();
+            sectors.forEach(sec => {
+                if (!sec || String(sec.dep || '').toUpperCase() !== 'SIN' || !sec.depYmd || !normalizeFn(sec.fn)) return;
+                Object.keys(store).forEach(mk => (Array.isArray(store[mk]) ? store[mk] : []).forEach(leg => {
+                    if (!leg || String(leg.dep || '').toUpperCase() !== 'SIN') return;
+                    const rpt = String(leg.rpt || '');
+                    if (!/^\d{4}$/.test(rpt) || rpt < '0000' || rpt > '0700') return;
+                    if (normalizeFn(leg.fn) !== normalizeFn(sec.fn) || String(leg.stdYmd || leg.ymd || '') !== String(sec.depYmd)) return;
+                    const key = normalizeFn(leg.fn) + '|' + sec.depYmd;
+                    if (seen.has(key)) return;
+                    seen.add(key); matches.push({ fn: normalizeFn(leg.fn), report: rpt, date: String(leg.ymd || sec.depYmd) });
+                }));
+            });
+            return matches;
+        }
+        function archAfterHoursText(matches) {
+            const amount = formatMoney(matches.length * SALARY_CONFIG.midnight);
+            return 'After-hours transport: ' + amount + ' for ' + matches.length + ' qualifying report' + (matches.length === 1 ? '' : 's') + '. This is separate from the COP total.';
+        }
+        function archAfterHoursHtml(matches) {
+            if (!matches.length) return '';
+            const rows = matches.map(m => '<p class="ca-micro text-gray-500">SQ ' + rosterEsc(m.fn) + ' · ' + rosterEsc(archiveDayLabel(m.date)) + ' · report ' + rosterEsc(m.report) + 'H</p>').join('');
+            return '<div class="mt-6 border-t ca-hairline pt-6"><div class="flex justify-between items-center mb-3"><h4 class="font-bold">After-hours Transport</h4><span class="font-bold text-[17px] ca-amt text-sia-gold">' + formatMoney(matches.length * SALARY_CONFIG.midnight) + '</span></div><div class="mb-3 p-3 ca-inset rounded-xl border ca-hairline">' + rows + '<p class="ca-micro text-gray-500 mt-1">Separate from the COP total.</p></div></div>';
+        }
         // The basic is personal (payslip): clause 26 publishes ranges only.
         // Zero means "not set" - the salary view prompts, it never guesses.
         function salaryBasic() {
@@ -17746,6 +17779,7 @@ SLOT|Special Lve others`;
         function renderArch() {
             const list = archEl('ca-arch-list'), scroll = archEl('ca-arch-scroll');
             const all = loadArchive();
+            const rosterFlights = loadAllFlights();
             archState.landedSig = archLandedSig();
             const keep = scroll ? scroll.scrollTop : 0;
             const q = archState.search.trim().toLowerCase();
@@ -17959,6 +17993,7 @@ SLOT|Special Lve others`;
                         + '<span class="ca-arch-rowmain min-w-0 flex items-baseline gap-2">'
                         + '<span class="ca-arch-dot"></span>'
                         + '<span class="font-bold text-sm" style="color: var(--arch-fg)">' + archRoute(e) + '</span>'
+                        + (archAfterHours(e, rosterFlights).length ? '<i data-lucide="car-taxi-front" class="w-3.5 h-3.5 shrink-0" role="img" aria-label="After-hours transport" style="color: var(--arch-muted)"></i>' : '')
                         + '<span class="text-xs" style="color: var(--arch-muted)">' + (archiveDayLabel(e.sectorDate) || (e.flightType || '')) + '</span>'
                         + '</span>'
                         + '<button type="button" class="ca-arch-amt font-bold text-sm bg-transparent p-0" style="color: var(--arch-fg)" data-amt="' + e.id + '" aria-label="Correct amount — ' + archRoute(e) + '">' + formatMoney(e.amount) + '</button>'
@@ -18697,7 +18732,9 @@ SLOT|Special Lve others`;
                 // v1.45.31: the expense row rides BETWEEN the grand total
                 // card and the Flight Overview — above the keyboard's reach
                 html += archExpenseRowHtml(e);
-                html += overviewBlock(flightOverviewText(s));
+                const afterHours = archAfterHours(e);
+                html += overviewBlock(flightOverviewText(s) + (afterHours.length ? ' ' + archAfterHoursText(afterHours) : ''));
+                html += archAfterHoursHtml(afterHours);
                 html += overviewDetailHtml(s);
             } else {
                 html += '<div class="p-6 bg-gradient-to-r from-sia-goldlt to-sia-gold rounded-2xl text-black shadow-lg mb-6">'
