@@ -104,11 +104,11 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => { const h = document.documentElement; const wasDark = h.classList.contains('dark'); h.classList.remove('dark'); const s = document.createElement('span'); s.className = 'text-sia-gold'; s.textContent = '.'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); if (wasDark) h.classList.add('dark'); return c; }) === 'rgb(125, 101, 15)', 'light-mode gold text computes to the measured #7d650f ink (divergence #3b: the rule rides the var token)');
 
         console.log('— release stamps —');
-        eq(await page.evaluate(() => window.APP_VERSION), '1.63.1', 'APP_VERSION is 1.63.1');
+        eq(await page.evaluate(() => window.APP_VERSION), '1.64.0', 'APP_VERSION is 1.64.0');
         eq(await page.evaluate(() => window.APP_OPS.sq.enabled === true && window.APP_OPS.sq.path === '/api/sq' && window.APP_OPS.notice === null), true, 'the ops config boots with the shipped defaults — SQ on, default path, no notice');
         ok(await page.evaluate(() => fetch('/ops.json').then((r) => r.ok)), 'ops.json is served beside rates.json');
-        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.63.1' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'fix'; }), 'the changelog carries the 1.63.1 SQ host fix');
-        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v337'), 'the service-worker cache name is bumped to v337');
+        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.64.0' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'imp'; }), 'the changelog carries the 1.64.0 arrival update');
+        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v338'), 'the service-worker cache name is bumped to v338');
         ok(!((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('html2canvas')), 'v1.47.1: the service worker precaches no painter at all — the cameras hand-paint, so captures are offline by construction');
         ok(await page.evaluate(() => Promise.all([400, 500, 600, 700].map((w) => fetch('/vendor/fonts/plus-jakarta-sans-' + w + '.woff2').then((r) => r.ok))).then((xs) => xs.every(Boolean))), 'v1.46.1: all four house-font weights are served locally — the capture arms them in the live document and the painter\u2019s clone inherits true metrics (no fallback widths, no wrapping, no clipped descenders)');
         ok(await page.evaluate(async () => {
@@ -170,7 +170,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
 
         console.log('— what\'s new —');
         await page.waitForFunction(() => { const b = document.getElementById('whatsnew-backdrop'); return b && !b.classList.contains('hidden'); }, { timeout: 15000 });
-        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.63.1'; }), 'the What\'s New sheet carries the v1.63.1 header');
+        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.64.0'; }), 'the What\'s New sheet carries the v1.64.0 header');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Menu lookups use the updated SQ service address.') !== -1), 'the What\'s New sheet carries the SQ host pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('After-hours transport appears on eligible saved flights.') !== -1), 'the What\'s New sheet carries the after-hours pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('The year toggle moves forward before wrapping around.') !== -1), 'the What\'s New sheet carries the year-cycle pointer');
@@ -2189,9 +2189,18 @@ async function calcCard(page, { type, t1, t2, lma }) {
             return !!icon && icon.previousElementSibling.textContent === 'KTM' && icon.nextElementSibling.textContent.includes('15 Sep') && icon.getAttribute('aria-label') === 'After-hours transport';
         });
         ok(taxiRow, 'taxi icon is accessible and sits between the station and date');
+        const taxiAligned = await page.evaluate(() => {
+            const icon = document.querySelector('.ca-arch-row[data-id="taxi-smoke"] [data-lucide="car-taxi-front"]');
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            for (const a of icon.attributes) svg.setAttribute(a.name, a.value);
+            icon.replaceWith(svg);
+            const a = svg.getBoundingClientRect(), b = svg.nextElementSibling.getBoundingClientRect();
+            return a.width > 0 && a.height > 0 && Math.abs((a.top + a.bottom - b.top - b.bottom) / 2) < 1;
+        });
+        ok(taxiAligned, 'rendered SVG taxi icon is vertically aligned with the date');
         await page.evaluate(() => document.querySelector('.ca-arch-row[data-id="taxi-smoke"]').click()); await sleep(300);
         const taxiDetail = await page.evaluate(() => document.getElementById('ca-arch-sub-body').innerText);
-        ok(taxiDetail.includes('After-hours transport: $32.00') && taxiDetail.includes('separate from the COP total'), 'overview mentions taxi separately from COP');
+        ok(taxiDetail.includes('Reporting time is 0700H, within 0000H to 0700H. After-hours transport applies.'), 'overview names qualifying report time');
         ok(taxiDetail.indexOf('Flight Overview') < taxiDetail.indexOf('After-hours Transport') && taxiDetail.indexOf('After-hours Transport') < taxiDetail.indexOf('IFA Breakdown'), 'transport section sits between overview and IFA');
         await page.evaluate(() => { closeArchSub(); closeArchOverlay(); for (const [key, value] of [['crewAssist.archive', window.__taxiBefore.archive], ['crewAssist.allFlights', window.__taxiBefore.flights]]) { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } });
         await sleep(400);

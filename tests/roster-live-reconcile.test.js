@@ -38,7 +38,7 @@ const path = require('path');
       rev.querySelector('#ca-save-confirm').click(); await wait(50);
       const after = JSON.parse(w.localStorage.getItem('crewAssist.archive'));
       R.ok(!after.some(e => e.id === 'removed-test') && after.some(e => e.id === 'manual-test') && after.length > 1, file + ': selection removed, manual and calculated entries retained');
-      R.eq(after.reduce((n, e) => n + w.archAfterHours(e).length, 0), month === '2026-12' ? 2 : 1, file + ': real imported report times match saved earnings');
+      R.eq(after.reduce((n, e) => n + w.archAfterHours(e).filter(m => m.kind === 'report').length, 0), month === '2026-12' ? 2 : 1, file + ': real imported report times match saved earnings');
       const qualifying = after.find(e => w.archAfterHours(e).length);
       if (qualifying) { w.openArchEntry(qualifying.id); R.ok(d.getElementById('ca-arch-sub-body').textContent.includes('After-hours Transport'), file + ': saved real-roster trip displays the transport breakdown'); }
       else R.ok(false, file + ': a qualifying saved trip exists');
