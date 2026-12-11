@@ -1,4 +1,4 @@
-// Earnings rows and saved summaries derive after-hours reports from roster legs.
+// Saved summaries explain qualifying reports and Singapore arrivals.
 const { R, boot, wait, APP } = require('./_harness');
 (async () => {
   const { w, d } = await boot(APP, { now: '2026-09-20T12:00:00+08:00' });
@@ -34,8 +34,13 @@ const { R, boot, wait, APP } = require('./_harness');
   const both = {detail:{sectors:[entries[0].detail.sectors[0], incoming('2230').detail.sectors[0]]}};
   const bothMatches = w.archAfterHours(both, {'2026-09':legs});
   R.eq(bothMatches.length, 2, 'report and arrival count separately');
-  R.ok(w.archAfterHoursText(bothMatches).includes('Reporting time is 0700H, within 0000H to 0700H and flight lands in Singapore at 2230H, within 2230H to 0530H'), 'overview names both qualifying times');
-  R.ok(w.archAfterHoursText(w.archAfterHours(incoming('0530'), {})).startsWith('Flight lands in Singapore at 0530H'), 'arrival-only overview');
+  R.eq(w.archAfterHoursText(bothMatches), 'Your report time is 0700H, within the after-hours window of 0000H to 0700H. Your flight lands in Singapore at 2230H, and you end duty at 2300H after 30 minutes of post-landing duty. Both qualify for after-hours transport.', 'overview uses approved both-times copy');
+  R.eq(w.archAfterHoursText(w.archAfterHours(incoming('0530'), {})), 'Your flight lands in Singapore at 0530H. With 30 minutes of post-landing duty, you end duty at 0600H, within the after-hours window of 2300H to 0600H. After-hours transport applies.', 'arrival-only approved copy');
+  R.eq(w.archAfterHoursEnd('2359'), '0029', 'post-landing duty wraps to next day');
+  R.eq(w.archAfterHoursEnd('0000'), '0030', 'post-landing duty after midnight');
+  R.ok(w.archAfterHoursHtml(bothMatches).includes('Report at 0700H') && w.archAfterHoursHtml(bothMatches).includes('Landed at 2230H · End duty at 2300H'), 'breakdown identifies both event times');
+  R.ok(w.archAfterHoursHtml(bothMatches).includes('$32 per qualifying report or end duty. Not included in the COP total.'), 'breakdown explains rate and COP');
+  R.ok(w.archAfterHoursText([bothMatches[0],bothMatches[0],bothMatches[1]]).endsWith('These times qualify for after-hours transport.'), 'multiple events use plural copy');
   R.ok(w.archAfterHoursHtml(bothMatches).includes('$64.00'), 'two qualifying events total $64');
   R.eq(w.archMidnightCount('2026-09'), 4, 'monthly salary count remains report-only');
   w.showArchiveOverlay(); await wait(100);
@@ -47,9 +52,9 @@ const { R, boot, wait, APP } = require('./_harness');
   R.ok(!d.querySelector('.ca-arch-row[data-id="late"] [data-lucide="car-taxi-front"]') && !d.querySelector('.ca-arch-row[data-id="legacy"] [data-lucide="car-taxi-front"]'), 'nonqualifying and unknown rows have no taxi icon');
   d.querySelector('.ca-arch-row[data-id="eligible"]').click(); await wait(100);
   const body = d.getElementById('ca-arch-sub-body');
-  R.ok(body.textContent.includes('Reporting time is 0700H, within 0000H to 0700H. After-hours transport applies.'), 'overview mentions qualifying report time');
+  R.ok(body.textContent.includes('Your report time is 0700H, within the after-hours window of 0000H to 0700H. After-hours transport applies.'), 'overview mentions qualifying report time');
   R.ok(body.textContent.indexOf('Flight Overview') < body.textContent.indexOf('After-hours Transport') && body.textContent.indexOf('After-hours Transport') < body.textContent.indexOf('IFA Breakdown'), 'transport section sits between overview and IFA breakdown');
-  R.ok(body.textContent.includes('report 0700H') && body.textContent.includes('Grand Total$100.00'), 'section shows report time without changing COP grand total');
+  R.ok(body.textContent.includes('Report at 0700H') && body.textContent.includes('Grand Total$100.00'), 'section shows report time without changing COP grand total');
   w.localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-09':[]}));
   w.openArchEntry('eligible');
   R.ok(!body.textContent.includes('After-hours Transport'), 'removing roster evidence removes the badge, not a guessed allowance');

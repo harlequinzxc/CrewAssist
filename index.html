@@ -3401,7 +3401,7 @@
             }
         }
 
-        var APP_VERSION = '1.64.0'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.64.1'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3423,6 +3423,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.64.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'After-hours transport details explain qualifying times more clearly.' }
+            ] },
             { v: '1.64.0', d: '2026-09-15', items: [
                 { c: 'imp', t: 'After-hours transport now includes qualifying Singapore arrivals.' }
             ] },
@@ -17082,20 +17085,28 @@ SLOT|Special Lve others`;
             });
             return matches;
         }
+        // End duty is 30 minutes after Singapore landing, wrapping at midnight.
+        function archAfterHoursEnd(time) {
+            const minutes = (Number(time.slice(0, 2)) * 60 + Number(time.slice(2, 4)) + 30) % 1440;
+            return String(Math.floor(minutes / 60)).padStart(2, '0') + String(minutes % 60).padStart(2, '0');
+        }
         function archAfterHoursText(matches) {
             const reports = matches.filter(m => m.kind === 'report');
             const arrivals = matches.filter(m => m.kind === 'arrival');
-            const parts = [];
-            if (reports.length) parts.push('Reporting time' + (reports.length === 1 ? ' is ' : 's are ') + reports.map(m => m.time + 'H').join(', ') + ', within 0000H to 0700H');
-            if (arrivals.length) parts.push('flight' + (arrivals.length === 1 ? ' lands' : 's land') + ' in Singapore at ' + arrivals.map(m => m.time + 'H').join(', ') + ', within 2230H to 0530H');
-            let text = parts.join(' and ');
-            if (text) text = text.charAt(0).toUpperCase() + text.slice(1) + '. After-hours transport applies.';
-            return text;
+            const parts = reports.map(m => 'Your report time is ' + m.time + 'H, within the after-hours window of 0000H to 0700H.');
+            arrivals.forEach(m => {
+                const end = archAfterHoursEnd(m.time);
+                if (reports.length) parts.push('Your flight lands in Singapore at ' + m.time + 'H, and you end duty at ' + end + 'H after 30 minutes of post-landing duty.');
+                else parts.push('Your flight lands in Singapore at ' + m.time + 'H. With 30 minutes of post-landing duty, you end duty at ' + end + 'H, within the after-hours window of 2300H to 0600H.');
+            });
+            if (parts.length) parts.push(reports.length && arrivals.length ? (matches.length === 2 ? 'Both qualify for after-hours transport.' : 'These times qualify for after-hours transport.') : 'After-hours transport applies.');
+            return parts.join(' ');
         }
         function archAfterHoursHtml(matches) {
             if (!matches.length) return '';
-            const rows = matches.map(m => '<p class="ca-micro text-gray-500">SQ ' + rosterEsc(m.fn) + ' · ' + rosterEsc(archiveDayLabel(m.date)) + ' · ' + (m.kind === 'report' ? 'report ' : 'arrival ') + rosterEsc(m.time) + 'H</p>').join('');
-            return '<div class="mt-6 border-t ca-hairline pt-6"><div class="flex justify-between items-center mb-3"><h4 class="font-bold">After-hours Transport</h4><span class="font-bold text-[17px] ca-amt text-sia-gold">' + formatMoney(matches.length * SALARY_CONFIG.midnight) + '</span></div><div class="mb-3 p-3 ca-inset rounded-xl border ca-hairline">' + rows + '<p class="ca-micro text-gray-500 mt-1">Separate from the COP total.</p></div></div>';
+            const rows = matches.map(m => '<p class="ca-micro text-gray-500">SQ ' + rosterEsc(m.fn) + ' · ' + rosterEsc(archiveDayLabel(m.date)) + ' · ' + (m.kind === 'report' ? 'Report at ' + rosterEsc(m.time) + 'H' : 'Landed at ' + rosterEsc(m.time) + 'H · End duty at ' + archAfterHoursEnd(m.time) + 'H') + '</p>').join('');
+            const rate = formatMoney(SALARY_CONFIG.midnight).replace(/\.00$/, '');
+            return '<div class="mt-6 border-t ca-hairline pt-6"><div class="flex justify-between items-center mb-3"><h4 class="font-bold">After-hours Transport</h4><span class="font-bold text-[17px] ca-amt text-sia-gold">' + formatMoney(matches.length * SALARY_CONFIG.midnight) + '</span></div><div class="mb-3 p-3 ca-inset rounded-xl border ca-hairline">' + rows + '<p class="ca-micro text-gray-500 mt-1">' + rate + ' per qualifying report or end duty. Not included in the COP total.</p></div></div>';
         }
         // The basic is personal (payslip): clause 26 publishes ranges only.
         // Zero means "not set" - the salary view prompts, it never guesses.
