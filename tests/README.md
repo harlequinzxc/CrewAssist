@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.64.2:** Saved-flight after-hours prose has a separate overview paragraph and a separate COP note; jsdom checks both structures and browser smoke checks their rendered lines.
+
 **v1.64.1:** `earnings-after-hours.test.js` pins the approved overview and breakdown wording, 30-minute end-duty conversion across midnight, rate and COP explanation, multiple events and unchanged eligibility; browser smoke exercises report and arrival details.
 
 **v1.64.0:** `earnings-after-hours.test.js` covers inclusive report and arrival windows (the arrival window is end duty 2300H–0600H less 30 minutes), independent events, amount, evidence, display wording and unchanged salary count; browser smoke checks an SVG taxi icon against date geometry.

@@ -3401,7 +3401,7 @@
             }
         }
 
-        var APP_VERSION = '1.64.1'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.64.2'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3423,6 +3423,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.64.2', d: '2026-09-15', items: [
+                { c: 'fix', t: 'After-hours details now start on separate lines.' }
+            ] },
             { v: '1.64.1', d: '2026-09-15', items: [
                 { c: 'imp', t: 'After-hours transport details explain qualifying times more clearly.' }
             ] },
@@ -16570,11 +16573,12 @@ SLOT|Special Lve others`;
         // owner order (the conversions now live on the next-flight card);
         // overviewBlock is prose again. The zone machinery it grew —
         // AIRPORT_TZ, zonedWallToUtcMs, landingSgtPhrase — stays.
-        function overviewBlock(text) {
-            if (!text) return '';
+        function overviewBlock(text, afterHoursText) {
+            if (!text && !afterHoursText) return '';
             return '<div class="mb-6">'
                 + '<div class="flex items-center gap-1.5 mb-2"><i data-lucide="sparkles" class="w-4 h-4 text-sia-gold"></i><span class="ca-micro font-bold uppercase tracking-wider text-sia-gold">Flight Overview</span></div>'
-                + '<p class="text-sm leading-relaxed text-gray-700 dark:text-gray-300">' + text + '</p>'
+                + (text ? '<p class="text-sm leading-relaxed text-gray-700 dark:text-gray-300">' + text + '</p>' : '')
+                + (afterHoursText ? '<p class="text-sm leading-relaxed text-gray-700 dark:text-gray-300 mt-2">' + afterHoursText + '</p>' : '')
                 + '</div>';
         }
         // Rebuilds the IFA/LMA breakdown from a stored snapshot (archive reopen).
@@ -17106,7 +17110,7 @@ SLOT|Special Lve others`;
             if (!matches.length) return '';
             const rows = matches.map(m => '<p class="ca-micro text-gray-500">SQ ' + rosterEsc(m.fn) + ' · ' + rosterEsc(archiveDayLabel(m.date)) + ' · ' + (m.kind === 'report' ? 'Report at ' + rosterEsc(m.time) + 'H' : 'Landed at ' + rosterEsc(m.time) + 'H · End duty at ' + archAfterHoursEnd(m.time) + 'H') + '</p>').join('');
             const rate = formatMoney(SALARY_CONFIG.midnight).replace(/\.00$/, '');
-            return '<div class="mt-6 border-t ca-hairline pt-6"><div class="flex justify-between items-center mb-3"><h4 class="font-bold">After-hours Transport</h4><span class="font-bold text-[17px] ca-amt text-sia-gold">' + formatMoney(matches.length * SALARY_CONFIG.midnight) + '</span></div><div class="mb-3 p-3 ca-inset rounded-xl border ca-hairline">' + rows + '<p class="ca-micro text-gray-500 mt-1">' + rate + ' per qualifying report or end duty. Not included in the COP total.</p></div></div>';
+            return '<div class="mt-6 border-t ca-hairline pt-6"><div class="flex justify-between items-center mb-3"><h4 class="font-bold">After-hours Transport</h4><span class="font-bold text-[17px] ca-amt text-sia-gold">' + formatMoney(matches.length * SALARY_CONFIG.midnight) + '</span></div><div class="mb-3 p-3 ca-inset rounded-xl border ca-hairline">' + rows + '<p class="ca-micro text-gray-500 mt-1">' + rate + ' per qualifying report or end duty.</p><p class="ca-micro text-gray-500">Not included in the COP total.</p></div></div>';
         }
         // The basic is personal (payslip): clause 26 publishes ranges only.
         // Zero means "not set" - the salary view prompts, it never guesses.
@@ -18771,7 +18775,7 @@ SLOT|Special Lve others`;
                 // card and the Flight Overview — above the keyboard's reach
                 html += archExpenseRowHtml(e);
                 const afterHours = archAfterHours(e);
-                html += overviewBlock(flightOverviewText(s) + (afterHours.length ? ' ' + archAfterHoursText(afterHours) : ''));
+                html += overviewBlock(flightOverviewText(s), afterHours.length ? archAfterHoursText(afterHours) : '');
                 html += archAfterHoursHtml(afterHours);
                 html += overviewDetailHtml(s);
             } else {
