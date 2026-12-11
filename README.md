@@ -14,6 +14,8 @@ An **unofficial** Progressive Web App for Singapore Airlines (SIA) cabin crew: a
 - [`docs/FEATURE_TOUR.md`](docs/FEATURE_TOUR.md) — the spotlight feature tour's contract: engine rules, firing doors, every walk's copy verbatim
 - [`tests/README.md`](tests/README.md) — the test-suite contracts and conventions
 
+**Current release: v1.63.1** — menu lookups use the owner-supplied updated SQ service address. Live access from this environment has not been verified.
+
 ## Features
 
 - **Chat assistant** — natural commands (`cop sq802 6 oct sq807 8 oct`) and quick keywords (`menu`, `print`, `IFA`, `LMA`, `COP` / `total`), typing dots before every bot line, animated cards; inputs lock while the bot works.
