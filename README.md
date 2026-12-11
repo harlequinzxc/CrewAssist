@@ -14,7 +14,7 @@ An **unofficial** Progressive Web App for Singapore Airlines (SIA) cabin crew: a
 - [`docs/FEATURE_TOUR.md`](docs/FEATURE_TOUR.md) — the spotlight feature tour's contract: engine rules, firing doors, every walk's copy verbatim
 - [`tests/README.md`](tests/README.md) — the test-suite contracts and conventions
 
-Saved flights show qualifying Singapore reports and arrivals for after-hours transport.
+Saved flights show qualifying Singapore reports and arrivals for after-hours transport. For arrivals, end duty is treated as landing plus 30 minutes; landing at 2230H–0530H inclusive therefore corresponds to end duty at 2300H–0600H inclusive.
 
 ## Features
 
