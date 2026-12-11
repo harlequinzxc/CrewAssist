@@ -1,6 +1,8 @@
 # Singapore Airlines In-flight Menu — Reverse-Engineered API Reference
 
 **Target site:** https://inflightmenu.singaporeair.com/home
+**Host update:** v2 address supplied by the owner; live access has not been verified in this environment. Historical discovery details below date to 2026-09-11.
+
 **Discovered:** 2026-09-11 · by static analysis of the site's public JS bundles (no hacking, no credentials, no bypassed auth — the app ships its API contract to every browser that opens it)
 
 ---
@@ -11,9 +13,9 @@ The site is a static React SPA (Vite/Rolldown build) hosted on S3 + CloudFront. 
 **unauthenticated JSON API**:
 
 ```http
-POST https://cifp.auto.prod.c0.singaporeair.com/api/menu
-POST https://cifp.auto.prod.c0.singaporeair.com/api/getcabin
-POST https://cifp.auto.prod.c0.singaporeair.com/api/trackusage   (analytics only)
+POST https://cifp-v2.auto.prod.c0.singaporeair.com/api/menu
+POST https://cifp-v2.auto.prod.c0.singaporeair.com/api/getcabin
+POST https://cifp-v2.auto.prod.c0.singaporeair.com/api/trackusage   (analytics only)
 ```
 
 Headers: just `Content-Type: application/json`. **No API key, no auth, no cookies, no signing.**
@@ -27,7 +29,7 @@ client-side value works.
 1. `GET /home` returns template HTML referencing one main bundle: `/assets/index-CqyDDV6Q.js`
    (plus `/assets/utils-Bp9uRMvS.js`, a lazy `/assets/DownloadPdf-p-x4xycs.js`).
 2. The bundle contains an RTK Query (Redux Toolkit Query) `createApi` slice named `cifpApi`
-   with `baseUrl: https://cifp.auto.prod.c0.singaporeair.com/api` and three endpoints.
+   with the then-current API base URL and three endpoints (the address shown above is the subsequently supplied v2 host).
 3. `utils.js` contains the URL-param parser (`?a=…&b=…`), validators, localStorage keys,
    session-id generation, and the cabin-class enum.
 
@@ -269,7 +271,7 @@ candidate. Absolutise relative paths as `https://inflightmenu.singaporeair.com/ 
 ```js
 import http from 'node:http';
 
-const API = 'https://cifp.auto.prod.c0.singaporeair.com/api';
+const API = 'https://cifp-v2.auto.prod.c0.singaporeair.com/api';
 const TTL = 6 * 60 * 60 * 1000;                 // menus are static once published
 const cache = new Map();                        // key -> {t, body}
 

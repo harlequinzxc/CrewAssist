@@ -22,7 +22,7 @@
 // X-CrewAssist-Cache: stale — both carry X-CrewAssist-Cache-Saved-At so
 // the app can say how old the copy is.
 
-const UPSTREAM_BASE = 'https://cifp.auto.prod.c0.singaporeair.com/api/';
+const UPSTREAM_BASE = 'https://cifp-v2.auto.prod.c0.singaporeair.com/api/';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // one day of freshness
 const CACHE_STORE_TTL_S = 7 * 24 * 60 * 60; // the entry itself expires after a week
 const CACHE_PREFIX = 'ca:sq:';

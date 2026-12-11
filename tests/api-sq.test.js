@@ -99,6 +99,9 @@ const REQ = (body) => ({ method: 'POST', headers: { 'user-agent': 'test' }, body
     R.eq(JSON.stringify(r.body), JSON.stringify(UPSTREAM_DATA), 'no-KV: the upstream body passes through untouched');
     R.eq(r._headers['x-crewassist-cache'], undefined, 'no-KV: no cache headers are invented');
     R.eq(calls.upstream.length, 1, 'no-KV: the upstream was called exactly once');
+    R.eq(calls.upstream[0].url, 'https://cifp-v2.auto.prod.c0.singaporeair.com/api/menu', 'menu targets the supplied v2 host');
+    await handler(REQ({ endpoint: 'getcabin', payload: { carrierId: 'SQ', flightNumber: '24', flightDate: '2026-12-12' } }), makeRes());
+    R.eq(calls.upstream[1].url, 'https://cifp-v2.auto.prod.c0.singaporeair.com/api/getcabin', 'cabin lookup targets the supplied v2 host');
     R.eq(calls.kvGet.length, 0, 'no-KV: the KV store is never read');
     R.eq(calls.kvSet.length, 0, 'no-KV: the KV store is never written');
   }

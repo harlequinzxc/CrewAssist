@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.63.1:** `api-sq.test.js` checks both endpoint URLs target the owner-supplied v2 host using mocked requests; live access remains unverified in this environment. Release stamps 1.63.1/v337; E6 pinned floor 1.54.1.
+
 **v1.63.0:** `earnings-after-hours.test.js` tests the matched-roster 0000–0700 SIN report rule, boundaries, missing and mismatched data, overnight report/departure days, duplicate legs, icon order/accessibility, overview, section ordering and unchanged COP total. `roster-live-reconcile.test.js` additionally proves the matched saved summaries against the December 2026 and January 2027 roster PDFs. The Chromium smoke exercises the rendered icon placeholder and details (Lucide remains stubbed in this rig). Release stamps 1.63.0/v336; E6 pinned floor 1.54.0.
 
 **v1.62.1:** `earnings-archive.test.js` checks the owner-approved forward cycle 2026 → 2027 → 2024 → 2025 → 2026, wrapping at the latest saved year; the current-year start and earliest-year edge remain covered. Release stamps 1.62.1/v335; the E6 pinned floor is 1.53.1.
