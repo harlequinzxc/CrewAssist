@@ -18,6 +18,8 @@ Saved flights show qualifying Singapore reports and arrivals for after-hours tra
 
 ## Features
 
+- **Next-flight card** — a rostered flight remains visible until its scheduled arrival in the destination’s time zone. A leg mistakenly removed by an older version can be recovered from a complete stored roster while it is in the air; already-deleted menu data cannot be recovered automatically.
+
 - **Chat assistant** — natural commands (`cop sq802 6 oct sq807 8 oct`) and quick keywords (`menu`, `print`, `IFA`, `LMA`, `COP` / `total`), typing dots before every bot line, animated cards; inputs lock while the bot works.
 - **COP / IFA / LMA calculator** — day-by-day layover and turnaround allowances per [`docs/LOGIC.md`](docs/LOGIC.md), coefficients from `rates.json`. Per-sector **Fetch** from flight number + date, a trip bar with **Fetch all** and per-leg Retry, Direct US / Paxing / Shuttle toggles, Default / Manual / Advanced interfaces, plain-English Flight Overview summaries.
 - **Roster PDF import** — the monthly Crew Roster Report PDF read entirely on-device (pdf.js from CDN, nothing uploaded). Trips chained and prefilled (same-day pairs → turnarounds, back-to-back pairs → one 4-sector day, >6h ground → layovers — heuristics in [`docs/LOGIC.md`](docs/LOGIC.md)); one-shot Build, **Calculate all**, multi-month stitching; unreadable input is reported honestly, never guessed.

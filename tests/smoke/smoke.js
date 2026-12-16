@@ -104,11 +104,11 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => { const h = document.documentElement; const wasDark = h.classList.contains('dark'); h.classList.remove('dark'); const s = document.createElement('span'); s.className = 'text-sia-gold'; s.textContent = '.'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); if (wasDark) h.classList.add('dark'); return c; }) === 'rgb(125, 101, 15)', 'light-mode gold text computes to the measured #7d650f ink (divergence #3b: the rule rides the var token)');
 
         console.log('— release stamps —');
-        eq(await page.evaluate(() => window.APP_VERSION), '1.64.2', 'APP_VERSION is 1.64.2');
+        eq(await page.evaluate(() => window.APP_VERSION), '1.64.3', 'APP_VERSION is 1.64.3');
         eq(await page.evaluate(() => window.APP_OPS.sq.enabled === true && window.APP_OPS.sq.path === '/api/sq' && window.APP_OPS.notice === null), true, 'the ops config boots with the shipped defaults — SQ on, default path, no notice');
         ok(await page.evaluate(() => fetch('/ops.json').then((r) => r.ok)), 'ops.json is served beside rates.json');
-        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.64.2' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'fix'; }), 'the changelog carries the 1.64.2 line-break fix');
-        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v340'), 'the service-worker cache name is bumped to v340');
+        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.64.3' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'fix'; }), 'the changelog carries the 1.64.3 flight arrival fix');
+        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v341'), 'the service-worker cache name is bumped to v341');
         ok(!((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('html2canvas')), 'v1.47.1: the service worker precaches no painter at all — the cameras hand-paint, so captures are offline by construction');
         ok(await page.evaluate(() => Promise.all([400, 500, 600, 700].map((w) => fetch('/vendor/fonts/plus-jakarta-sans-' + w + '.woff2').then((r) => r.ok))).then((xs) => xs.every(Boolean))), 'v1.46.1: all four house-font weights are served locally — the capture arms them in the live document and the painter\u2019s clone inherits true metrics (no fallback widths, no wrapping, no clipped descenders)');
         ok(await page.evaluate(async () => {
@@ -170,7 +170,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
 
         console.log('— what\'s new —');
         await page.waitForFunction(() => { const b = document.getElementById('whatsnew-backdrop'); return b && !b.classList.contains('hidden'); }, { timeout: 15000 });
-        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.64.2'; }), 'the What\'s New sheet carries the v1.64.2 header');
+        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.64.3'; }), 'the What\'s New sheet carries the v1.64.3 header');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Menu lookups use the updated SQ service address.') !== -1), 'the What\'s New sheet carries the SQ host pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('After-hours transport appears on eligible saved flights.') !== -1), 'the What\'s New sheet carries the after-hours pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('The year toggle moves forward before wrapping around.') !== -1), 'the What\'s New sheet carries the year-cycle pointer');
@@ -2172,6 +2172,19 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(walnutAA >= 4.5, 'the walnut ink reads at AA over the gold by day (got ' + walnutAA.toFixed(2) + ':1)');
         await page.evaluate(() => { document.documentElement.classList.add('dark'); localStorage.removeItem('crewAssist.archive'); localStorage.removeItem('crewAssist.archMode'); closeArchOverlay(); });
         await sleep(300);
+
+        console.log('— airborne flight arrival —');
+        const airborneCheck = await page.evaluate(() => {
+            const f = { fn:'23', dep:'JFK', arr:'SIN', ymd:'2026-12-14', stdYmd:'2026-12-14', staYmd:'2026-12-16', std:'22:05', sta:'06:00', pos:false };
+            const before = Date.parse('2026-12-15T18:00:00Z'), arrival = Date.parse('2026-12-15T22:00:00Z');
+            const old = localStorage.getItem('crewAssist.allFlights');
+            try {
+                localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-12':[f]}));
+                const recovered = upcomingRestoreActive({}, before);
+                return { active: !nfFlightEnded(f, before), ended: nfFlightEnded(f, arrival), restored: (recovered['2026-12'] || []).some(x => x.fn === '23') };
+            } finally { if (old === null) localStorage.removeItem('crewAssist.allFlights'); else localStorage.setItem('crewAssist.allFlights', old); }
+        });
+        ok(airborneCheck.active && airborneCheck.ended && airborneCheck.restored, 'JFK to Singapore stays active until local arrival and can recover from roster');
 
         console.log('— after-hours transport in saved earnings —');
         await page.evaluate(() => {

@@ -535,7 +535,8 @@ function rosterItems(flight, sector, dateTok, opts) {
     // landing: the first sector lands → just that line leaves; the last one
     // lands → the card itself goes (clock re-frozen, sweep run by hand)
     const refreeze = (iso) => w.eval('(function(f){ const RD = Date; class F extends RD { constructor(...a){ super(...(a.length ? a : [f])); } static now(){ return f; } } window.Date = F; })(' + Date.parse(iso) + ')');
-    refreeze('2026-10-12T12:00:00+08:00');
+    // 1120 in Colombo is 1350 in Singapore, not 1120 SGT.
+    refreeze('2026-10-12T14:00:00+08:00');
     w.eval('nextFlightExpirySweep()');
     await wait(450);
     nudge = d.getElementById('ca-menunudge-card');

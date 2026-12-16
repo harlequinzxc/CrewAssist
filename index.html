@@ -3401,7 +3401,7 @@
             }
         }
 
-        var APP_VERSION = '1.64.2'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.64.3'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3423,6 +3423,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.64.3', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Flights stay visible until their scheduled arrival.' }
+            ] },
             { v: '1.64.2', d: '2026-09-15', items: [
                 { c: 'fix', t: 'After-hours details now start on separate lines.' }
             ] },
@@ -6496,31 +6499,39 @@
         function loadUpcoming() {
             return loadJsonStore(UP_KEY, {});
         }
-        // v1.33.1 (owner report: a KUL turnaround that landed at 11:45 still
-        // showed in the card at 17:58): a flight is OVER once it has landed,
-        // not at midnight. The roster's own STA is the trigger; when no
-        // arrival is on record the old date-granular rule applies (kept for
-        // the day — never guess a duration the roster never printed).
-        function nfArrivalMs(f) {
-            if (!f || !f.sta) return null;
-            const base = /^\d{4}-\d{2}-\d{2}$/.test(String(f.staYmd || '')) ? f.staYmd : f.ymd;
-            const hm = String(f.sta).replace(':', '');
-            if (!/^\d{4}$/.test(hm) || !/^\d{4}-\d{2}-\d{2}$/.test(String(base || ''))) return null;
-            let ms = new Date(base + 'T00:00:00').getTime();
-            if (isNaN(ms)) return null;
-            // an arrival earlier on the clock than the departure lands the
-            // next day (overnight legs); an STA printed on a LATER row is
-            // already the true arrival date and is taken as-is.
-            if (f.std && String(f.std).replace(':', '') > hm && String(f.staYmd || f.ymd) === String(f.ymd)) ms += 86400000;
-            return ms + (parseInt(hm.slice(0, 2), 10) * 3600 + parseInt(hm.slice(2), 10) * 60) * 1000;
-        }
+        // Scheduled arrival, rather than the departure date or device-local
+        // clock, determines when a flight and its saved menus retire.
         function nfFlightEnded(f, nowMs) {
             if (!f || !f.ymd) return true;
-            const today = todayLocalYMD();
-            if (f.ymd < today) return true;
-            const arr = nfArrivalMs(f);
-            if (arr === null) return false; // no arrival on record — keep for the day
-            return nowMs >= arr;
+            // Date alone must never retire a flight whose scheduled landing
+            // is still ahead. Arrival times are local to the destination.
+            const arr = nfArrMsZone(f);
+            if (arr !== null && Number.isFinite(arr)) return nowMs >= arr;
+            // No usable landing instant: keep through the latest recorded
+            // roster date, without inventing an arrival time or time zone.
+            const dates = [f.ymd, f.stdYmd, f.staYmd].filter(x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''))).sort();
+            return !dates.length || dates[dates.length - 1] < todayLocalYMD();
+        }
+        // Recover a leg wrongly pruned by older versions only when the saved
+        // roster proves it is airborne and not a positioning sector. Never
+        // invent or restore a menu that an older sweep already deleted.
+        function upcomingRestoreActive(store, nowMs) {
+            const out = Object.assign({}, store);
+            const all = loadAllFlights();
+            const known = new Set();
+            Object.keys(out).forEach(mk => (Array.isArray(out[mk]) ? out[mk] : []).forEach(f => { if (f) known.add(String(f.fn) + '|' + String(f.ymd)); }));
+            const validClock = hm => /^(?:[01]\d|2[0-3])[0-5]\d$/.test(String(hm || '').replace(':', '').padStart(4, '0'));
+            Object.keys(all).forEach(mk => (Array.isArray(all[mk]) ? all[mk] : []).forEach(f => {
+                if (!f || f.pos !== false || !f.fn || !f.ymd || !f.std || !f.sta || !validClock(f.std) || !validClock(f.sta) || !airportZone(f.dep) || !airportZone(f.arr)) return;
+                const key = String(f.fn) + '|' + String(f.ymd);
+                if (known.has(key)) return;
+                const dep = nfDepMs(f), arr = nfArrMsZone(f);
+                if (dep === null || arr === null || !Number.isFinite(dep) || !Number.isFinite(arr) || dep > nowMs || nowMs >= arr) return;
+                const month = String(f.ymd).slice(0, 7);
+                out[month] = (Array.isArray(out[month]) ? out[month] : []).concat([f]);
+                known.add(key);
+            }));
+            return out;
         }
         function upcomingPrune(store) {
             const nowMs = Date.now();
@@ -6535,7 +6546,7 @@
         // pruned from storage, and a change re-renders card and nudge in place.
         function nextFlightExpirySweep() {
             const store = loadUpcoming();
-            const pruned = upcomingPrune(store);
+            const pruned = upcomingRestoreActive(upcomingPrune(store), Date.now());
             if (JSON.stringify(pruned) === JSON.stringify(store)) return;
             // v1.45.5 (owner order, C1): a landed leg's saved menus leave
             // with it. The nudge row and the card already dropped the leg
@@ -6574,7 +6585,7 @@
             if (has !== (now >= from && now < until)) refreshNextFlightUi();
         }
         function upcomingList() {
-            const store = upcomingPrune(loadUpcoming());
+            const store = upcomingRestoreActive(upcomingPrune(loadUpcoming()), Date.now());
             const legs = Object.keys(store).sort().reduce((acc, mk) => acc.concat(store[mk]), []);
             // v1.45.7 (owner report, live 2026-10-24: "in the air" all through
             // the Melbourne layover): the roster prints a report-before-
@@ -10631,17 +10642,23 @@ SLOT|Special Lve others`;
             if (!f || !f.sta) return null;
             const base = /^\d{4}-\d{2}-\d{2}$/.test(String(f.staYmd || '')) ? f.staYmd : f.ymd;
             if (!/^\d{4}-\d{2}-\d{2}$/.test(String(base || ''))) return null;
-            const zone = airportZone(f.arr) || 'Asia/Singapore';
+            const zone = airportZone(f.arr);
             const hm = String(f.sta).replace(':', '');
-            if (!/^\d{3,4}$/.test(hm)) return null;
+            if (!zone || !/^(?:[01]\d|2[0-3])[0-5]\d$/.test(hm.length === 3 ? '0' + hm : hm)) return null;
             const wall = (hm.length === 3 ? '0' + hm : hm).replace(/^(\d{2})(\d{2})$/, '$1:$2');
-            // overnight: an STA earlier on the clock than STD lands next day
-            let ymd = base;
-            const stdHm = String(f.std || '').replace(':', '');
-            if (f.std && stdHm.length === 4 && hm.length === 4 && hm < stdHm && String(f.staYmd || '') === String(f.ymd)) ymd = new Date(new Date(base + 'T00:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
-            const ms = zonedWallToUtcMs(ymd, wall, zone);
-            if (isFinite(ms)) return ms;
-            return nfArrivalMs(f);
+            let ms = zonedWallToUtcMs(base, wall, zone);
+            if (!Number.isFinite(ms)) return null;
+            // If an overnight arrival was printed on the departure row, move
+            // it to tomorrow only when its actual instant precedes departure.
+            // Comparing wall clocks alone fails across time zones/date lines.
+            if (f.std && airportZone(f.dep) && String(f.staYmd || base) === String(f.stdYmd || f.ymd)) {
+                const dep = nfDepMs(f);
+                if (dep !== null && Number.isFinite(dep) && ms < dep) {
+                    const tomorrow = new Date(new Date(base + 'T00:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
+                    ms = zonedWallToUtcMs(tomorrow, wall, zone);
+                }
+            }
+            return Number.isFinite(ms) ? ms : null;
         }
         function nfCountdown(ms) {
             if (!isFinite(ms) || ms <= 0) return '';
