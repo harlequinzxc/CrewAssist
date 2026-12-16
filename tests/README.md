@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.64.3:** `next-flight-airborne.test.js` parses the owner’s December roster and tests JFK–SIN during flight, destination-zone landing and expiry, menu retention/removal, recovery, missing data, positioning, same-date cross-zone and overnight boundaries. Browser smoke pins airborne expiry and recovery.
+
 **v1.64.2:** Saved-flight after-hours prose has a separate overview paragraph and a separate COP note; jsdom checks both structures and browser smoke checks their rendered lines.
 
 **v1.64.1:** `earnings-after-hours.test.js` pins the approved overview and breakdown wording, 30-minute end-duty conversion across midnight, rate and COP explanation, multiple events and unchanged eligibility; browser smoke exercises report and arrival details.
