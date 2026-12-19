@@ -3401,7 +3401,7 @@
             }
         }
 
-        var APP_VERSION = '1.64.4'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.64.5'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3423,6 +3423,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.64.5', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Roster and flight history views work more efficiently.' }
+            ] },
             { v: '1.64.4', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Earnings views respond faster with larger flight histories.' }
             ] },
@@ -6524,10 +6527,20 @@
             const known = new Set();
             Object.keys(out).forEach(mk => (Array.isArray(out[mk]) ? out[mk] : []).forEach(f => { if (f) known.add(String(f.fn) + '|' + String(f.ymd)); }));
             const validClock = hm => /^(?:[01]\d|2[0-3])[0-5]\d$/.test(String(hm || '').replace(':', '').padStart(4, '0'));
+            const utcDay = date => {
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return null;
+                const ms = Date.parse(date + 'T00:00:00Z');
+                return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === date ? ms : null;
+            };
             Object.keys(all).forEach(mk => (Array.isArray(all[mk]) ? all[mk] : []).forEach(f => {
                 if (!f || f.pos !== false || !f.fn || !f.ymd || !f.std || !f.sta || !validClock(f.std) || !validClock(f.sta) || !airportZone(f.dep) || !airportZone(f.arr)) return;
                 const key = String(f.fn) + '|' + String(f.ymd);
                 if (known.has(key)) return;
+                // Conservative UTC day bounds, not a limit on flight length:
+                // include generous timezone and overnight-date allowances.
+                // Unknown/invalid dates skip this shortcut, never recovery.
+                const depDay = utcDay(f.stdYmd || f.ymd), arrDay = utcDay(f.staYmd || f.ymd);
+                if (depDay !== null && arrDay !== null && (nowMs < depDay - 48 * 3600000 || nowMs >= arrDay + 72 * 3600000)) return;
                 const dep = nfDepMs(f), arr = nfArrMsZone(f);
                 if (dep === null || arr === null || !Number.isFinite(dep) || !Number.isFinite(arr) || dep > nowMs || nowMs >= arr) return;
                 const month = String(f.ymd).slice(0, 7);
@@ -6706,13 +6719,13 @@
             if (mins <= 1080) return 2;    // 1201–1800H, the afternoon
             return 3;                      // 1801–2359H, the evening
         }
-        function rcTripsAll(year) {
+        function rcTripsAll(year, rosterStore) {
             // v1.45.52 (owner spec): the passport's year pills — a leg
             // belongs to its DEPARTURE year (a 31 Dec red-eye landing on
             // New Year's Day is December's flight, the earnings rule).
             // 'all' (or any falsy) is the unfiltered walk.
             const yf = (year && year !== 'all') ? String(year) : '';
-            const store = loadAllFlights();
+            const store = rosterStore || loadAllFlights();
             const legs = [];
             Object.keys(store).forEach((mk) => { (store[mk] || []).forEach((f) => {
                 if (f && f.dep && f.arr && (f.stdYmd || f.ymd)) {
@@ -6861,7 +6874,7 @@
             const store = loadAllFlights();
             return Object.keys(store).some((mk) => (store[mk] || []).some((f) => f && rcPodHasLanded(f.staYmd || f.ymd, f.sta, nowMs)));
         }
-        function rcPodStats(year) {
+        function rcPodStats(year, rosterStore) {
             const stops = {};
             let first = '';
             // v1.45.52 (owner spec): the navy hero's scalars ride the SAME
@@ -6875,7 +6888,7 @@
             let hLongest = null;
             const acTally = {};
             const nowMs = Date.now();
-            rcTripsAll(year).forEach((t) => {
+            rcTripsAll(year, rosterStore).forEach((t) => {
                 const secs = (t && t.sectors) || [];
                 let sinFt = '';
                 secs.forEach((l) => { if (l && !l.pos && l.ftHm && (l.dep === 'SIN' || l.arr === 'SIN') && !sinFt) sinFt = l.ftHm; });
@@ -6992,10 +7005,10 @@
         }
         // v1.45.52: the travel years the passport can filter to — LANDED
         // departures only, newest first
-        function rcPodYears() {
+        function rcPodYears(rosterStore) {
             const ys = {};
             const nowMs = Date.now();
-            rcTripsAll().forEach((t) => ((t && t.sectors) || []).forEach((sec) => {
+            rcTripsAll(null, rosterStore).forEach((t) => ((t && t.sectors) || []).forEach((sec) => {
                 if (!sec || !sec.arr) return;
                 if (!rcPodHasLanded(sec.arrDate, sec.staHm, nowMs)) return;
                 const y = String(sec.depDate || sec.ymd || '').slice(0, 4);
@@ -7126,10 +7139,10 @@
         // v1.45.52: the year pills — one renderer for both rows (the
         // main row above the hero, the inner row inside the records
         // section); the data attribute names which filter a tap drives
-        function rcPodYearsHtml(elId, active, attr) {
+        function rcPodYearsHtml(elId, active, attr, rosterYears) {
             const el = document.getElementById(elId);
             if (!el) return;
-            const years = rcPodYears();
+            const years = rosterYears || rcPodYears();
             let h = '<button type="button" class="ca-rc-pod-ypill' + (active === 'all' ? ' on' : '') + '" data-' + attr + '="all" aria-pressed="' + (active === 'all' ? 'true' : 'false') + '">All-Time</button>';
             years.forEach((y) => {
                 h += '<button type="button" class="ca-rc-pod-ypill' + (active === y ? ' on' : '') + '" data-' + attr + '="' + y + '" aria-pressed="' + (active === y ? 'true' : 'false') + '">' + y + '</button>';
@@ -7384,10 +7397,12 @@
             const body = document.getElementById('ca-rc-pod-body');
             const tabsWrap = document.getElementById('ca-rc-pod-tabs-wrap');
             if (!body || !tabsWrap) return;
-            const stats = rcPodStats(rcPodListYear);
-            // the hero reads the MAIN chip's year — a second walk only when
-            // the two chips have diverged
-            const heroStats = rcPodYear === rcPodListYear ? stats : rcPodStats(rcPodYear);
+            // The hero and list may use different years. Share only the raw
+            // snapshot; each filter still chains its own legs as before.
+            const rosterStore = loadAllFlights();
+            const stats = rcPodStats(rcPodListYear, rosterStore);
+            const heroStats = rcPodYear === rcPodListYear ? stats : rcPodStats(rcPodYear, rosterStore);
+            const rosterYears = rcPodYears(rosterStore);
             // v1.45.53: two subtitles — the passport's names the hero's
             // year; the stats overlay's names the list's own chip
             const sub = document.getElementById('ca-rc-pod-subtitle');
@@ -7398,8 +7413,8 @@
             if (statSub) statSub.textContent = stats.first ? (subLabel + ' \u00b7 since ' + rcPodSince(stats.first)) : subLabel;
             // the pills, the hero and the list render together — one
             // render, one icon pass, wherever the sections currently live
-            rcPodYearsHtml('ca-rc-pod-years', rcPodYear, 'ca-rc-pod-year');
-            rcPodYearsHtml('ca-rc-pod-listyears', rcPodListYear, 'ca-rc-pod-lyear');
+            rcPodYearsHtml('ca-rc-pod-years', rcPodYear, 'ca-rc-pod-year', rosterYears);
+            rcPodYearsHtml('ca-rc-pod-listyears', rcPodListYear, 'ca-rc-pod-lyear', rosterYears);
             rcPodTelRender(heroStats, rollHero);
             const idx = Math.max(0, RC_POD_TABS.findIndex((t) => t[0] === rcPodTab));
             tabsWrap.innerHTML = rcPodTabsHtml(idx);
@@ -9536,9 +9551,11 @@ SLOT|Special Lve others`;
         }
         const rcEarnCache = {};    // dkey -> amount (or null: unpriceable)
         const rcLegCache = {};     // dkey -> legs
-        function rcDutyLegs(dkey) {
+        function rcDutyLegs(dkey, sortedFlights) {
             if (!rcLegCache[dkey]) {
-                const legs = rosterCalDutyFlights(dkey);
+                // Each cached duty owns its leg objects, as with separate
+                // storage reads; borrowed-time stamps cannot leak across duties.
+                const legs = rosterCalDutyFlights(dkey, sortedFlights).map(l => Object.assign({}, l));
                 // v1.45.8 (owner order, the v1.40.1 calculator rule extended
                 // to the calendar card): a paxing sector's flight time is its
                 // SIN sibling's — the flight from Singapore or the flight
@@ -9568,11 +9585,14 @@ SLOT|Special Lve others`;
         function rosterCalTimelineInit() {
             const days = rosterCalTimelineDays();
             const dayAt = rcDayLookup();
+            // One sorted snapshot for the whole initialization, not one
+            // read and full-history sort for every uncached duty day.
+            const sortedFlights = rosterCalSortedFlights();
             const h = days.map((ymd) => {
                 const day = dayAt(ymd);
                 if (day && day.kind === 'fly') {
                     const key = day.dkey || ymd;
-                    const legs = rcDutyLegs(key) || [];
+                    const legs = rcDutyLegs(key, sortedFlights) || [];
                     const dep = legs.filter((l) => String(l.stdYmd || l.ymd) === ymd);
                     if (!dep.length) return 58;
                     return 62 + dep.length * 124 + (dep[0].dep !== 'SIN' ? 46 : 0);
@@ -9996,14 +10016,16 @@ SLOT|Special Lve others`;
                 + '<span class="n">' + parseInt(String(day.ymd).slice(8), 10) + '</span><span class="m">' + mon + '</span></div>'
                 + '<div class="ca-rc-bd">' + body + '</div></div>';
         }
-        function rosterCalDutyFlights(ymd) {
-            // hotfix 4: the full never-pruned store — flown duties retell
-            // their legs too — matched by report day, departure day OR
-            // landing day (a duty's footprint touches all three).
-            const store = loadAllFlights();
-            const all = [];
+        function rosterCalSortedFlights() {
+            const store = loadAllFlights(), all = [];
             Object.keys(store).forEach((mk) => { (store[mk] || []).forEach((f) => { if (f && f.ymd) all.push(f); }); });
             all.sort((a, b) => String((a.stdYmd || a.ymd) + (a.std || '')).localeCompare(String((b.stdYmd || b.ymd) + (b.std || ''))));
+            return all;
+        }
+        function rosterCalDutyFlights(ymd, sortedFlights) {
+            // Match by report, departure or landing day. The optional snapshot
+            // is scoped to the caller's current synchronous calendar build.
+            const all = sortedFlights || rosterCalSortedFlights();
             let i = all.findIndex((f) => f.ymd === ymd || f.stdYmd === ymd || f.staYmd === ymd);
             if (i < 0) {
                 // an interior day of a duty (a layover absorbed into its
