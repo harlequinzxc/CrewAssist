@@ -1038,7 +1038,7 @@
         .ca-arch-proj-wrap { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .3s ease, opacity .3s ease; }
         .ca-arch-proj-wrap.open { max-height: 180px; opacity: 1; }
         .ca-arch-insights { overflow: hidden; max-height: 0; opacity: 0; margin-top: 0; transition: max-height .3s ease, opacity .3s ease, margin-top .3s ease; }
-        .ca-arch-insights.ca-arch-insopen { max-height: 1400px; opacity: 1; margin-top: .75rem; }
+        .ca-arch-insights.ca-arch-insopen { max-height: 2400px; opacity: 1; margin-top: .75rem; }
         /* Earnings page (v1.24.0): gold summary card, 12-month trend, insights.
            Dark surfaces follow the app theme — #141823 at night, the app's
            light glass by day — so the page reads in both. */
@@ -1255,6 +1255,10 @@
         .ca-arch-inslabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--arch-muted); }
         .ca-arch-insval { font-size: 14px; font-weight: 700; color: var(--arch-fg); }
         .ca-arch-inssub { font-size: 11px; margin-top: 2px; }
+        .ca-arch-workinfo { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .3s ease, opacity .3s ease; }
+        .ca-arch-workinfo.ca-open { max-height: 700px; opacity: 1; }
+        html.ca-reduced .ca-arch-workinfo { transition: none; }
+
         .ca-arch-yoy-up { color: var(--ca-ok); font-weight: 700; }
         .ca-arch-yoy-down { color: var(--ca-danger-bright); font-weight: 700; }
         /* v1.48.1 (owner order): a flat month — the comparison reads 0.0% —
@@ -3401,7 +3405,7 @@
             }
         }
 
-        var APP_VERSION = '1.64.5'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.65.0'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3423,6 +3427,10 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.65.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'Compare monthly work hours and earnings per hour in Earnings insights.' },
+                { c: 'imp', t: 'Month chart selections keep the graph in view with flights folded.' }
+            ] },
             { v: '1.64.5', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Roster and flight history views work more efficiently.' }
             ] },
@@ -17038,7 +17046,8 @@ SLOT|Special Lve others`;
         // is gone (it served no informational purpose).
         const archState = { scope: 'month', search: '', collapsed: {}, projOpen: {}, insightsOpen: false, insightsAll: false, chartSel: null, landedSig: '',
             mode: 'cop', copScope: 'all', yearSel: null };
-        let archUndoTimer = null;
+        let archUndoTimer = null, archFocusTimer = null;
+        function archCancelFocus() { if (archFocusTimer) clearTimeout(archFocusTimer); archFocusTimer = null; }
         // A snapshot exists only during one synchronous render. Never persist
         // derived results across edits, roster replacement, restore or time.
         let archRenderContext = null;
@@ -17316,6 +17325,119 @@ SLOT|Special Lve others`;
         function archKFmt(v) { return v >= 1000 ? '$' + (v / 1000).toFixed(1) + 'k' : formatMoney(v); }
         function archPeakFmt(v) { return 'Peak: ' + archKFmt(v); }
         // Everything the twelve insight cards show, computed from real entries.
+        // Monthly work comparison is an estimate from roster schedules only;
+        // it never participates in flight pricing or Passport's flown records.
+        // MOM published public holidays (including extraordinary polling days):
+        // https://www.mom.gov.sg/newsroom/press-releases/2023/0524-public-holidays-for-2024
+        // https://www.mom.gov.sg/newsroom/press-releases/2024/0805-public-holidays-for-2025
+        // https://www.mom.gov.sg/newsroom/press-releases/2025/0616-public-holidays-for-2026
+        // https://www.mom.gov.sg/newsroom/press-releases/2026/0618-public-holidays-for-2027
+        const ARCH_SG_HOLIDAYS = {
+            // Revised Vesak date and Presidential Election polling day.
+            2023: '01-01 01-02 01-22 01-23 01-24 04-07 04-22 05-01 06-02 06-29 08-09 09-01 11-12 11-13 12-25',
+            2024: '01-01 02-10 02-11 02-12 03-29 04-10 05-01 05-22 06-17 08-09 10-31 12-25',
+            2025: '01-01 01-29 01-30 03-31 04-18 05-01 05-03 05-12 06-07 08-09 10-20 12-25',
+            2026: '01-01 02-17 02-18 03-21 04-03 05-01 05-27 05-31 06-01 08-09 08-10 11-08 11-09 12-25',
+            2027: '01-01 02-06 02-07 02-08 03-10 03-26 05-01 05-17 05-20 08-09 10-28 12-25'
+        };
+        function archPreviousJobMinutes(mk) {
+            const year = Number(String(mk).slice(0, 4)), month = Number(String(mk).slice(5, 7));
+            if (!ARCH_SG_HOLIDAYS[year] || month < 1 || month > 12) return null;
+            // Include the previous year's Saturday when its Monday is in this year.
+            if (month === 1 && !ARCH_SG_HOLIDAYS[year - 1]) return null;
+            const excluded = new Set();
+            [year - 1, year].forEach(y => {
+                if (!ARCH_SG_HOLIDAYS[y]) return;
+                ARCH_SG_HOLIDAYS[y].split(' ').forEach(md => {
+                    const iso = y + '-' + md, day = new Date(iso + 'T00:00:00Z').getUTCDay();
+                    excluded.add(iso);
+                    if (day === 6) excluded.add(new Date(Date.parse(iso + 'T00:00:00Z') + 2 * 86400000).toISOString().slice(0, 10));
+                });
+            });
+            let n = 0;
+            for (let t = Date.UTC(year, month - 1, 1); t < Date.UTC(year, month, 1); t += 86400000) {
+                const d = new Date(t), day = d.getUTCDay();
+                if (day !== 0 && day !== 6 && !excluded.has(d.toISOString().slice(0, 10))) n++;
+            }
+            return n * 570;
+        }
+        function archWorkHours(mk, store) {
+            if (!/^\d{4}-\d{2}$/.test(String(mk || ''))) return { minutes: null, incomplete: true };
+            const y = +mk.slice(0, 4), m = +mk.slice(5, 7);
+            if (m < 1 || m > 12) return { minutes: null, incomplete: true };
+            const start = Date.UTC(y, m - 1, 1) - 8 * 3600000;
+            const end = Date.UTC(y, m, 1) - 8 * 3600000;
+            const all = [], span = 4 * 86400000;
+            let incomplete = false, seen = false;
+            Object.keys(store || {}).forEach(key => (Array.isArray(store[key]) ? store[key] : []).forEach(f => {
+                if (!f) return;
+                const dateValue = v => {
+                    const text = String(v || ''), n = Date.parse(text + 'T00:00:00Z');
+                    return /^\d{4}-\d{2}-\d{2}$/.test(text) && Number.isFinite(n) && new Date(n).toISOString().slice(0, 10) === text ? n : NaN;
+                };
+                const a = dateValue(f.stdYmd || f.ymd), b = dateValue(f.staYmd || f.ymd);
+                if (!Number.isFinite(a) || !Number.isFinite(b)) { if (key === mk) incomplete = true; return; }
+                if (a > end + span || b < start - span) return;
+                if (key === mk) seen = true;
+                if (f.pos) { const t = airportZone(f.dep) && nfDepMs(f); all.push({pos:true, sort:Number.isFinite(t) ? t : a}); return; }
+                const validClock = v => { const n = nfHmToMin(v), text = String(v || '').replace(':', ''); return n !== null && n < 1440 && Number(text.slice(-2)) < 60; };
+                if (!airportZone(f.dep) || !airportZone(f.arr) || !validClock(f.std) || !validClock(f.sta)) { incomplete = true; all.push({invalid:true, sort:a}); return; }
+                // Some older imports lack the actual departure-row date.
+                // When the report and arrival dates differ, a split roster
+                // row cannot be reconstructed reliably for this insight.
+                if (!f.stdYmd && f.staYmd && String(f.staYmd) > String(f.ymd || '') && nfHmToMin(f.sta) >= nfHmToMin(f.std)) {
+                    incomplete = true; all.push({invalid:true, sort:a}); return;
+                }
+                const dep = nfDepMs(f), arr = nfArrMsZone(f);
+                if (!Number.isFinite(dep) || !Number.isFinite(arr) || arr < dep) { incomplete = true; all.push({invalid:true, sort:a}); return; }
+                all.push({ f:f, dep:dep, arr:arr, sort:dep });
+            }));
+            all.sort((a,b) => a.sort - b.sort);
+            // Split journeys at SIN and at unconnected or positioning legs.
+            const trips = []; let trip = [];
+            function flush() { if (trip.length) trips.push(trip); trip = []; }
+            all.forEach(l => {
+                if (l.pos || l.invalid) { flush(); return; }
+                const prev = trip[trip.length - 1];
+                if (prev && (prev.f.arr === 'SIN' || prev.f.arr !== l.f.dep || l.dep < prev.arr)) flush();
+                trip.push(l);
+            });
+            flush();
+            const duties = [];
+            trips.forEach(t => {
+                let startLeg = t[0], previous = t[0];
+                for (let i = 1; i < t.length; i++) {
+                    const next = t[i];
+                    // Existing roster classification: over six hours on the
+                    // ground at a station is a layover, not working time.
+                    if (next.f.rpt || next.dep - previous.arr > 360 * 60000) {
+                        duties.push({start:startLeg.dep - 3600000, end:previous.arr + 1800000, trip:t});
+                        startLeg = next;
+                    }
+                    previous = next;
+                }
+                duties.push({start:startLeg.dep - 3600000, end:previous.arr + 1800000, trip:t});
+            });
+            // Two connected turnarounds are one continuous four-sector duty,
+            // including across midnight. A new report or a following layover
+            // makes them separate (KUL then DPS).
+            for (let i = 1; i < duties.length; i++) {
+                const a = duties[i-1], b = duties[i];
+                const at = a.trip, bt = b.trip;
+                const turn = t => t.length === 2 && t[0].f.dep === 'SIN' && t[1].f.arr === 'SIN' && !t[1].f.rpt && t[1].dep - t[0].arr <= 360 * 60000;
+                if (turn(at) && turn(bt) && !bt[0].f.rpt && bt[0].dep - at[1].arr <= 360 * 60000 && a.end < b.start) a.end = b.start;
+            }
+            // Union all periods before clipping: an overlap counts only once.
+            const intervals = duties.map(d => [d.start,d.end]).sort((a,b)=>a[0]-b[0]);
+            const merged = [];
+            intervals.forEach(p => { const q = merged[merged.length-1]; if (q && p[0] <= q[1]) q[1] = Math.max(q[1],p[1]); else merged.push(p.slice()); });
+            const minutes = merged.reduce((sum,p) => sum + Math.max(0, Math.min(p[1],end)-Math.max(p[0],start))/60000, 0);
+            return { minutes: seen || minutes ? minutes : null, incomplete: incomplete || !seen };
+        }
+        function archWorkFmt(mins) {
+            const n = Math.round(mins), h = Math.floor(n / 60), m = n % 60;
+            return h + 'h' + (m ? ' ' + m + 'm' : '');
+        }
         function archInsights(all) {
             if (archRenderContext && all === archRenderContext.all && archRenderContext.insights) return archRenderContext.insights;
             const result = archComputeInsights(all);
@@ -17784,10 +17906,11 @@ SLOT|Special Lve others`;
         async function archCaptureYear(yr) {
             const scrollEl = archEl('ca-arch-scroll');
             if (!scrollEl || !/^\d{4}$/.test(String(yr || ''))) return;
+            archCancelFocus();
             // v1.46.6/v1.47.1: the tap is answered at once — the busy toast
             // holds the screen honest while the pose and the paint run
             try { archToast('Capturing\u2026', null, 6000); } catch (e) {}
-            const keep = { scope: archState.scope, mode: archState.mode, yearSel: archState.yearSel, chartSel: archState.chartSel, search: archState.search, collapsed: JSON.parse(JSON.stringify(archState.collapsed || {})) };
+            const keep = { scope: archState.scope, mode: archState.mode, yearSel: archState.yearSel, chartSel: archState.chartSel, search: archState.search, collapsed: JSON.parse(JSON.stringify(archState.collapsed || {})), focusPadding: scrollEl.style.paddingBottom };
             const wasReduced = document.documentElement.classList.contains('ca-reduced');
             // the diet, live now: the rows the capture must not show are
             // hidden for the measure + paint and restored in the finally —
@@ -17805,6 +17928,7 @@ SLOT|Special Lve others`;
                 // can land mid-capture (the v1.45.59 wrapper lesson)
                 caRollHold = true;
                 if (!wasReduced) document.documentElement.classList.add('ca-reduced');
+                scrollEl.style.paddingBottom = '';
                 archState.mode = 'salary';
                 archState.scope = 'year';
                 archState.yearSel = String(yr);
@@ -17835,6 +17959,7 @@ SLOT|Special Lve others`;
                 archState.chartSel = keep.chartSel;
                 archState.search = keep.search;
                 archState.collapsed = keep.collapsed;
+                scrollEl.style.paddingBottom = keep.focusPadding;
                 renderArch();
                 // v1.48.0: the hold lifts only AFTER the restore render — the
                 // pose and its unwind are bookkeeping, never a figure moment,
@@ -17844,7 +17969,7 @@ SLOT|Special Lve others`;
                 if (!wasReduced) document.documentElement.classList.remove('ca-reduced');
             }
         }
-        function closeArchOverlay() { if (archOpenRollT) { clearTimeout(archOpenRollT); archOpenRollT = null; } const b = archEl('ca-arch-backdrop'), s = archEl('ca-arch-sheet'); caSheetFocusOut(s); b.classList.add('opacity-0'); caSheetGlideCancel(s); s.classList.add('translate-y-full'); archState.collapsed = {}; caSheetHideArm(b); } /* hotfix 14: shared arm; round 20: cancel the pending glide */
+        function closeArchOverlay() { archCancelFocus(); if (archOpenRollT) { clearTimeout(archOpenRollT); archOpenRollT = null; } const b = archEl('ca-arch-backdrop'), s = archEl('ca-arch-sheet'); caSheetFocusOut(s); b.classList.add('opacity-0'); caSheetGlideCancel(s); s.classList.add('translate-y-full'); archState.collapsed = {}; caSheetHideArm(b); } /* hotfix 14: shared arm; round 20: cancel the pending glide */
 
         // v1.33.2: a fingerprint of which duties have landed — renderArch
         // stamps it, the sweep compares it, and the earnings page only
@@ -17913,13 +18038,14 @@ SLOT|Special Lve others`;
                 clearBtn.classList.toggle('pointer-events-none', !archState.search);
                 clearBtn.setAttribute('aria-hidden', String(!archState.search));
             }
+            const hasRoster = Object.keys(rosterFlights || {}).some(k => Array.isArray(rosterFlights[k]) && rosterFlights[k].length);
             archEl('ca-arch-trend').classList.toggle('hidden', !all.length);
-            archEl('ca-arch-ins-toggle').classList.toggle('hidden', !all.length);
+            archEl('ca-arch-ins-toggle').classList.toggle('hidden', !all.length && !hasRoster);
             if (all.length) renderArchSummary(all);
             if (all.length) renderArchChart(all);
-            if (all.length) renderArchInsights(all);
+            if (all.length || hasRoster) renderArchInsights(all);
             if (!all.length) {
-                archEl('ca-arch-insights').classList.remove('ca-arch-insopen');
+                if (!hasRoster) archEl('ca-arch-insights').classList.remove('ca-arch-insopen');
                 list.innerHTML = '<div class="text-center text-sm font-semibold text-gray-500 py-10">No flights yet.<br><span class="text-xs">Entries appear when you tap Save on a calculation — or restore a backup in Settings → Data Management.</span></div>' +
                     // v1.54.0: the empty state acts — the first calculation is
                     // one tap away, not one chat command away.
@@ -18652,18 +18778,49 @@ SLOT|Special Lve others`;
             chart.querySelectorAll('.ca-arch-barcol[data-mk]').forEach((b) => b.addEventListener('click', () => {
                 const mk = b.getAttribute('data-mk');
                 archState.chartSel = mk;
-                archState.collapsed[mk] = false;
-                // a month tap from Year or All-time jumps into that month's
-                // view - the same move the year bars make (owner spec)
+                archState.collapsed[mk] = true;
+                const hadOpenInsights = archState.insightsOpen;
+                // Make room for the chart and collapsed month even when the
+                // insights grid had been expanded before this selection.
+                archState.insightsOpen = false;
+                archState.insightsAll = false;
+                const insToggle = archEl('ca-arch-ins-toggle');
+                insToggle.classList.remove('ca-arch-insopen');
+                insToggle.setAttribute('aria-expanded', 'false');
+                archEl('ca-arch-ins-toggle-label').textContent = 'View insights';
                 archState.scope = 'month';
                 renderArch();
-                const g = archEl('ca-arch-list').querySelector('.ca-arch-group-head[data-mk="' + mk + '"]');
-                const grp = g ? g.closest('.ca-arch-group') : null;
-                if (grp && grp.scrollIntoView) { try { grp.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+                const scroll = archEl('ca-arch-scroll'), trend = archEl('ca-arch-trend');
+                if (scroll && trend) {
+                    // Short month lists otherwise clamp scrolling before the
+                    // chart can reach the top. This extra runway is removed
+                    // when the sheet is reopened or another scope is chosen.
+                    scroll.style.paddingBottom = scroll.clientHeight + 'px';
+                    // Browser scroll anchoring otherwise fights the focus
+                    // while the insights grid collapses below the chart.
+                    scroll.style.overflowAnchor = 'none';
+                    // Offset layout is stable while smooth scrolling; mixing
+                    // a scrollTop and animated client rect can double-count.
+                    const layoutY = el => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
+                    const top = Math.max(0, layoutY(trend) - layoutY(scroll) - scroll.clientTop);
+                    archCancelFocus();
+                    // Let the insights close before starting one smooth
+                    // scroll; overlapping scroll animations can add offsets.
+                    // A user gesture or a new selection cancels this move.
+                    archFocusTimer = setTimeout(() => {
+                        archFocusTimer = null;
+                        if (archState.scope === 'month' && archState.chartSel === mk) {
+                            try { scroll.scrollTo({ top: top, behavior: 'smooth' }); } catch (e) { scroll.scrollTop = top; }
+                        }
+                    }, hadOpenInsights ? 350 : 0);
+                }
             }));
             // a year bar jumps straight into that year's view (owner spec)
             chart.querySelectorAll('.ca-arch-barcol[data-yr]').forEach((b) => b.addEventListener('click', () => {
+                archCancelFocus();
                 archState.scope = 'year';
+                archEl('ca-arch-scroll').style.paddingBottom = '';
+                archEl('ca-arch-scroll').style.overflowAnchor = '';
                 archState.yearSel = b.getAttribute('data-yr');
                 archState.chartSel = null;
                 renderArch();
@@ -18751,17 +18908,44 @@ SLOT|Special Lve others`;
                 midnight: card('moon', 'Midnight reports', (isSal && S) ? String(S.midYtd) : '\u2014', (isSal && S) ? '\u00b7 ' + formatMoney(S.midYtd * SALARY_CONFIG.midnight) + ' in transport' : 'No records yet'),
                 yoy: card('trending-up', 'Net vs LY', (isSal && S && S.netYoy !== null) ? (S.netYoy >= 0 ? '+' : '\u2212') + Math.abs(Math.round(S.netYoy)) + '%' : '\u2014', (isSal && S && S.netYoy !== null) ? 'same period last year' : 'No records yet', (isSal && S && S.netYoy !== null) ? (S.netYoy >= 0 ? GREEN : RED) : MUTED)
             };
+            // The extra work is deferred until the owner opens insights and
+            // shares this render's roster snapshot. It is never kept across
+            // imports, edits or restores.
+            if (archState.scope === 'month') {
+                const mk = archSelMk() || todayLocalYMD().slice(0, 7);
+                const work = archState.insightsOpen ? archWorkHours(mk, archReadRoster()) : {minutes:null, incomplete:true};
+                const previous = archPreviousJobMinutes(mk);
+                const missing = work.incomplete || work.minutes === null;
+                const mEntries = all.filter(e => String(e.monthKey || '') === mk);
+                const estimate = isSal && S ? archSalaryMonth(mk, mEntries).net : archCopTotal(mEntries);
+                const hours = missing ? '\u2014' : archWorkFmt(work.minutes);
+                const previousText = previous === null ? 'Holiday dates unavailable' : archWorkFmt(previous) + ' previous job';
+                const difference = !missing && previous !== null ? (work.minutes === previous ? 'Same hours' : archWorkFmt(Math.abs(previous - work.minutes)) + (work.minutes < previous ? ' less' : ' more')) : 'Comparison incomplete';
+                cards.workhours = '<div class="ca-arch-inscard"><div class="flex items-center gap-1.5 mb-1.5"><i data-lucide="clock" class="w-4 h-4 shrink-0" style="color:' + GOLD + '"></i><span class="ca-arch-inslabel">Work hours \u00b7 ' + archiveMonthLabel(mk) + '</span></div>'
+                    + '<div class="ca-arch-insval ca-amt">' + hours + ' flying</div><div class="ca-arch-inssub" style="color:' + MUTED + '">' + previousText + '<br>' + difference + '<br>Scheduled estimate</div>'
+                    + '<button type="button" class="ca-arch-worktoggle ca-arch-inssub" aria-expanded="false" style="color:' + MUTED + '">How this is calculated</button>'
+                    + '<div class="ca-arch-workinfo ca-arch-inssub" style="color:' + MUTED + '">Flying: one hour before departure through 30 minutes after arrival; turnaround connections included, layover rest and positioning excluded. A new report or station stop over six hours marks a separate duty. Hours use Singapore month boundaries. Previous job: 9\u00bd hours per weekday, excluding Singapore holidays and the agreed Monday off in lieu. Imported schedules and saved earnings may be incomplete.</div></div>';
+                const perHour = !missing && work.minutes > 0 && mEntries.length ? formatMoney(estimate / (work.minutes / 60)) + ' / hr' : '\u2014';
+                cards.hourly = card('calculator', 'Earnings per hour', perHour, 'Selected month \u00b7 estimate<br>Roster and saved earnings may differ');
+            }
             const order = (isSal && S)
                 ? ((archState.scope === 'month')
-                    ? ['share', 'perday', 'midnight', 'avg', 'top', 'cpf', 'yoy', 'weekday', 'busiest', 'nights', 'flydays', 'low']
+                    ? ['share', 'perday', 'workhours', 'avg', 'midnight', 'top', 'cpf', 'yoy', 'weekday', 'busiest', 'nights', 'flydays', 'low', 'hourly']
                     : ['top', 'avg', 'share', 'perday', 'cpf', 'yoy', 'midnight', 'busiest', 'nights', 'flydays', 'weekday', 'low'])
                 : ((archState.scope === 'month')
-                    ? ['streak', 'perday', 'weekday', 'avg', 'top', 'topflight', 'busiest', 'nights', 'flydays', 'flyrun', 'offrun', 'low']
+                    ? ['streak', 'perday', 'workhours', 'avg', 'weekday', 'top', 'topflight', 'busiest', 'nights', 'flydays', 'flyrun', 'offrun', 'low', 'hourly']
                     : ['top', 'avg', 'streak', 'topflight', 'perday', 'busiest', 'offrun', 'nights', 'flydays', 'flyrun', 'weekday', 'low']);
             let html = order.slice(0, 4).map((k) => cards[k]).join('');
             html += '<div class="ca-arch-insmore grid grid-cols-2 gap-2 col-span-2' + (archState.insightsAll ? '' : ' ca-arch-insmore-hide') + '">' + order.slice(4).map((k) => cards[k]).join('') + '</div>';
-            html += '<button type="button" id="ca-arch-ins-mtoggle" class="col-span-2 w-full h-9 mt-1 flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider" style="color: var(--arch-muted)"><i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all 12') + '</span></button>';
+            html += '<button type="button" id="ca-arch-ins-mtoggle" class="col-span-2 w-full h-9 mt-1 flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider" style="color: var(--arch-muted)"><i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all ' + order.length) + '</span></button>';
             box.innerHTML = html;
+            const workToggle = box.querySelector('.ca-arch-worktoggle');
+            if (workToggle) workToggle.addEventListener('click', () => {
+                const panel = box.querySelector('.ca-arch-workinfo');
+                const open = workToggle.getAttribute('aria-expanded') !== 'true';
+                workToggle.setAttribute('aria-expanded', String(open));
+                panel.classList.toggle('ca-open', open);
+            });
             const mt = box.querySelector('#ca-arch-ins-mtoggle');
             if (mt) mt.addEventListener('click', () => {
                 archState.insightsAll = !archState.insightsAll;
@@ -18769,7 +18953,7 @@ SLOT|Special Lve others`;
                 // would rebuild the element and skip the transition entirely.
                 const mw = box.querySelector('.ca-arch-insmore');
                 if (mw) mw.classList.toggle('ca-arch-insmore-hide', !archState.insightsAll);
-                mt.innerHTML = '<i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all 12') + '</span>';
+                mt.innerHTML = '<i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all ' + order.length) + '</span>';
                 refreshIcons();
             });
             // Keep the class in sync on every re-render (search typing, scope
@@ -19152,6 +19336,7 @@ SLOT|Special Lve others`;
         }
 
         function showArchiveOverlay() {
+            archCancelFocus();
             archState.scope = 'month'; archState.mode = 'cop'; archState.search = ''; archState.collapsed = {}; archState.chartSel = null; archState.insightsOpen = false; archState.insightsAll = false;
             // v1.44.5 (owner order): a reopen always starts fresh. projOpen
             // joins the reset (a projection left open used to survive the
@@ -19160,7 +19345,7 @@ SLOT|Special Lve others`;
             // off with translate-y-full, so it stays laid out and would
             // otherwise hand the old scroll back on reopen.
             archState.projOpen = {};
-            const archScroll = archEl('ca-arch-scroll'); if (archScroll) archScroll.scrollTop = 0;
+            const archScroll = archEl('ca-arch-scroll'); if (archScroll) { archScroll.style.paddingBottom = ''; archScroll.style.overflowAnchor = ''; try { archScroll.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) {} archScroll.scrollTop = 0; }
             const s = archEl('ca-arch-search'); if (s) s.value = '';
             // Reset the insights toggle to its closed state too — closing with
             // insights open used to leave a stale "Hide insights" label,
@@ -19173,14 +19358,17 @@ SLOT|Special Lve others`;
         }
 
         (function bindArchUi() {
-            archEl('ca-arch-close').addEventListener('click', closeArchOverlay);
+            ['touchstart', 'wheel', 'pointerdown'].forEach(type => archEl('ca-arch-scroll').addEventListener(type, archCancelFocus, { passive: true }));
+            archEl('ca-arch-close').addEventListener('click', () => { archCancelFocus(); closeArchOverlay(); });
             archEl('ca-arch-backdrop').addEventListener('click', closeArchOverlay);
             archEl('ca-arch-export').addEventListener('click', archExport); // v1.41.0: import moved to Settings → Restore backup
             archEl('ca-arch-cam').addEventListener('click', archOpenCapPicker); // v1.46.1: the year-picker → the capture
             archEl('ca-arch-trash').addEventListener('click', archTrash);
             archEl('ca-arch-search').addEventListener('input', (e) => { archState.search = e.target.value; renderArch(); });
             document.querySelectorAll('#ca-arch-summary .ca-arch-seg[data-scope]').forEach((b) => b.addEventListener('click', () => {
+                archCancelFocus();
                 const sc = b.getAttribute('data-scope') || 'all';
+                if (sc !== 'month') { archEl('ca-arch-scroll').style.paddingBottom = ''; archEl('ca-arch-scroll').style.overflowAnchor = ''; }
                 if (sc === 'year' && archState.scope === 'year') {
                     // Advance to the next saved year from the one shown;
                     // wrap to the earliest only after the last saved year.
@@ -19207,6 +19395,7 @@ SLOT|Special Lve others`;
             if (salarySetup) salarySetup.addEventListener('click', () => { closeArchOverlay(); showOnboarding(); });
             archEl('ca-arch-ins-toggle').addEventListener('click', () => {
                 archState.insightsOpen = !archState.insightsOpen;
+                if (archState.insightsOpen) renderArch();
                 archEl('ca-arch-insights').classList.toggle('ca-arch-insopen', archState.insightsOpen);
                 archEl('ca-arch-ins-toggle').classList.toggle('ca-arch-insopen', archState.insightsOpen);
                 archEl('ca-arch-ins-toggle').setAttribute('aria-expanded', String(archState.insightsOpen));

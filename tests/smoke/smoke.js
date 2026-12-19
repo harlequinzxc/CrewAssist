@@ -104,11 +104,11 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => { const h = document.documentElement; const wasDark = h.classList.contains('dark'); h.classList.remove('dark'); const s = document.createElement('span'); s.className = 'text-sia-gold'; s.textContent = '.'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); if (wasDark) h.classList.add('dark'); return c; }) === 'rgb(125, 101, 15)', 'light-mode gold text computes to the measured #7d650f ink (divergence #3b: the rule rides the var token)');
 
         console.log('— release stamps —');
-        eq(await page.evaluate(() => window.APP_VERSION), '1.64.5', 'APP_VERSION is 1.64.5');
+        eq(await page.evaluate(() => window.APP_VERSION), '1.65.0', 'APP_VERSION is 1.65.0');
         eq(await page.evaluate(() => window.APP_OPS.sq.enabled === true && window.APP_OPS.sq.path === '/api/sq' && window.APP_OPS.notice === null), true, 'the ops config boots with the shipped defaults — SQ on, default path, no notice');
         ok(await page.evaluate(() => fetch('/ops.json').then((r) => r.ok)), 'ops.json is served beside rates.json');
-        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.64.5' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'imp'; }), 'the changelog carries the 1.64.5 roster performance update');
-        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v343'), 'the service-worker cache name is bumped to v343');
+        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.65.0' && e.d === '2026-09-15' && e.items.length === 2 && e.items[0].c === 'new' && e.items[1].c === 'imp'; }), 'the changelog carries the 1.65.0 roster performance update');
+        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v344'), 'the service-worker cache name is bumped to v344');
         ok(!((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('html2canvas')), 'v1.47.1: the service worker precaches no painter at all — the cameras hand-paint, so captures are offline by construction');
         ok(await page.evaluate(() => Promise.all([400, 500, 600, 700].map((w) => fetch('/vendor/fonts/plus-jakarta-sans-' + w + '.woff2').then((r) => r.ok))).then((xs) => xs.every(Boolean))), 'v1.46.1: all four house-font weights are served locally — the capture arms them in the live document and the painter\u2019s clone inherits true metrics (no fallback widths, no wrapping, no clipped descenders)');
         ok(await page.evaluate(async () => {
@@ -170,7 +170,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
 
         console.log('— what\'s new —');
         await page.waitForFunction(() => { const b = document.getElementById('whatsnew-backdrop'); return b && !b.classList.contains('hidden'); }, { timeout: 15000 });
-        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.64.5'; }), 'the What\'s New sheet carries the v1.64.5 header');
+        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.65.0'; }), 'the What\'s New sheet carries the v1.65.0 header');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Menu lookups use the updated SQ service address.') !== -1), 'the What\'s New sheet carries the SQ host pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('After-hours transport appears on eligible saved flights.') !== -1), 'the What\'s New sheet carries the after-hours pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('The year toggle moves forward before wrapping around.') !== -1), 'the What\'s New sheet carries the year-cycle pointer');
@@ -2075,6 +2075,42 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(chartYr.pastBg === 'rgba(212, 175, 55, 0.65)', 'a non-selected past bar sits at 0.65 alpha - 35% under the selected bar\u2019s solid gold (got ' + chartYr.pastBg + ')');
         ok(chartYr.futH >= 15 && chartYr.futStriped, 'an empty future month renders the 16px striped placeholder (' + chartYr.futH.toFixed(0) + 'px)');
         await page.evaluate(() => { document.documentElement.classList.add('dark'); localStorage.removeItem('crewAssist.archive'); localStorage.removeItem('crewAssist.archMode'); closeArchOverlay(); });
+        await sleep(300);
+
+        console.log('— v1.65.0: work insights and month chart focus —');
+        await page.evaluate(() => {
+            window.__workOldRoster = localStorage.getItem('crewAssist.allFlights');
+            const date = '2026-10-20';
+            const leg = (fn, dep, arr, std, sta) => ({fn,dep,arr,ymd:date,stdYmd:date,staYmd:date,std,sta,pos:false});
+            localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-10':[leg('111','SIN','KUL','10:00','11:00'),leg('112','KUL','SIN','12:00','13:00')]}));
+            localStorage.setItem('crewAssist.archive', JSON.stringify([{id:'work-smoke',savedAt:'2026-10-20T00:00:00Z',monthKey:'2026-10',sectorDate:date,amount:200,stationDisplay:'KUL',flightType:'Turnaround'}]));
+            showArchiveOverlay();
+        });
+        await sleep(400);
+        await page.evaluate(() => document.getElementById('ca-arch-ins-toggle').click());
+        await sleep(400);
+        const workCards = await page.evaluate(() => ({
+            cards:document.querySelectorAll('#ca-arch-insights .ca-arch-inscard').length,
+            work:document.querySelectorAll('#ca-arch-insights .ca-arch-inscard')[2].textContent,
+            more:document.getElementById('ca-arch-ins-mtoggle-label').textContent
+        }));
+        ok(workCards.cards === 14 && workCards.work.includes('4h 30m flying') && workCards.more === 'Show all 14', 'Month insights show work hours in the first four and preserve a two-column total of 14');
+        await page.evaluate(() => { document.querySelector('#ca-arch-chart .ca-arch-barcol[data-mk="2026-10"]').click(); });
+        // Wait for the actual smooth scroll and insight collapse, not a fixed
+        // one-second wall clock that races a busy Chromium compositor.
+        try { await page.waitForFunction(() => {
+            const sc=document.getElementById('ca-arch-scroll'), tr=document.getElementById('ca-arch-trend'), group=document.querySelector('#ca-arch-list .ca-arch-group');
+            if (!sc || !tr || !group) return false;
+            const sr=sc.getBoundingClientRect(), cr=tr.getBoundingClientRect(), gr=group.getBoundingClientRect();
+            return Math.abs(cr.top-sr.top)<=2 && gr.bottom<=sr.bottom && group.classList.contains('ca-arch-collapsed');
+        }, {timeout:8000}); } catch (e) { /* geometry assertion below reports the failure */ }
+        const chartFocus = await page.evaluate(() => {
+            const sc=document.getElementById('ca-arch-scroll'), tr=document.getElementById('ca-arch-trend'), group=document.querySelector('#ca-arch-list .ca-arch-group');
+            const sr=sc.getBoundingClientRect(), cr=tr.getBoundingClientRect(), gr=group.getBoundingClientRect();
+            return {scrollTop:sc.scrollTop,scrollHeight:sc.scrollHeight,padding:sc.style.paddingBottom,focusPending:typeof archFocusTimer !== 'undefined' && !!archFocusTimer, folded:group.classList.contains('ca-arch-collapsed'), insightsClosed:document.getElementById('ca-arch-ins-toggle').getAttribute('aria-expanded') === 'false', chartTop:cr.top-sr.top, chartBottom:cr.bottom-sr.top, monthBottom:gr.bottom-sr.top, viewport:sr.height};
+        });
+        ok(chartFocus.folded && chartFocus.insightsClosed && chartFocus.chartTop>=-2 && chartFocus.chartBottom<=chartFocus.viewport && chartFocus.monthBottom<=chartFocus.viewport, 'chart tap focuses the graph and leaves the month collapsed and visible (' + JSON.stringify(chartFocus) + ')');
+        await page.evaluate(() => {localStorage.removeItem('crewAssist.archive');if(window.__workOldRoster === null) localStorage.removeItem('crewAssist.allFlights'); else localStorage.setItem('crewAssist.allFlights',window.__workOldRoster);closeArchOverlay();});
         await sleep(300);
 
         console.log('— v1.45.14: never-future fallback, two-row month meta, ledger grid, daylight depth —');
