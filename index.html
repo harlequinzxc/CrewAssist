@@ -3401,7 +3401,7 @@
             }
         }
 
-        var APP_VERSION = '1.64.3'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.64.4'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3423,6 +3423,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.64.4', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Earnings views respond faster with larger flight histories.' }
+            ] },
             { v: '1.64.3', d: '2026-09-15', items: [
                 { c: 'fix', t: 'Flights stay visible until their scheduled arrival.' }
             ] },
@@ -17014,10 +17017,15 @@ SLOT|Special Lve others`;
         const archState = { scope: 'month', search: '', collapsed: {}, projOpen: {}, insightsOpen: false, insightsAll: false, chartSel: null, landedSig: '',
             mode: 'cop', copScope: 'all', yearSel: null };
         let archUndoTimer = null;
+        // A snapshot exists only during one synchronous render. Never persist
+        // derived results across edits, roster replacement, restore or time.
+        let archRenderContext = null;
+        function archReadArchive() { return archRenderContext ? archRenderContext.all : loadArchive(); }
+        function archReadRoster() { return archRenderContext ? archRenderContext.roster : loadAllFlights(); }
         function archEl(id) { return document.getElementById(id); }
         function archRoute(e) { const full = String((e && e.stationDisplay) || ''); const parts = full.split('/').filter((p) => p && p !== 'SIN'); return parts.length ? parts.join('/') : (full.split('/')[0] || ''); }
         function archScopeInfo() {
-            const es = loadArchive();
+            const es = archReadArchive();
             if (!es.length) return { mk: '', yr: '' };
             // v1.29.1 (owner ruling): Month and Year scope follow the real
             // calendar — the current month/year — so the pill reads what the
@@ -17041,7 +17049,7 @@ SLOT|Special Lve others`;
             return { mk: mk, yr: yr };
         }
         function archExpandMk() {
-            const all = loadArchive();
+            const all = archReadArchive();
             const mks = []; all.forEach((e) => { if (e.monthKey && mks.indexOf(e.monthKey) === -1) mks.push(e.monthKey); });
             mks.sort().reverse();
             const nowMk = todayLocalYMD().slice(0, 7);
@@ -17061,7 +17069,7 @@ SLOT|Special Lve others`;
         // count is simply legs departing SIN with rpt inside the window.
         function archMidnightCount(mk) {
             let store = {};
-            try { store = loadAllFlights() || {}; } catch (e) {}
+            try { store = archReadRoster() || {}; } catch (e) {}
             const legs = store[String(mk || '')] || [];
             let n = 0;
             legs.forEach((f) => {
@@ -17070,9 +17078,23 @@ SLOT|Special Lve others`;
             });
             return n;
         }
+        function archRosterKey(fn, date, dep) {
+            const number = String(fn || '').toUpperCase().replace(/^SQ\s*/, '').replace(/^0+/, '').trim();
+            return JSON.stringify([number, String(date || ''), String(dep || '').toUpperCase()]);
+        }
+        function archRosterIndex(store) {
+            const index = new Map();
+            Object.keys(store || {}).forEach(mk => (Array.isArray(store[mk]) ? store[mk] : []).forEach(leg => {
+                if (!leg) return;
+                const key = archRosterKey(leg.fn, leg.stdYmd || leg.ymd, leg.dep);
+                if (!index.has(key)) index.set(key, []);
+                index.get(key).push(leg);
+            }));
+            return index;
+        }
         // Match reports to roster evidence; saved or matching roster arrival times
         // may independently qualify. Missing or malformed times are never guessed.
-        function archAfterHours(e, roster) {
+        function archAfterHours(e, roster, index) {
             const sectors = e && e.detail && Array.isArray(e.detail.sectors) ? e.detail.sectors : [];
             const store = roster || loadAllFlights() || {};
             const normalizeFn = fn => String(fn || '').toUpperCase().replace(/^SQ\s*/, '').replace(/^0+/, '').trim();
@@ -17084,12 +17106,15 @@ SLOT|Special Lve others`;
             sectors.forEach(sec => {
                 if (!sec || !sec.depYmd || !normalizeFn(sec.fn)) return;
                 const fn = normalizeFn(sec.fn), date = String(sec.depYmd);
+                const candidates = index ? (index.get(archRosterKey(fn, date, sec.dep)) || []) : null;
                 const legs = [];
-                Object.keys(store).forEach(mk => (Array.isArray(store[mk]) ? store[mk] : []).forEach(leg => {
+                const consider = leg => {
                     if (leg && normalizeFn(leg.fn) === fn && String(leg.stdYmd || leg.ymd || '') === date &&
                         String(leg.dep || '').toUpperCase() === String(sec.dep || '').toUpperCase() &&
                         (!sec.arr || !leg.arr || String(leg.arr).toUpperCase() === String(sec.arr).toUpperCase())) legs.push(leg);
-                }));
+                };
+                if (candidates) candidates.forEach(consider);
+                else Object.keys(store).forEach(mk => (Array.isArray(store[mk]) ? store[mk] : []).forEach(consider));
                 const add = (kind, time, eventDate) => {
                     const key = kind + '|' + fn + '|' + date;
                     if (!seen.has(key)) { seen.add(key); matches.push({ fn: fn, kind: kind, time: time, date: eventDate || date }); }
@@ -17191,7 +17216,7 @@ SLOT|Special Lve others`;
         // the years the archive actually holds, oldest first
         function archArchiveYears() {
             const yrs = [];
-            loadArchive().forEach((e) => {
+            archReadArchive().forEach((e) => {
                 const y = String(e.monthKey || '').slice(0, 4);
                 if (/^\d{4}$/.test(y) && yrs.indexOf(y) === -1) yrs.push(y);
             });
@@ -17253,7 +17278,7 @@ SLOT|Special Lve others`;
             let upcomingLeft = 0;
             try {
                 if (typeof upcomingList === 'function') {
-                    upcomingList().forEach((f) => {
+                    (archRenderContext ? archRenderContext.upcoming : upcomingList()).forEach((f) => {
                         const y = String((f && f.ymd) || '');
                         if (y.slice(0, 7) === String(mk).slice(0, 7) && y >= today) upcomingLeft++;
                     });
@@ -17270,6 +17295,12 @@ SLOT|Special Lve others`;
         function archPeakFmt(v) { return 'Peak: ' + archKFmt(v); }
         // Everything the twelve insight cards show, computed from real entries.
         function archInsights(all) {
+            if (archRenderContext && all === archRenderContext.all && archRenderContext.insights) return archRenderContext.insights;
+            const result = archComputeInsights(all);
+            if (archRenderContext && all === archRenderContext.all) archRenderContext.insights = result;
+            return result;
+        }
+        function archComputeInsights(all) {
             const map = archMonthsMap(all);
             const mks = Object.keys(map).sort();
             const currentMk = archCurrentMk();
@@ -17383,7 +17414,7 @@ SLOT|Special Lve others`;
         function archFiltered() {
             const q = archState.search.trim().toLowerCase();
             const yr = archSelYr(), mk = archSelMk();
-            return loadArchive().filter((e) => {
+            return archReadArchive().filter((e) => {
                 if (archState.scope === 'year' && String(e.monthKey || '').slice(0, 4) !== yr) return false;
                 if (archState.scope === 'month' && String(e.monthKey || '') !== mk) return false;
                 if (q && !archEntryMatches(e, q)) return false;
@@ -17799,7 +17830,7 @@ SLOT|Special Lve others`;
         // open list never scrolls under the crew's thumb.
         function archLandedSig() {
             const nowMs = Date.now(), today = todayLocalYMD();
-            return loadArchive().map((e) => (archEntryLanded(e, nowMs, today) ? 1 : 0)).join('');
+            return archReadArchive().map((e) => (archEntryLanded(e, nowMs, today) ? 1 : 0)).join('');
         }
         function archLandedSweep() {
             const sheet = archEl('ca-arch-backdrop');
@@ -17836,9 +17867,16 @@ SLOT|Special Lve others`;
             archTipTimer = setTimeout(archHideTip, 1800);
         };
         function renderArch() {
+            const previous = archRenderContext;
+            const all = loadArchive(), roster = loadAllFlights();
+            archRenderContext = { all: all, roster: roster, upcoming: upcomingList(), index: archRosterIndex(roster), insights: null, byMk: null };
+            try { return renderArchWithContext(); }
+            finally { archRenderContext = previous; }
+        }
+        function renderArchWithContext() {
             const list = archEl('ca-arch-list'), scroll = archEl('ca-arch-scroll');
-            const all = loadArchive();
-            const rosterFlights = loadAllFlights();
+            const all = archReadArchive();
+            const rosterFlights = archReadRoster();
             archState.landedSig = archLandedSig();
             const keep = scroll ? scroll.scrollTop : 0;
             const q = archState.search.trim().toLowerCase();
@@ -18052,7 +18090,7 @@ SLOT|Special Lve others`;
                         + '<span class="ca-arch-rowmain min-w-0 flex items-center gap-2">'
                         + '<span class="ca-arch-dot"></span>'
                         + '<span class="font-bold text-sm" style="color: var(--arch-fg)">' + archRoute(e) + '</span>'
-                        + (archAfterHours(e, rosterFlights).length ? '<i data-lucide="car-taxi-front" class="w-3.5 h-3.5 shrink-0" role="img" aria-label="After-hours transport" style="color: var(--arch-muted); width: 14px; height: 14px; flex: none; display: block"></i>' : '')
+                        + (archAfterHours(e, rosterFlights, archRenderContext.index).length ? '<i data-lucide="car-taxi-front" class="w-3.5 h-3.5 shrink-0" role="img" aria-label="After-hours transport" style="color: var(--arch-muted); width: 14px; height: 14px; flex: none; display: block"></i>' : '')
                         + '<span class="text-xs" style="color: var(--arch-muted); white-space: nowrap">' + (archiveDayLabel(e.sectorDate) || (e.flightType || '')) + '</span>'
                         + '</span>'
                         + '<button type="button" class="ca-arch-amt font-bold text-sm bg-transparent p-0" style="color: var(--arch-fg)" data-amt="' + e.id + '" aria-label="Correct amount — ' + archRoute(e) + '">' + formatMoney(e.amount) + '</button>'
@@ -18168,8 +18206,10 @@ SLOT|Special Lve others`;
             return Math.round((entries || []).reduce((s, e) => s + archEntryExp(e), 0) * 100) / 100;
         }
         function archEntriesByMk(all) {
+            if (archRenderContext && all === archRenderContext.all && archRenderContext.byMk) return archRenderContext.byMk;
             const by = {};
             (all || []).forEach((e) => { const k = String(e.monthKey || ''); if (k) (by[k] = by[k] || []).push(e); });
+            if (archRenderContext && all === archRenderContext.all) archRenderContext.byMk = by;
             return by;
         }
         // The gold card: totals per scope plus the contextual line. v1.45.11:

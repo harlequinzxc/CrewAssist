@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.64.4:** `earnings-performance.test.js` exercises a 360-entry history, indexed/full-scan equivalence, bounded storage reads, badge counts and fresh data after roster and earnings edits.
+
 **v1.64.3:** `next-flight-airborne.test.js` parses the owner’s December roster and tests JFK–SIN during flight, destination-zone landing and expiry, menu retention/removal, recovery, missing data, positioning, same-date cross-zone and overnight boundaries. Browser smoke pins airborne expiry and recovery.
 
 **v1.64.2:** Saved-flight after-hours prose has a separate overview paragraph and a separate COP note; jsdom checks both structures and browser smoke checks their rendered lines.
