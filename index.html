@@ -1038,7 +1038,7 @@
         .ca-arch-proj-wrap { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .3s ease, opacity .3s ease; }
         .ca-arch-proj-wrap.open { max-height: 180px; opacity: 1; }
         .ca-arch-insights { overflow: hidden; max-height: 0; opacity: 0; margin-top: 0; transition: max-height .3s ease, opacity .3s ease, margin-top .3s ease; }
-        .ca-arch-insights.ca-arch-insopen { max-height: 1400px; opacity: 1; margin-top: .75rem; }
+        .ca-arch-insights.ca-arch-insopen { max-height: 2400px; opacity: 1; margin-top: .75rem; }
         /* Earnings page (v1.24.0): gold summary card, 12-month trend, insights.
            Dark surfaces follow the app theme — #141823 at night, the app's
            light glass by day — so the page reads in both. */
@@ -1255,6 +1255,7 @@
         .ca-arch-inslabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--arch-muted); }
         .ca-arch-insval { font-size: 14px; font-weight: 700; color: var(--arch-fg); }
         .ca-arch-inssub { font-size: 11px; margin-top: 2px; }
+
         .ca-arch-yoy-up { color: var(--ca-ok); font-weight: 700; }
         .ca-arch-yoy-down { color: var(--ca-danger-bright); font-weight: 700; }
         /* v1.48.1 (owner order): a flat month — the comparison reads 0.0% —
@@ -3401,7 +3402,7 @@
             }
         }
 
-        var APP_VERSION = '1.60.5'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.65.1'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3423,6 +3424,48 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.65.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Work-hours comparison now excludes the office lunch break.' }
+            ] },
+            { v: '1.65.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'Compare monthly work hours and earnings per hour in Earnings insights.' },
+                { c: 'imp', t: 'Month chart selections keep the graph in view with flights folded.' }
+            ] },
+            { v: '1.64.5', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Roster and flight history views work more efficiently.' }
+            ] },
+            { v: '1.64.4', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Earnings views respond faster with larger flight histories.' }
+            ] },
+            { v: '1.64.3', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Flights stay visible until their scheduled arrival.' }
+            ] },
+            { v: '1.64.2', d: '2026-09-15', items: [
+                { c: 'fix', t: 'After-hours details now start on separate lines.' }
+            ] },
+            { v: '1.64.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'After-hours transport details explain qualifying times more clearly.' }
+            ] },
+            { v: '1.64.0', d: '2026-09-15', items: [
+                { c: 'imp', t: 'After-hours transport now includes qualifying Singapore arrivals.' }
+            ] },
+            { v: '1.63.1', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Menu lookups use the updated SQ service address.' }
+            ] },
+            { v: '1.63.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'After-hours transport appears on eligible saved flights.' }
+            ] },
+            { v: '1.62.1', d: '2026-09-15', items: [
+                { c: 'fix', t: 'The year toggle moves forward before wrapping around.' }
+            ] },
+            { v: '1.62.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'Review outdated earnings when saving an updated roster.' },
+                { c: 'fix', t: 'Saved future years now appear in the earnings toggle.' }
+            ] },
+            { v: '1.61.0', d: '2026-11-19', items: [
+                { c: 'imp', t: 'Light bites print their hidden proteins.' },
+                { c: 'imp', t: 'Unused code swept out; nothing you see changes.' }
+            ] },
             { v: '1.60.5', d: '2026-11-19', items: [
                 { c: 'imp', t: 'Protein marks drop sausages and add zander and garoupa.' }
             ] },
@@ -6436,6 +6479,7 @@
                     displayMonth = rosterMonthName(months[0]) + ' – ' + rosterMonthName(months[months.length - 1]);
                     fileName = unique.map(f => f.name).join(' + ');
                 }
+                parsed.reconcileMonths = unique.map(f => f.month).filter(m => /^\d{4}-\d{2}$/.test(m));
                 const parsedRef = parsed, nameRef = fileName, monthRef = displayMonth;
                 // v1.44.0: snapshot the duty months this import replaces,
                 // BEFORE any store write — the card reports what changed
@@ -6443,6 +6487,7 @@
                 const oldByMonth = {};
                 unique.forEach((f) => { if (dutyBefore[f.month] && dutyBefore[f.month].length) oldByMonth[f.month] = dutyBefore[f.month]; });
                 upcomingRemember(parsedRef); // v1.28.0: remember upcoming flights for the greeting card
+                parsedRef.reconcileRosterSnapshot = rosterReconcileSnapshot();
                 await new Promise(res => enqueueBot(() => { renderRosterConfirm(parsedRef, nameRef, monthRef, oldByMonth); res(); }));
             } finally { setChatBusy(false); }
         }
@@ -6468,31 +6513,49 @@
         function loadUpcoming() {
             return loadJsonStore(UP_KEY, {});
         }
-        // v1.33.1 (owner report: a KUL turnaround that landed at 11:45 still
-        // showed in the card at 17:58): a flight is OVER once it has landed,
-        // not at midnight. The roster's own STA is the trigger; when no
-        // arrival is on record the old date-granular rule applies (kept for
-        // the day — never guess a duration the roster never printed).
-        function nfArrivalMs(f) {
-            if (!f || !f.sta) return null;
-            const base = /^\d{4}-\d{2}-\d{2}$/.test(String(f.staYmd || '')) ? f.staYmd : f.ymd;
-            const hm = String(f.sta).replace(':', '');
-            if (!/^\d{4}$/.test(hm) || !/^\d{4}-\d{2}-\d{2}$/.test(String(base || ''))) return null;
-            let ms = new Date(base + 'T00:00:00').getTime();
-            if (isNaN(ms)) return null;
-            // an arrival earlier on the clock than the departure lands the
-            // next day (overnight legs); an STA printed on a LATER row is
-            // already the true arrival date and is taken as-is.
-            if (f.std && String(f.std).replace(':', '') > hm && String(f.staYmd || f.ymd) === String(f.ymd)) ms += 86400000;
-            return ms + (parseInt(hm.slice(0, 2), 10) * 3600 + parseInt(hm.slice(2), 10) * 60) * 1000;
-        }
+        // Scheduled arrival, rather than the departure date or device-local
+        // clock, determines when a flight and its saved menus retire.
         function nfFlightEnded(f, nowMs) {
             if (!f || !f.ymd) return true;
-            const today = todayLocalYMD();
-            if (f.ymd < today) return true;
-            const arr = nfArrivalMs(f);
-            if (arr === null) return false; // no arrival on record — keep for the day
-            return nowMs >= arr;
+            // Date alone must never retire a flight whose scheduled landing
+            // is still ahead. Arrival times are local to the destination.
+            const arr = nfArrMsZone(f);
+            if (arr !== null && Number.isFinite(arr)) return nowMs >= arr;
+            // No usable landing instant: keep through the latest recorded
+            // roster date, without inventing an arrival time or time zone.
+            const dates = [f.ymd, f.stdYmd, f.staYmd].filter(x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''))).sort();
+            return !dates.length || dates[dates.length - 1] < todayLocalYMD();
+        }
+        // Recover a leg wrongly pruned by older versions only when the saved
+        // roster proves it is airborne and not a positioning sector. Never
+        // invent or restore a menu that an older sweep already deleted.
+        function upcomingRestoreActive(store, nowMs) {
+            const out = Object.assign({}, store);
+            const all = loadAllFlights();
+            const known = new Set();
+            Object.keys(out).forEach(mk => (Array.isArray(out[mk]) ? out[mk] : []).forEach(f => { if (f) known.add(String(f.fn) + '|' + String(f.ymd)); }));
+            const validClock = hm => /^(?:[01]\d|2[0-3])[0-5]\d$/.test(String(hm || '').replace(':', '').padStart(4, '0'));
+            const utcDay = date => {
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return null;
+                const ms = Date.parse(date + 'T00:00:00Z');
+                return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === date ? ms : null;
+            };
+            Object.keys(all).forEach(mk => (Array.isArray(all[mk]) ? all[mk] : []).forEach(f => {
+                if (!f || f.pos !== false || !f.fn || !f.ymd || !f.std || !f.sta || !validClock(f.std) || !validClock(f.sta) || !airportZone(f.dep) || !airportZone(f.arr)) return;
+                const key = String(f.fn) + '|' + String(f.ymd);
+                if (known.has(key)) return;
+                // Conservative UTC day bounds, not a limit on flight length:
+                // include generous timezone and overnight-date allowances.
+                // Unknown/invalid dates skip this shortcut, never recovery.
+                const depDay = utcDay(f.stdYmd || f.ymd), arrDay = utcDay(f.staYmd || f.ymd);
+                if (depDay !== null && arrDay !== null && (nowMs < depDay - 48 * 3600000 || nowMs >= arrDay + 72 * 3600000)) return;
+                const dep = nfDepMs(f), arr = nfArrMsZone(f);
+                if (dep === null || arr === null || !Number.isFinite(dep) || !Number.isFinite(arr) || dep > nowMs || nowMs >= arr) return;
+                const month = String(f.ymd).slice(0, 7);
+                out[month] = (Array.isArray(out[month]) ? out[month] : []).concat([f]);
+                known.add(key);
+            }));
+            return out;
         }
         function upcomingPrune(store) {
             const nowMs = Date.now();
@@ -6507,7 +6570,7 @@
         // pruned from storage, and a change re-renders card and nudge in place.
         function nextFlightExpirySweep() {
             const store = loadUpcoming();
-            const pruned = upcomingPrune(store);
+            const pruned = upcomingRestoreActive(upcomingPrune(store), Date.now());
             if (JSON.stringify(pruned) === JSON.stringify(store)) return;
             // v1.45.5 (owner order, C1): a landed leg's saved menus leave
             // with it. The nudge row and the card already dropped the leg
@@ -6546,7 +6609,7 @@
             if (has !== (now >= from && now < until)) refreshNextFlightUi();
         }
         function upcomingList() {
-            const store = upcomingPrune(loadUpcoming());
+            const store = upcomingRestoreActive(upcomingPrune(loadUpcoming()), Date.now());
             const legs = Object.keys(store).sort().reduce((acc, mk) => acc.concat(store[mk]), []);
             // v1.45.7 (owner report, live 2026-10-24: "in the air" all through
             // the Melbourne layover): the roster prints a report-before-
@@ -6664,13 +6727,13 @@
             if (mins <= 1080) return 2;    // 1201–1800H, the afternoon
             return 3;                      // 1801–2359H, the evening
         }
-        function rcTripsAll(year) {
+        function rcTripsAll(year, rosterStore) {
             // v1.45.52 (owner spec): the passport's year pills — a leg
             // belongs to its DEPARTURE year (a 31 Dec red-eye landing on
             // New Year's Day is December's flight, the earnings rule).
             // 'all' (or any falsy) is the unfiltered walk.
             const yf = (year && year !== 'all') ? String(year) : '';
-            const store = loadAllFlights();
+            const store = rosterStore || loadAllFlights();
             const legs = [];
             Object.keys(store).forEach((mk) => { (store[mk] || []).forEach((f) => {
                 if (f && f.dep && f.arr && (f.stdYmd || f.ymd)) {
@@ -6819,7 +6882,7 @@
             const store = loadAllFlights();
             return Object.keys(store).some((mk) => (store[mk] || []).some((f) => f && rcPodHasLanded(f.staYmd || f.ymd, f.sta, nowMs)));
         }
-        function rcPodStats(year) {
+        function rcPodStats(year, rosterStore) {
             const stops = {};
             let first = '';
             // v1.45.52 (owner spec): the navy hero's scalars ride the SAME
@@ -6833,7 +6896,7 @@
             let hLongest = null;
             const acTally = {};
             const nowMs = Date.now();
-            rcTripsAll(year).forEach((t) => {
+            rcTripsAll(year, rosterStore).forEach((t) => {
                 const secs = (t && t.sectors) || [];
                 let sinFt = '';
                 secs.forEach((l) => { if (l && !l.pos && l.ftHm && (l.dep === 'SIN' || l.arr === 'SIN') && !sinFt) sinFt = l.ftHm; });
@@ -6950,10 +7013,10 @@
         }
         // v1.45.52: the travel years the passport can filter to — LANDED
         // departures only, newest first
-        function rcPodYears() {
+        function rcPodYears(rosterStore) {
             const ys = {};
             const nowMs = Date.now();
-            rcTripsAll().forEach((t) => ((t && t.sectors) || []).forEach((sec) => {
+            rcTripsAll(null, rosterStore).forEach((t) => ((t && t.sectors) || []).forEach((sec) => {
                 if (!sec || !sec.arr) return;
                 if (!rcPodHasLanded(sec.arrDate, sec.staHm, nowMs)) return;
                 const y = String(sec.depDate || sec.ymd || '').slice(0, 4);
@@ -7084,10 +7147,10 @@
         // v1.45.52: the year pills — one renderer for both rows (the
         // main row above the hero, the inner row inside the records
         // section); the data attribute names which filter a tap drives
-        function rcPodYearsHtml(elId, active, attr) {
+        function rcPodYearsHtml(elId, active, attr, rosterYears) {
             const el = document.getElementById(elId);
             if (!el) return;
-            const years = rcPodYears();
+            const years = rosterYears || rcPodYears();
             let h = '<button type="button" class="ca-rc-pod-ypill' + (active === 'all' ? ' on' : '') + '" data-' + attr + '="all" aria-pressed="' + (active === 'all' ? 'true' : 'false') + '">All-Time</button>';
             years.forEach((y) => {
                 h += '<button type="button" class="ca-rc-pod-ypill' + (active === y ? ' on' : '') + '" data-' + attr + '="' + y + '" aria-pressed="' + (active === y ? 'true' : 'false') + '">' + y + '</button>';
@@ -7342,10 +7405,12 @@
             const body = document.getElementById('ca-rc-pod-body');
             const tabsWrap = document.getElementById('ca-rc-pod-tabs-wrap');
             if (!body || !tabsWrap) return;
-            const stats = rcPodStats(rcPodListYear);
-            // the hero reads the MAIN chip's year — a second walk only when
-            // the two chips have diverged
-            const heroStats = rcPodYear === rcPodListYear ? stats : rcPodStats(rcPodYear);
+            // The hero and list may use different years. Share only the raw
+            // snapshot; each filter still chains its own legs as before.
+            const rosterStore = loadAllFlights();
+            const stats = rcPodStats(rcPodListYear, rosterStore);
+            const heroStats = rcPodYear === rcPodListYear ? stats : rcPodStats(rcPodYear, rosterStore);
+            const rosterYears = rcPodYears(rosterStore);
             // v1.45.53: two subtitles — the passport's names the hero's
             // year; the stats overlay's names the list's own chip
             const sub = document.getElementById('ca-rc-pod-subtitle');
@@ -7356,8 +7421,8 @@
             if (statSub) statSub.textContent = stats.first ? (subLabel + ' \u00b7 since ' + rcPodSince(stats.first)) : subLabel;
             // the pills, the hero and the list render together — one
             // render, one icon pass, wherever the sections currently live
-            rcPodYearsHtml('ca-rc-pod-years', rcPodYear, 'ca-rc-pod-year');
-            rcPodYearsHtml('ca-rc-pod-listyears', rcPodListYear, 'ca-rc-pod-lyear');
+            rcPodYearsHtml('ca-rc-pod-years', rcPodYear, 'ca-rc-pod-year', rosterYears);
+            rcPodYearsHtml('ca-rc-pod-listyears', rcPodListYear, 'ca-rc-pod-lyear', rosterYears);
             rcPodTelRender(heroStats, rollHero);
             const idx = Math.max(0, RC_POD_TABS.findIndex((t) => t[0] === rcPodTab));
             tabsWrap.innerHTML = rcPodTabsHtml(idx);
@@ -9494,9 +9559,11 @@ SLOT|Special Lve others`;
         }
         const rcEarnCache = {};    // dkey -> amount (or null: unpriceable)
         const rcLegCache = {};     // dkey -> legs
-        function rcDutyLegs(dkey) {
+        function rcDutyLegs(dkey, sortedFlights) {
             if (!rcLegCache[dkey]) {
-                const legs = rosterCalDutyFlights(dkey);
+                // Each cached duty owns its leg objects, as with separate
+                // storage reads; borrowed-time stamps cannot leak across duties.
+                const legs = rosterCalDutyFlights(dkey, sortedFlights).map(l => Object.assign({}, l));
                 // v1.45.8 (owner order, the v1.40.1 calculator rule extended
                 // to the calendar card): a paxing sector's flight time is its
                 // SIN sibling's — the flight from Singapore or the flight
@@ -9526,11 +9593,14 @@ SLOT|Special Lve others`;
         function rosterCalTimelineInit() {
             const days = rosterCalTimelineDays();
             const dayAt = rcDayLookup();
+            // One sorted snapshot for the whole initialization, not one
+            // read and full-history sort for every uncached duty day.
+            const sortedFlights = rosterCalSortedFlights();
             const h = days.map((ymd) => {
                 const day = dayAt(ymd);
                 if (day && day.kind === 'fly') {
                     const key = day.dkey || ymd;
-                    const legs = rcDutyLegs(key) || [];
+                    const legs = rcDutyLegs(key, sortedFlights) || [];
                     const dep = legs.filter((l) => String(l.stdYmd || l.ymd) === ymd);
                     if (!dep.length) return 58;
                     return 62 + dep.length * 124 + (dep[0].dep !== 'SIN' ? 46 : 0);
@@ -9954,14 +10024,16 @@ SLOT|Special Lve others`;
                 + '<span class="n">' + parseInt(String(day.ymd).slice(8), 10) + '</span><span class="m">' + mon + '</span></div>'
                 + '<div class="ca-rc-bd">' + body + '</div></div>';
         }
-        function rosterCalDutyFlights(ymd) {
-            // hotfix 4: the full never-pruned store — flown duties retell
-            // their legs too — matched by report day, departure day OR
-            // landing day (a duty's footprint touches all three).
-            const store = loadAllFlights();
-            const all = [];
+        function rosterCalSortedFlights() {
+            const store = loadAllFlights(), all = [];
             Object.keys(store).forEach((mk) => { (store[mk] || []).forEach((f) => { if (f && f.ymd) all.push(f); }); });
             all.sort((a, b) => String((a.stdYmd || a.ymd) + (a.std || '')).localeCompare(String((b.stdYmd || b.ymd) + (b.std || ''))));
+            return all;
+        }
+        function rosterCalDutyFlights(ymd, sortedFlights) {
+            // Match by report, departure or landing day. The optional snapshot
+            // is scoped to the caller's current synchronous calendar build.
+            const all = sortedFlights || rosterCalSortedFlights();
             let i = all.findIndex((f) => f.ymd === ymd || f.stdYmd === ymd || f.staYmd === ymd);
             if (i < 0) {
                 // an interior day of a duty (a layover absorbed into its
@@ -10603,17 +10675,23 @@ SLOT|Special Lve others`;
             if (!f || !f.sta) return null;
             const base = /^\d{4}-\d{2}-\d{2}$/.test(String(f.staYmd || '')) ? f.staYmd : f.ymd;
             if (!/^\d{4}-\d{2}-\d{2}$/.test(String(base || ''))) return null;
-            const zone = airportZone(f.arr) || 'Asia/Singapore';
+            const zone = airportZone(f.arr);
             const hm = String(f.sta).replace(':', '');
-            if (!/^\d{3,4}$/.test(hm)) return null;
+            if (!zone || !/^(?:[01]\d|2[0-3])[0-5]\d$/.test(hm.length === 3 ? '0' + hm : hm)) return null;
             const wall = (hm.length === 3 ? '0' + hm : hm).replace(/^(\d{2})(\d{2})$/, '$1:$2');
-            // overnight: an STA earlier on the clock than STD lands next day
-            let ymd = base;
-            const stdHm = String(f.std || '').replace(':', '');
-            if (f.std && stdHm.length === 4 && hm.length === 4 && hm < stdHm && String(f.staYmd || '') === String(f.ymd)) ymd = new Date(new Date(base + 'T00:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
-            const ms = zonedWallToUtcMs(ymd, wall, zone);
-            if (isFinite(ms)) return ms;
-            return nfArrivalMs(f);
+            let ms = zonedWallToUtcMs(base, wall, zone);
+            if (!Number.isFinite(ms)) return null;
+            // If an overnight arrival was printed on the departure row, move
+            // it to tomorrow only when its actual instant precedes departure.
+            // Comparing wall clocks alone fails across time zones/date lines.
+            if (f.std && airportZone(f.dep) && String(f.staYmd || base) === String(f.stdYmd || f.ymd)) {
+                const dep = nfDepMs(f);
+                if (dep !== null && Number.isFinite(dep) && ms < dep) {
+                    const tomorrow = new Date(new Date(base + 'T00:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
+                    ms = zonedWallToUtcMs(tomorrow, wall, zone);
+                }
+            }
+            return Number.isFinite(ms) ? ms : null;
         }
         function nfCountdown(ms) {
             if (!isFinite(ms) || ms <= 0) return '';
@@ -10911,14 +10989,12 @@ SLOT|Special Lve others`;
             requestAnimationFrame(() => { card.style.opacity = '0'; card.style.maxHeight = '0'; });
             setTimeout(() => card.remove(), 280);
         }
-        // one copy source for the render, the prune re-count and the sweep's
-        // done swap — modes: plain | saved (single, already offline) | done
-        function nfNudgeCopyHtml(flights, mode) {
-            if (mode === 'done') return 'Menus saved for <b class="text-sia-gold">' + flights.length + ' flight' + (flights.length === 1 ? '' : 's') + '</b> — tap one to open.';
+        // one copy source for the render and the prune re-count (v1.61.0:
+        // the done and saved modes left with the all-saved gate that made
+        // them unreachable - a fully-saved set never shows the card)
+        function nfNudgeCopyHtml(flights) {
             const f = flights[0];
-            if (flights.length === 1) return mode === 'saved'
-                ? '<b class="text-sia-gold">SQ ' + rosterEsc(f.fn) + '</b> to ' + rosterEsc(f.arr) + ' departs <b>' + nextFlightRel(f.ymd) + '</b> — menus saved, available offline for the flight.'
-                : '<b class="text-sia-gold">SQ ' + rosterEsc(f.fn) + '</b> to ' + rosterEsc(f.arr) + ' departs <b>' + nextFlightRel(f.ymd) + '</b> — open its menus now so they&rsquo;re saved for the flight.';
+            if (flights.length === 1) return '<b class="text-sia-gold">SQ ' + rosterEsc(f.fn) + '</b> to ' + rosterEsc(f.arr) + ' departs <b>' + nextFlightRel(f.ymd) + '</b> — open its menus now so they&rsquo;re saved for the flight.';
             return 'You have <b class="text-sia-gold">' + flights.length + ' flight' + (flights.length === 1 ? '' : 's') + '</b> coming up — save all menus for offline view.';
         }
         // the surgical path: landed lines leave, the card itself stays as-is
@@ -10930,7 +11006,7 @@ SLOT|Special Lve others`;
             if (!flights.length) { nfNudgeCardAway(card); return; }
             card.dataset.nfFlights = flights.map((f) => f.fn + '|' + f.ymd).join(',');
             const copy = card.querySelector('.ca-nf-copy');
-            if (copy) copy.innerHTML = nfNudgeCopyHtml(flights, card.dataset.nfDone === '1' ? 'done' : 'plain');
+            if (copy) copy.innerHTML = nfNudgeCopyHtml(flights);
         }
         function renderMenuNudge() {
             const old = document.getElementById('ca-menunudge-card');
@@ -10987,15 +11063,14 @@ SLOT|Special Lve others`;
             // this stamp instead of rebuilding under the crew's thumbs
             el.dataset.nfFlights = stamp;
             el.dataset.nfSaved = savedMark;
-            // round 32: saved flights ride as Saved pills; an all-saved multi
-            // set renders straight into the done form (a reload keeps the
-            // launcher alive — the What's New logic the owner ordered). A
-            // saved SINGLE keeps its live Open-menus door: it opens from the
-            // cache instantly, offline included.
+            // round 32: saved flights ride as Saved pills in the rows. The
+            // v1.45.2 all-saved gate above supersedes the round-32 done and
+            // saved launcher forms (v1.61.0 swept them out of the copy and
+            // the CTA): a fully-saved set never renders - partial sets keep
+            // their Ready reminders, a single unsaved flight keeps its live
+            // Open-menus door.
             const savedFlags = flights.map((f) => menusSavedFor(f.fn, f.ymd));
-            const done = !one && savedFlags.every(Boolean);
-            if (done) el.dataset.nfDone = '1';
-            const copy = nfNudgeCopyHtml(flights, done ? 'done' : (one && savedFlags[0] ? 'saved' : 'plain'));
+            const copy = nfNudgeCopyHtml(flights);
             const rows = one ? '' : flights.map((f, i) =>
                 '<button type="button" class="ca-menunudge-row w-full flex items-center gap-2 py-1.5 text-left" data-nf="' + rosterEsc(f.fn) + '|' + rosterEsc(f.ymd) + '">'
                 + '<span class="text-xs font-bold whitespace-nowrap">SQ ' + rosterEsc(f.fn) + '</span>'
@@ -11013,9 +11088,7 @@ SLOT|Special Lve others`;
                 + '<p class="ca-nf-copy text-sm leading-relaxed">' + copy + '</p>'
                 + '</div></div>'
                 + (one ? '' : '<div class="mt-2">' + rows + '</div>')
-                + '<button type="button" id="ca-menunudge-go" class="' + (done
-                    ? 'mt-2.5 w-full h-10 rounded-full bg-emerald-600 text-white ca-micro font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5'
-                    : 'mt-2.5 w-full h-10 rounded-full bg-gradient-to-r from-sia-goldlt to-sia-gold text-black ca-micro font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5') + '">' + (done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i> Saved' : (one ? 'Open menus' : 'Save all menus')) + '</button>'
+                + '<button type="button" id="ca-menunudge-go" class="mt-2.5 w-full h-10 rounded-full bg-gradient-to-r from-sia-goldlt to-sia-gold text-black ca-micro font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5">' + (one ? 'Open menus' : 'Save all menus') + '</button>'
                 + '</div>';
             nfInsertAtSlot(el, 2);
             refreshIcons();
@@ -11029,9 +11102,6 @@ SLOT|Special Lve others`;
             });
             const goBtn = document.getElementById('ca-menunudge-go');
             const goHtml = goBtn.innerHTML;
-            // round 32: an all-saved reload renders straight into the done
-            // form — its CTA is the inert green receipt, rows stay tappable
-            if (done) { goBtn.disabled = true; goBtn.style.pointerEvents = 'none'; }
             // round 31: rows are live from the start — tapping one opens
             // (and saves) that flight’s menus directly
             el.querySelectorAll('.ca-menunudge-row').forEach((row) => {
@@ -11273,6 +11343,9 @@ SLOT|Special Lve others`;
             // the summary — silent on a first import, one line per replaced
             // month otherwise
             rosterImportDiffLines(oldByMonth || {}, parsed.days).forEach((l) => lines.push(l));
+            if ((parsed.reconcileMonths || []).some(m => loadArchive().some(e => e.monthKey === m))) {
+                lines.push('Saved earnings may be out of date. Calculate all and review the save to update them.');
+            }
             // v1.32.1: flag lines carry the trip's date to the day and year,
             // same as the paxing note — the crew can find the duty on the
             // paper roster before deciding what to do about it.
@@ -11414,7 +11487,7 @@ SLOT|Special Lve others`;
                             : "The cards aren't complete enough to calculate yet — fill in what's missing, then Calculate.");
                         return;
                     }
-                    showRosterAllOverlay(results, skipped, rateBlocked);
+                    showRosterAllOverlay(results, skipped, rateBlocked, parsed);
                 };
                 step();
             };
@@ -11455,7 +11528,7 @@ SLOT|Special Lve others`;
             return rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
         }
 
-        function showRosterAllOverlay(results, skipped, rateBlocked) {
+        function showRosterAllOverlay(results, skipped, rateBlocked, parsed) {
             const backdrop = document.getElementById('results-backdrop');
             const sheet = document.getElementById('results-sheet');
             const content = document.getElementById('results-content');
@@ -11555,11 +11628,16 @@ SLOT|Special Lve others`;
                     // v1.30.0: the roster save is reviewed trip by trip before
                     // anything is written (owner ruling) — re-attaching a roster
                     // shows exactly which trips are new, updated or unchanged.
-                    openSaveReviewPanel(content, payloads, () => {
+                    const reconcile = parsed && parsed.reconcileMonths ? {
+                        months: parsed.reconcileMonths,
+                        rosterSnapshot: parsed.reconcileRosterSnapshot,
+                        complete: !skipped && !rateBlocked && results.length === payloads.length && !(parsed.trips || []).some(t => !t.ok)
+                    } : null;
+                    openSaveReviewPanel(content, payloads, (removeIndices) => {
                         // v1.32.0 (E1, owner ruling): the same ten-second Undo as a
                         // single summary — a whole roster can be taken back.
                         const before = loadArchive();
-                        const res = persistArchiveSaving(payloads);
+                        const res = persistArchiveSaving(payloads, removeIndices);
                         if (res.ok === false) { setResultsAction('save', false); return; } // persistArchive already explained; the review closed, so Save re-arms for a retry
                         let rearm = null;
                         archToast(`${payloads.length} trip${payloads.length === 1 ? "'s" : "s'"} earnings saved${res.updated ? ' (' + res.updated + ' updated)' : ''}`, () => {
@@ -11577,7 +11655,7 @@ SLOT|Special Lve others`;
                         setResultsAction('check', false);
                         ab.disabled = true;
                         rearm = setTimeout(() => setResultsAction('save', true), 1200);
-                    });
+                    }, reconcile);
                 };
             }
             content.scrollTop = 0;
@@ -16545,11 +16623,12 @@ SLOT|Special Lve others`;
         // owner order (the conversions now live on the next-flight card);
         // overviewBlock is prose again. The zone machinery it grew —
         // AIRPORT_TZ, zonedWallToUtcMs, landingSgtPhrase — stays.
-        function overviewBlock(text) {
-            if (!text) return '';
+        function overviewBlock(text, afterHoursText) {
+            if (!text && !afterHoursText) return '';
             return '<div class="mb-6">'
                 + '<div class="flex items-center gap-1.5 mb-2"><i data-lucide="sparkles" class="w-4 h-4 text-sia-gold"></i><span class="ca-micro font-bold uppercase tracking-wider text-sia-gold">Flight Overview</span></div>'
-                + '<p class="text-sm leading-relaxed text-gray-700 dark:text-gray-300">' + text + '</p>'
+                + (text ? '<p class="text-sm leading-relaxed text-gray-700 dark:text-gray-300">' + text + '</p>' : '')
+                + (afterHoursText ? '<p class="text-sm leading-relaxed text-gray-700 dark:text-gray-300 mt-2">' + afterHoursText + '</p>' : '')
                 + '</div>';
         }
         // Rebuilds the IFA/LMA breakdown from a stored snapshot (archive reopen).
@@ -16631,10 +16710,15 @@ SLOT|Special Lve others`;
         // The review panel lists what the save will do — NEW entries, UPDATED
         // duties (old -> new amount) and NO CHANGE re-saves — and Confirm
         // commits it. Cancel closes the review and re-arms the Save button.
-        function openSaveReviewPanel(content, payloads, onConfirm) {
+        function openSaveReviewPanel(content, payloads, onConfirm, reconcile) {
             const prev = content.querySelector('#ca-save-review');
             if (prev) prev.remove();
+            const archiveSnapshot = JSON.stringify(loadArchive());
             const pv = archiveSavePreview(payloads);
+            const signatures = new Set((payloads || []).filter(Boolean).map(archiveSignature));
+            const months = new Set(reconcile && reconcile.complete ? reconcile.months : []);
+            const candidates = loadArchive().map((entry, index) => ({ entry, index }))
+                .filter(r => months.has(r.entry.monthKey) && !signatures.has(archiveSignature(r.entry)));
             const counts = { new: 0, upd: 0, same: 0 };
             pv.forEach((r) => { counts[r.kind]++; });
             // setResultsAction(null) hides the header button AND clears its
@@ -16669,13 +16753,23 @@ SLOT|Special Lve others`;
             wrap.innerHTML = '<p class="text-xs font-bold uppercase tracking-wide mb-1 text-sia-gold">Before you save</p>'
                 + '<p class="ca-micro font-bold mb-2">' + (parts.join(' \u00b7 ') || 'nothing to save') + '</p>'
                 + '<div class="divide-y divide-black/5 dark:divide-white/5 mb-3">' + rows + '</div>'
+                + (reconcile && !reconcile.complete ? '<p class="ca-micro mb-3">Some trips are incomplete or could not be calculated. No removals are offered; attach the missing roster or complete the cards and calculate again.</p>' : '')
+                + (candidates.length ? '<p class="ca-micro font-bold mb-2">These saved entries do not match this roster calculation. They may be manual or from another trip. Select only entries you want to remove.</p>' + candidates.map((r) => '<label class="flex items-center gap-2 py-2 text-xs"><input type="checkbox" data-archive-remove="' + r.index + '"><span>' + rosterEsc(archiveDayLabel(r.entry.sectorDate) + ' ' + String(r.entry.sectorDate || '').slice(0, 4) + ' · ' + (r.entry.stationDisplay || '—') + ' · ' + (r.entry.flightType || '')) + ' · ' + formatMoney(Number(r.entry.amount) || 0) + '</span></label>').join('') : '')
                 + '<div class="flex gap-2">'
                 + '<button id="ca-save-confirm" type="button" class="flex-1 py-2 rounded-lg bg-sia-gold text-black text-xs font-bold uppercase tracking-wide">Confirm save</button>'
                 + '<button id="ca-save-cancel" type="button" class="flex-1 py-2 rounded-lg border border-white/20 text-xs font-bold uppercase tracking-wide">Cancel</button>'
                 + '</div>';
             content.insertBefore(wrap, content.firstChild);
             content.scrollTop = 0;
-            wrap.querySelector('#ca-save-confirm').addEventListener('click', () => { wrap.remove(); onConfirm(); });
+            wrap.querySelector('#ca-save-confirm').addEventListener('click', () => {
+                if (reconcile && (JSON.stringify(loadArchive()) !== archiveSnapshot || !reconcile.rosterSnapshot || rosterReconcileSnapshot() !== reconcile.rosterSnapshot)) {
+                    wrap.remove(); setResultsAction('save', false);
+                    appAlert('The roster or saved earnings changed since this review. Reattach the roster and calculate again before saving.');
+                    return;
+                }
+                const indices = Array.from(wrap.querySelectorAll('[data-archive-remove]:checked')).map(el => Number(el.getAttribute('data-archive-remove')));
+                wrap.remove(); onConfirm(indices);
+            });
             wrap.querySelector('#ca-save-cancel').addEventListener('click', () => {
                 wrap.remove();
                 const sp = content.querySelector('#ca-station-prompt');
@@ -16913,8 +17007,13 @@ SLOT|Special Lve others`;
         function archiveSignature(e) {
             return [e.monthKey, e.sectorDate, e.flightType, e.stationDisplay].join('|');
         }
-        function persistArchiveSaving(payloads) {
-            const arr = loadArchive();
+        function rosterReconcileSnapshot() {
+            try { return JSON.stringify([localStorage.getItem('crewAssist.dutyDays'), localStorage.getItem('crewAssist.allFlights')]); }
+            catch (e) { return null; }
+        }
+        function persistArchiveSaving(payloads, removeIndices) {
+            const remove = new Set(removeIndices || []);
+            const arr = loadArchive().filter((_, i) => !remove.has(i));
             let updated = 0, fresh = 0;
             (payloads || []).forEach((p) => {
                 if (!p) return;
@@ -16947,11 +17046,17 @@ SLOT|Special Lve others`;
         // is gone (it served no informational purpose).
         const archState = { scope: 'month', search: '', collapsed: {}, projOpen: {}, insightsOpen: false, insightsAll: false, chartSel: null, landedSig: '',
             mode: 'cop', copScope: 'all', yearSel: null };
-        let archUndoTimer = null;
+        let archUndoTimer = null, archFocusTimer = null;
+        function archCancelFocus() { if (archFocusTimer) clearTimeout(archFocusTimer); archFocusTimer = null; }
+        // A snapshot exists only during one synchronous render. Never persist
+        // derived results across edits, roster replacement, restore or time.
+        let archRenderContext = null;
+        function archReadArchive() { return archRenderContext ? archRenderContext.all : loadArchive(); }
+        function archReadRoster() { return archRenderContext ? archRenderContext.roster : loadAllFlights(); }
         function archEl(id) { return document.getElementById(id); }
         function archRoute(e) { const full = String((e && e.stationDisplay) || ''); const parts = full.split('/').filter((p) => p && p !== 'SIN'); return parts.length ? parts.join('/') : (full.split('/')[0] || ''); }
         function archScopeInfo() {
-            const es = loadArchive();
+            const es = archReadArchive();
             if (!es.length) return { mk: '', yr: '' };
             // v1.29.1 (owner ruling): Month and Year scope follow the real
             // calendar — the current month/year — so the pill reads what the
@@ -16975,7 +17080,7 @@ SLOT|Special Lve others`;
             return { mk: mk, yr: yr };
         }
         function archExpandMk() {
-            const all = loadArchive();
+            const all = archReadArchive();
             const mks = []; all.forEach((e) => { if (e.monthKey && mks.indexOf(e.monthKey) === -1) mks.push(e.monthKey); });
             mks.sort().reverse();
             const nowMk = todayLocalYMD().slice(0, 7);
@@ -16995,7 +17100,7 @@ SLOT|Special Lve others`;
         // count is simply legs departing SIN with rpt inside the window.
         function archMidnightCount(mk) {
             let store = {};
-            try { store = loadAllFlights() || {}; } catch (e) {}
+            try { store = archReadRoster() || {}; } catch (e) {}
             const legs = store[String(mk || '')] || [];
             let n = 0;
             legs.forEach((f) => {
@@ -17003,6 +17108,82 @@ SLOT|Special Lve others`;
                 if (f && f.dep === 'SIN' && rpt >= '0000' && rpt <= '0700') n++;
             });
             return n;
+        }
+        function archRosterKey(fn, date, dep) {
+            const number = String(fn || '').toUpperCase().replace(/^SQ\s*/, '').replace(/^0+/, '').trim();
+            return JSON.stringify([number, String(date || ''), String(dep || '').toUpperCase()]);
+        }
+        function archRosterIndex(store) {
+            const index = new Map();
+            Object.keys(store || {}).forEach(mk => (Array.isArray(store[mk]) ? store[mk] : []).forEach(leg => {
+                if (!leg) return;
+                const key = archRosterKey(leg.fn, leg.stdYmd || leg.ymd, leg.dep);
+                if (!index.has(key)) index.set(key, []);
+                index.get(key).push(leg);
+            }));
+            return index;
+        }
+        // Match reports to roster evidence; saved or matching roster arrival times
+        // may independently qualify. Missing or malformed times are never guessed.
+        function archAfterHours(e, roster, index) {
+            const sectors = e && e.detail && Array.isArray(e.detail.sectors) ? e.detail.sectors : [];
+            const store = roster || loadAllFlights() || {};
+            const normalizeFn = fn => String(fn || '').toUpperCase().replace(/^SQ\s*/, '').replace(/^0+/, '').trim();
+            const validTime = value => {
+                const hm = String(value || '').replace(':', '');
+                return /^(?:[01]\d|2[0-3])[0-5]\d$/.test(hm) ? hm : '';
+            };
+            const matches = [], seen = new Set();
+            sectors.forEach(sec => {
+                if (!sec || !sec.depYmd || !normalizeFn(sec.fn)) return;
+                const fn = normalizeFn(sec.fn), date = String(sec.depYmd);
+                const candidates = index ? (index.get(archRosterKey(fn, date, sec.dep)) || []) : null;
+                const legs = [];
+                const consider = leg => {
+                    if (leg && normalizeFn(leg.fn) === fn && String(leg.stdYmd || leg.ymd || '') === date &&
+                        String(leg.dep || '').toUpperCase() === String(sec.dep || '').toUpperCase() &&
+                        (!sec.arr || !leg.arr || String(leg.arr).toUpperCase() === String(sec.arr).toUpperCase())) legs.push(leg);
+                };
+                if (candidates) candidates.forEach(consider);
+                else Object.keys(store).forEach(mk => (Array.isArray(store[mk]) ? store[mk] : []).forEach(consider));
+                const add = (kind, time, eventDate) => {
+                    const key = kind + '|' + fn + '|' + date;
+                    if (!seen.has(key)) { seen.add(key); matches.push({ fn: fn, kind: kind, time: time, date: eventDate || date }); }
+                };
+                if (String(sec.dep || '').toUpperCase() === 'SIN') {
+                    const leg = legs.find(l => { const t = validTime(l.rpt); return t && t <= '0700'; });
+                    if (leg) add('report', validTime(leg.rpt), String(leg.ymd || date));
+                }
+                if (String(sec.arr || '').toUpperCase() === 'SIN') {
+                    const leg = legs.find(l => validTime(l.sta));
+                    const arrival = validTime(sec.sta) || (leg && validTime(leg.sta)) || '';
+                    if (arrival && (arrival >= '2230' || arrival <= '0530')) add('arrival', arrival, String(sec.arrYmd || (leg && leg.staYmd) || date));
+                }
+            });
+            return matches;
+        }
+        // End duty is 30 minutes after Singapore landing, wrapping at midnight.
+        function archAfterHoursEnd(time) {
+            const minutes = (Number(time.slice(0, 2)) * 60 + Number(time.slice(2, 4)) + 30) % 1440;
+            return String(Math.floor(minutes / 60)).padStart(2, '0') + String(minutes % 60).padStart(2, '0');
+        }
+        function archAfterHoursText(matches) {
+            const reports = matches.filter(m => m.kind === 'report');
+            const arrivals = matches.filter(m => m.kind === 'arrival');
+            const parts = reports.map(m => 'Your report time is ' + m.time + 'H, within the after-hours window of 0000H to 0700H.');
+            arrivals.forEach(m => {
+                const end = archAfterHoursEnd(m.time);
+                if (reports.length) parts.push('Your flight lands in Singapore at ' + m.time + 'H, and you end duty at ' + end + 'H after 30 minutes of post-landing duty.');
+                else parts.push('Your flight lands in Singapore at ' + m.time + 'H. With 30 minutes of post-landing duty, you end duty at ' + end + 'H, within the after-hours window of 2300H to 0600H.');
+            });
+            if (parts.length) parts.push(reports.length && arrivals.length ? (matches.length === 2 ? 'Both qualify for after-hours transport.' : 'These times qualify for after-hours transport.') : 'After-hours transport applies.');
+            return parts.join(' ');
+        }
+        function archAfterHoursHtml(matches) {
+            if (!matches.length) return '';
+            const rows = matches.map(m => '<p class="ca-micro text-gray-500">SQ ' + rosterEsc(m.fn) + ' · ' + rosterEsc(archiveDayLabel(m.date)) + ' · ' + (m.kind === 'report' ? 'Report at ' + rosterEsc(m.time) + 'H' : 'Landed at ' + rosterEsc(m.time) + 'H · End duty at ' + archAfterHoursEnd(m.time) + 'H') + '</p>').join('');
+            const rate = formatMoney(SALARY_CONFIG.midnight).replace(/\.00$/, '');
+            return '<div class="mt-6 border-t ca-hairline pt-6"><div class="flex justify-between items-center mb-3"><h4 class="font-bold">After-hours Transport</h4><span class="font-bold text-[17px] ca-amt text-sia-gold">' + formatMoney(matches.length * SALARY_CONFIG.midnight) + '</span></div><div class="mb-3 p-3 ca-inset rounded-xl border ca-hairline">' + rows + '<p class="ca-micro text-gray-500 mt-1">' + rate + ' per qualifying report or end duty.</p><p class="ca-micro text-gray-500">Not included in the COP total.</p></div></div>';
         }
         // The basic is personal (payslip): clause 26 publishes ranges only.
         // Zero means "not set" - the salary view prompts, it never guesses.
@@ -17066,7 +17247,7 @@ SLOT|Special Lve others`;
         // the years the archive actually holds, oldest first
         function archArchiveYears() {
             const yrs = [];
-            loadArchive().forEach((e) => {
+            archReadArchive().forEach((e) => {
                 const y = String(e.monthKey || '').slice(0, 4);
                 if (/^\d{4}$/.test(y) && yrs.indexOf(y) === -1) yrs.push(y);
             });
@@ -17128,7 +17309,7 @@ SLOT|Special Lve others`;
             let upcomingLeft = 0;
             try {
                 if (typeof upcomingList === 'function') {
-                    upcomingList().forEach((f) => {
+                    (archRenderContext ? archRenderContext.upcoming : upcomingList()).forEach((f) => {
                         const y = String((f && f.ymd) || '');
                         if (y.slice(0, 7) === String(mk).slice(0, 7) && y >= today) upcomingLeft++;
                     });
@@ -17144,7 +17325,126 @@ SLOT|Special Lve others`;
         function archKFmt(v) { return v >= 1000 ? '$' + (v / 1000).toFixed(1) + 'k' : formatMoney(v); }
         function archPeakFmt(v) { return 'Peak: ' + archKFmt(v); }
         // Everything the twelve insight cards show, computed from real entries.
+        // Monthly work comparison is an estimate from roster schedules only;
+        // it never participates in flight pricing or Passport's flown records.
+        // MOM published public holidays (including extraordinary polling days):
+        // https://www.mom.gov.sg/newsroom/press-releases/2023/0524-public-holidays-for-2024
+        // https://www.mom.gov.sg/newsroom/press-releases/2024/0805-public-holidays-for-2025
+        // https://www.mom.gov.sg/newsroom/press-releases/2025/0616-public-holidays-for-2026
+        // https://www.mom.gov.sg/newsroom/press-releases/2026/0618-public-holidays-for-2027
+        const ARCH_SG_HOLIDAYS = {
+            // Revised Vesak date and Presidential Election polling day.
+            2023: '01-01 01-02 01-22 01-23 01-24 04-07 04-22 05-01 06-02 06-29 08-09 09-01 11-12 11-13 12-25',
+            2024: '01-01 02-10 02-11 02-12 03-29 04-10 05-01 05-22 06-17 08-09 10-31 12-25',
+            2025: '01-01 01-29 01-30 03-31 04-18 05-01 05-03 05-12 06-07 08-09 10-20 12-25',
+            2026: '01-01 02-17 02-18 03-21 04-03 05-01 05-27 05-31 06-01 08-09 08-10 11-08 11-09 12-25',
+            2027: '01-01 02-06 02-07 02-08 03-10 03-26 05-01 05-17 05-20 08-09 10-28 12-25'
+        };
+        function archPreviousJobMinutes(mk) {
+            const year = Number(String(mk).slice(0, 4)), month = Number(String(mk).slice(5, 7));
+            if (!ARCH_SG_HOLIDAYS[year] || month < 1 || month > 12) return null;
+            // Include the previous year's Saturday when its Monday is in this year.
+            if (month === 1 && !ARCH_SG_HOLIDAYS[year - 1]) return null;
+            const excluded = new Set();
+            [year - 1, year].forEach(y => {
+                if (!ARCH_SG_HOLIDAYS[y]) return;
+                ARCH_SG_HOLIDAYS[y].split(' ').forEach(md => {
+                    const iso = y + '-' + md, day = new Date(iso + 'T00:00:00Z').getUTCDay();
+                    excluded.add(iso);
+                    if (day === 6) excluded.add(new Date(Date.parse(iso + 'T00:00:00Z') + 2 * 86400000).toISOString().slice(0, 10));
+                });
+            });
+            let n = 0;
+            for (let t = Date.UTC(year, month - 1, 1); t < Date.UTC(year, month, 1); t += 86400000) {
+                const d = new Date(t), day = d.getUTCDay();
+                if (day !== 0 && day !== 6 && !excluded.has(d.toISOString().slice(0, 10))) n++;
+            }
+            return n * 510;
+        }
+        function archWorkHours(mk, store) {
+            if (!/^\d{4}-\d{2}$/.test(String(mk || ''))) return { minutes: null, incomplete: true };
+            const y = +mk.slice(0, 4), m = +mk.slice(5, 7);
+            if (m < 1 || m > 12) return { minutes: null, incomplete: true };
+            const start = Date.UTC(y, m - 1, 1) - 8 * 3600000;
+            const end = Date.UTC(y, m, 1) - 8 * 3600000;
+            const all = [], span = 4 * 86400000;
+            let incomplete = false, seen = false;
+            Object.keys(store || {}).forEach(key => (Array.isArray(store[key]) ? store[key] : []).forEach(f => {
+                if (!f) return;
+                const dateValue = v => {
+                    const text = String(v || ''), n = Date.parse(text + 'T00:00:00Z');
+                    return /^\d{4}-\d{2}-\d{2}$/.test(text) && Number.isFinite(n) && new Date(n).toISOString().slice(0, 10) === text ? n : NaN;
+                };
+                const a = dateValue(f.stdYmd || f.ymd), b = dateValue(f.staYmd || f.ymd);
+                if (!Number.isFinite(a) || !Number.isFinite(b)) { if (key === mk) incomplete = true; return; }
+                if (a > end + span || b < start - span) return;
+                if (key === mk) seen = true;
+                if (f.pos) { const t = airportZone(f.dep) && nfDepMs(f); all.push({pos:true, sort:Number.isFinite(t) ? t : a}); return; }
+                const validClock = v => { const n = nfHmToMin(v), text = String(v || '').replace(':', ''); return n !== null && n < 1440 && Number(text.slice(-2)) < 60; };
+                if (!airportZone(f.dep) || !airportZone(f.arr) || !validClock(f.std) || !validClock(f.sta)) { incomplete = true; all.push({invalid:true, sort:a}); return; }
+                // Some older imports lack the actual departure-row date.
+                // When the report and arrival dates differ, a split roster
+                // row cannot be reconstructed reliably for this insight.
+                if (!f.stdYmd && f.staYmd && String(f.staYmd) > String(f.ymd || '') && nfHmToMin(f.sta) >= nfHmToMin(f.std)) {
+                    incomplete = true; all.push({invalid:true, sort:a}); return;
+                }
+                const dep = nfDepMs(f), arr = nfArrMsZone(f);
+                if (!Number.isFinite(dep) || !Number.isFinite(arr) || arr < dep) { incomplete = true; all.push({invalid:true, sort:a}); return; }
+                all.push({ f:f, dep:dep, arr:arr, sort:dep });
+            }));
+            all.sort((a,b) => a.sort - b.sort);
+            // Split journeys at SIN and at unconnected or positioning legs.
+            const trips = []; let trip = [];
+            function flush() { if (trip.length) trips.push(trip); trip = []; }
+            all.forEach(l => {
+                if (l.pos || l.invalid) { flush(); return; }
+                const prev = trip[trip.length - 1];
+                if (prev && (prev.f.arr === 'SIN' || prev.f.arr !== l.f.dep || l.dep < prev.arr)) flush();
+                trip.push(l);
+            });
+            flush();
+            const duties = [];
+            trips.forEach(t => {
+                let startLeg = t[0], previous = t[0];
+                for (let i = 1; i < t.length; i++) {
+                    const next = t[i];
+                    // Existing roster classification: over six hours on the
+                    // ground at a station is a layover, not working time.
+                    if (next.f.rpt || next.dep - previous.arr > 360 * 60000) {
+                        duties.push({start:startLeg.dep - 3600000, end:previous.arr + 1800000, trip:t});
+                        startLeg = next;
+                    }
+                    previous = next;
+                }
+                duties.push({start:startLeg.dep - 3600000, end:previous.arr + 1800000, trip:t});
+            });
+            // Two connected turnarounds are one continuous four-sector duty,
+            // including across midnight. A new report or a following layover
+            // makes them separate (KUL then DPS).
+            for (let i = 1; i < duties.length; i++) {
+                const a = duties[i-1], b = duties[i];
+                const at = a.trip, bt = b.trip;
+                const turn = t => t.length === 2 && t[0].f.dep === 'SIN' && t[1].f.arr === 'SIN' && !t[1].f.rpt && t[1].dep - t[0].arr <= 360 * 60000;
+                if (turn(at) && turn(bt) && !bt[0].f.rpt && bt[0].dep - at[1].arr <= 360 * 60000 && a.end < b.start) a.end = b.start;
+            }
+            // Union all periods before clipping: an overlap counts only once.
+            const intervals = duties.map(d => [d.start,d.end]).sort((a,b)=>a[0]-b[0]);
+            const merged = [];
+            intervals.forEach(p => { const q = merged[merged.length-1]; if (q && p[0] <= q[1]) q[1] = Math.max(q[1],p[1]); else merged.push(p.slice()); });
+            const minutes = merged.reduce((sum,p) => sum + Math.max(0, Math.min(p[1],end)-Math.max(p[0],start))/60000, 0);
+            return { minutes: seen || minutes ? minutes : null, incomplete: incomplete || !seen };
+        }
+        function archWorkFmt(mins) {
+            const n = Math.round(mins), h = Math.floor(n / 60), m = n % 60;
+            return h + 'h' + (m ? ' ' + m + 'm' : '');
+        }
         function archInsights(all) {
+            if (archRenderContext && all === archRenderContext.all && archRenderContext.insights) return archRenderContext.insights;
+            const result = archComputeInsights(all);
+            if (archRenderContext && all === archRenderContext.all) archRenderContext.insights = result;
+            return result;
+        }
+        function archComputeInsights(all) {
             const map = archMonthsMap(all);
             const mks = Object.keys(map).sort();
             const currentMk = archCurrentMk();
@@ -17258,7 +17558,7 @@ SLOT|Special Lve others`;
         function archFiltered() {
             const q = archState.search.trim().toLowerCase();
             const yr = archSelYr(), mk = archSelMk();
-            return loadArchive().filter((e) => {
+            return archReadArchive().filter((e) => {
                 if (archState.scope === 'year' && String(e.monthKey || '').slice(0, 4) !== yr) return false;
                 if (archState.scope === 'month' && String(e.monthKey || '') !== mk) return false;
                 if (q && !archEntryMatches(e, q)) return false;
@@ -17606,10 +17906,11 @@ SLOT|Special Lve others`;
         async function archCaptureYear(yr) {
             const scrollEl = archEl('ca-arch-scroll');
             if (!scrollEl || !/^\d{4}$/.test(String(yr || ''))) return;
+            archCancelFocus();
             // v1.46.6/v1.47.1: the tap is answered at once — the busy toast
             // holds the screen honest while the pose and the paint run
             try { archToast('Capturing\u2026', null, 6000); } catch (e) {}
-            const keep = { scope: archState.scope, mode: archState.mode, yearSel: archState.yearSel, chartSel: archState.chartSel, search: archState.search, collapsed: JSON.parse(JSON.stringify(archState.collapsed || {})) };
+            const keep = { scope: archState.scope, mode: archState.mode, yearSel: archState.yearSel, chartSel: archState.chartSel, search: archState.search, collapsed: JSON.parse(JSON.stringify(archState.collapsed || {})), focusPadding: scrollEl.style.paddingBottom };
             const wasReduced = document.documentElement.classList.contains('ca-reduced');
             // the diet, live now: the rows the capture must not show are
             // hidden for the measure + paint and restored in the finally —
@@ -17627,6 +17928,7 @@ SLOT|Special Lve others`;
                 // can land mid-capture (the v1.45.59 wrapper lesson)
                 caRollHold = true;
                 if (!wasReduced) document.documentElement.classList.add('ca-reduced');
+                scrollEl.style.paddingBottom = '';
                 archState.mode = 'salary';
                 archState.scope = 'year';
                 archState.yearSel = String(yr);
@@ -17657,6 +17959,7 @@ SLOT|Special Lve others`;
                 archState.chartSel = keep.chartSel;
                 archState.search = keep.search;
                 archState.collapsed = keep.collapsed;
+                scrollEl.style.paddingBottom = keep.focusPadding;
                 renderArch();
                 // v1.48.0: the hold lifts only AFTER the restore render — the
                 // pose and its unwind are bookkeeping, never a figure moment,
@@ -17666,7 +17969,7 @@ SLOT|Special Lve others`;
                 if (!wasReduced) document.documentElement.classList.remove('ca-reduced');
             }
         }
-        function closeArchOverlay() { if (archOpenRollT) { clearTimeout(archOpenRollT); archOpenRollT = null; } const b = archEl('ca-arch-backdrop'), s = archEl('ca-arch-sheet'); caSheetFocusOut(s); b.classList.add('opacity-0'); caSheetGlideCancel(s); s.classList.add('translate-y-full'); archState.collapsed = {}; caSheetHideArm(b); } /* hotfix 14: shared arm; round 20: cancel the pending glide */
+        function closeArchOverlay() { archCancelFocus(); if (archOpenRollT) { clearTimeout(archOpenRollT); archOpenRollT = null; } const b = archEl('ca-arch-backdrop'), s = archEl('ca-arch-sheet'); caSheetFocusOut(s); b.classList.add('opacity-0'); caSheetGlideCancel(s); s.classList.add('translate-y-full'); archState.collapsed = {}; caSheetHideArm(b); } /* hotfix 14: shared arm; round 20: cancel the pending glide */
 
         // v1.33.2: a fingerprint of which duties have landed — renderArch
         // stamps it, the sweep compares it, and the earnings page only
@@ -17674,7 +17977,7 @@ SLOT|Special Lve others`;
         // open list never scrolls under the crew's thumb.
         function archLandedSig() {
             const nowMs = Date.now(), today = todayLocalYMD();
-            return loadArchive().map((e) => (archEntryLanded(e, nowMs, today) ? 1 : 0)).join('');
+            return archReadArchive().map((e) => (archEntryLanded(e, nowMs, today) ? 1 : 0)).join('');
         }
         function archLandedSweep() {
             const sheet = archEl('ca-arch-backdrop');
@@ -17711,8 +18014,16 @@ SLOT|Special Lve others`;
             archTipTimer = setTimeout(archHideTip, 1800);
         };
         function renderArch() {
+            const previous = archRenderContext;
+            const all = loadArchive(), roster = loadAllFlights();
+            archRenderContext = { all: all, roster: roster, upcoming: upcomingList(), index: archRosterIndex(roster), insights: null, byMk: null };
+            try { return renderArchWithContext(); }
+            finally { archRenderContext = previous; }
+        }
+        function renderArchWithContext() {
             const list = archEl('ca-arch-list'), scroll = archEl('ca-arch-scroll');
-            const all = loadArchive();
+            const all = archReadArchive();
+            const rosterFlights = archReadRoster();
             archState.landedSig = archLandedSig();
             const keep = scroll ? scroll.scrollTop : 0;
             const q = archState.search.trim().toLowerCase();
@@ -17727,13 +18038,14 @@ SLOT|Special Lve others`;
                 clearBtn.classList.toggle('pointer-events-none', !archState.search);
                 clearBtn.setAttribute('aria-hidden', String(!archState.search));
             }
+            const hasRoster = Object.keys(rosterFlights || {}).some(k => Array.isArray(rosterFlights[k]) && rosterFlights[k].length);
             archEl('ca-arch-trend').classList.toggle('hidden', !all.length);
-            archEl('ca-arch-ins-toggle').classList.toggle('hidden', !all.length);
+            archEl('ca-arch-ins-toggle').classList.toggle('hidden', !all.length && !hasRoster);
             if (all.length) renderArchSummary(all);
             if (all.length) renderArchChart(all);
-            if (all.length) renderArchInsights(all);
+            if (all.length || hasRoster) renderArchInsights(all);
             if (!all.length) {
-                archEl('ca-arch-insights').classList.remove('ca-arch-insopen');
+                if (!hasRoster) archEl('ca-arch-insights').classList.remove('ca-arch-insopen');
                 list.innerHTML = '<div class="text-center text-sm font-semibold text-gray-500 py-10">No flights yet.<br><span class="text-xs">Entries appear when you tap Save on a calculation — or restore a backup in Settings → Data Management.</span></div>' +
                     // v1.54.0: the empty state acts — the first calculation is
                     // one tap away, not one chat command away.
@@ -17923,10 +18235,11 @@ SLOT|Special Lve others`;
                     // sits 16px inside the card (body px-3 + row px-1), so
                     // the figures never shift with the icon's touch target
                     html += '<div class="ca-arch-row py-2.5 px-1 rounded-lg cursor-pointer" data-id="' + e.id + '">'
-                        + '<span class="ca-arch-rowmain min-w-0 flex items-baseline gap-2">'
+                        + '<span class="ca-arch-rowmain min-w-0 flex items-center gap-2">'
                         + '<span class="ca-arch-dot"></span>'
                         + '<span class="font-bold text-sm" style="color: var(--arch-fg)">' + archRoute(e) + '</span>'
-                        + '<span class="text-xs" style="color: var(--arch-muted)">' + (archiveDayLabel(e.sectorDate) || (e.flightType || '')) + '</span>'
+                        + (archAfterHours(e, rosterFlights, archRenderContext.index).length ? '<i data-lucide="car-taxi-front" class="w-3.5 h-3.5 shrink-0" role="img" aria-label="After-hours transport" style="color: var(--arch-muted); width: 14px; height: 14px; flex: none; display: block"></i>' : '')
+                        + '<span class="text-xs" style="color: var(--arch-muted); white-space: nowrap">' + (archiveDayLabel(e.sectorDate) || (e.flightType || '')) + '</span>'
                         + '</span>'
                         + '<button type="button" class="ca-arch-amt font-bold text-sm bg-transparent p-0" style="color: var(--arch-fg)" data-amt="' + e.id + '" aria-label="Correct amount — ' + archRoute(e) + '">' + formatMoney(e.amount) + '</button>'
                         + '<button type="button" class="ca-arch-del ca-hit p-3 rounded-full" style="color: var(--arch-muted)" data-id="' + e.id + '" aria-label="Delete ' + archRoute(e) + '"><i data-lucide="x" class="w-4 h-4"></i></button></div>';
@@ -18041,8 +18354,10 @@ SLOT|Special Lve others`;
             return Math.round((entries || []).reduce((s, e) => s + archEntryExp(e), 0) * 100) / 100;
         }
         function archEntriesByMk(all) {
+            if (archRenderContext && all === archRenderContext.all && archRenderContext.byMk) return archRenderContext.byMk;
             const by = {};
             (all || []).forEach((e) => { const k = String(e.monthKey || ''); if (k) (by[k] = by[k] || []).push(e); });
+            if (archRenderContext && all === archRenderContext.all) archRenderContext.byMk = by;
             return by;
         }
         // The gold card: totals per scope plus the contextual line. v1.45.11:
@@ -18463,18 +18778,49 @@ SLOT|Special Lve others`;
             chart.querySelectorAll('.ca-arch-barcol[data-mk]').forEach((b) => b.addEventListener('click', () => {
                 const mk = b.getAttribute('data-mk');
                 archState.chartSel = mk;
-                archState.collapsed[mk] = false;
-                // a month tap from Year or All-time jumps into that month's
-                // view - the same move the year bars make (owner spec)
+                archState.collapsed[mk] = true;
+                const hadOpenInsights = archState.insightsOpen;
+                // Make room for the chart and collapsed month even when the
+                // insights grid had been expanded before this selection.
+                archState.insightsOpen = false;
+                archState.insightsAll = false;
+                const insToggle = archEl('ca-arch-ins-toggle');
+                insToggle.classList.remove('ca-arch-insopen');
+                insToggle.setAttribute('aria-expanded', 'false');
+                archEl('ca-arch-ins-toggle-label').textContent = 'View insights';
                 archState.scope = 'month';
                 renderArch();
-                const g = archEl('ca-arch-list').querySelector('.ca-arch-group-head[data-mk="' + mk + '"]');
-                const grp = g ? g.closest('.ca-arch-group') : null;
-                if (grp && grp.scrollIntoView) { try { grp.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+                const scroll = archEl('ca-arch-scroll'), trend = archEl('ca-arch-trend');
+                if (scroll && trend) {
+                    // Short month lists otherwise clamp scrolling before the
+                    // chart can reach the top. This extra runway is removed
+                    // when the sheet is reopened or another scope is chosen.
+                    scroll.style.paddingBottom = scroll.clientHeight + 'px';
+                    // Browser scroll anchoring otherwise fights the focus
+                    // while the insights grid collapses below the chart.
+                    scroll.style.overflowAnchor = 'none';
+                    // Offset layout is stable while smooth scrolling; mixing
+                    // a scrollTop and animated client rect can double-count.
+                    const layoutY = el => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
+                    const top = Math.max(0, layoutY(trend) - layoutY(scroll) - scroll.clientTop);
+                    archCancelFocus();
+                    // Let the insights close before starting one smooth
+                    // scroll; overlapping scroll animations can add offsets.
+                    // A user gesture or a new selection cancels this move.
+                    archFocusTimer = setTimeout(() => {
+                        archFocusTimer = null;
+                        if (archState.scope === 'month' && archState.chartSel === mk) {
+                            try { scroll.scrollTo({ top: top, behavior: 'smooth' }); } catch (e) { scroll.scrollTop = top; }
+                        }
+                    }, hadOpenInsights ? 350 : 0);
+                }
             }));
             // a year bar jumps straight into that year's view (owner spec)
             chart.querySelectorAll('.ca-arch-barcol[data-yr]').forEach((b) => b.addEventListener('click', () => {
+                archCancelFocus();
                 archState.scope = 'year';
+                archEl('ca-arch-scroll').style.paddingBottom = '';
+                archEl('ca-arch-scroll').style.overflowAnchor = '';
                 archState.yearSel = b.getAttribute('data-yr');
                 archState.chartSel = null;
                 renderArch();
@@ -18562,17 +18908,44 @@ SLOT|Special Lve others`;
                 midnight: card('moon', 'Midnight reports', (isSal && S) ? String(S.midYtd) : '\u2014', (isSal && S) ? '\u00b7 ' + formatMoney(S.midYtd * SALARY_CONFIG.midnight) + ' in transport' : 'No records yet'),
                 yoy: card('trending-up', 'Net vs LY', (isSal && S && S.netYoy !== null) ? (S.netYoy >= 0 ? '+' : '\u2212') + Math.abs(Math.round(S.netYoy)) + '%' : '\u2014', (isSal && S && S.netYoy !== null) ? 'same period last year' : 'No records yet', (isSal && S && S.netYoy !== null) ? (S.netYoy >= 0 ? GREEN : RED) : MUTED)
             };
+            // The extra work is deferred until the owner opens insights and
+            // shares this render's roster snapshot. It is never kept across
+            // imports, edits or restores.
+            if (archState.scope === 'month') {
+                const mk = archSelMk() || todayLocalYMD().slice(0, 7);
+                const work = archState.insightsOpen ? archWorkHours(mk, archReadRoster()) : {minutes:null, incomplete:true};
+                const previous = archPreviousJobMinutes(mk);
+                const missing = work.incomplete || work.minutes === null;
+                const mEntries = all.filter(e => String(e.monthKey || '') === mk);
+                const estimate = isSal && S ? archSalaryMonth(mk, mEntries).net : archCopTotal(mEntries);
+                const hours = missing ? '\u2014' : archWorkFmt(work.minutes);
+                const previousText = previous === null ? '\u2014' : archWorkFmt(previous);
+                const incomplete = missing || previous === null;
+                cards.workhours = '<div class="ca-arch-inscard"><div class="flex items-center gap-1.5 mb-1.5"><span class="ca-arch-inslabel flex-1">Work hours \u00b7 ' + archiveMonthLabel(mk) + '</span>'
+                    + '<button type="button" class="ca-arch-worktoggle ca-hit shrink-0" aria-label="How work hours are calculated" aria-haspopup="dialog" style="color:' + MUTED + '"><i data-lucide="info" class="w-4 h-4" aria-hidden="true"></i></button></div>'
+                    + '<div class="flex items-center gap-1.5 ca-arch-insval ca-amt"><i data-lucide="plane" class="w-4 h-4 shrink-0" style="color:' + GOLD + '" aria-hidden="true"></i><span>' + hours + '</span></div>'
+                    + '<div class="flex items-center gap-1.5 ca-arch-insval ca-amt"><i data-lucide="briefcase" class="w-4 h-4 shrink-0" style="color:' + GOLD + '" aria-hidden="true"></i><span>' + previousText + ' office job</span></div>'
+                    + (incomplete && archState.insightsOpen ? '<div class="ca-arch-inssub" style="color:' + MUTED + '">Incomplete</div>' : '') + '</div>';
+                const perHour = !missing && work.minutes > 0 && mEntries.length ? formatMoney(estimate / (work.minutes / 60)) + ' / hr' : '\u2014';
+                cards.hourly = card('calculator', 'Earnings per hour', perHour, 'Selected month \u00b7 estimate<br>Roster and saved earnings may differ');
+            }
             const order = (isSal && S)
                 ? ((archState.scope === 'month')
-                    ? ['share', 'perday', 'midnight', 'avg', 'top', 'cpf', 'yoy', 'weekday', 'busiest', 'nights', 'flydays', 'low']
+                    ? ['share', 'perday', 'workhours', 'avg', 'midnight', 'top', 'cpf', 'yoy', 'weekday', 'busiest', 'nights', 'flydays', 'low', 'hourly']
                     : ['top', 'avg', 'share', 'perday', 'cpf', 'yoy', 'midnight', 'busiest', 'nights', 'flydays', 'weekday', 'low'])
                 : ((archState.scope === 'month')
-                    ? ['streak', 'perday', 'weekday', 'avg', 'top', 'topflight', 'busiest', 'nights', 'flydays', 'flyrun', 'offrun', 'low']
+                    ? ['streak', 'perday', 'workhours', 'avg', 'weekday', 'top', 'topflight', 'busiest', 'nights', 'flydays', 'flyrun', 'offrun', 'low', 'hourly']
                     : ['top', 'avg', 'streak', 'topflight', 'perday', 'busiest', 'offrun', 'nights', 'flydays', 'flyrun', 'weekday', 'low']);
             let html = order.slice(0, 4).map((k) => cards[k]).join('');
             html += '<div class="ca-arch-insmore grid grid-cols-2 gap-2 col-span-2' + (archState.insightsAll ? '' : ' ca-arch-insmore-hide') + '">' + order.slice(4).map((k) => cards[k]).join('') + '</div>';
-            html += '<button type="button" id="ca-arch-ins-mtoggle" class="col-span-2 w-full h-9 mt-1 flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider" style="color: var(--arch-muted)"><i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all 12') + '</span></button>';
+            html += '<button type="button" id="ca-arch-ins-mtoggle" class="col-span-2 w-full h-9 mt-1 flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider" style="color: var(--arch-muted)"><i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all ' + order.length) + '</span></button>';
             box.innerHTML = html;
+            const workToggle = box.querySelector('.ca-arch-worktoggle');
+            if (workToggle) workToggle.addEventListener('click', () => {
+                openArchSub('<p class="text-sm mb-3"><strong>Flying schedule:</strong> Scheduled work starts one hour before departure and ends 30 minutes after arrival. Turnaround connections are included; layover rest and positioning flights are excluded. A new report or a station stop over six hours marks a separate duty. Hours are assigned to months in Singapore time.</p>'
+                    + '<p class="text-sm mb-3"><strong>Office job:</strong> 8\u00bd working hours per weekday after a one-hour lunch break, excluding Singapore public holidays and the agreed Monday off in lieu.</p>'
+                    + '<p class="text-sm">These are estimates from imported schedules. Missing roster or holiday information can make the comparison incomplete. The work-hours rules do not affect allowances.</p>', 'Work hours');
+            });
             const mt = box.querySelector('#ca-arch-ins-mtoggle');
             if (mt) mt.addEventListener('click', () => {
                 archState.insightsAll = !archState.insightsAll;
@@ -18580,7 +18953,7 @@ SLOT|Special Lve others`;
                 // would rebuild the element and skip the transition entirely.
                 const mw = box.querySelector('.ca-arch-insmore');
                 if (mw) mw.classList.toggle('ca-arch-insmore-hide', !archState.insightsAll);
-                mt.innerHTML = '<i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all 12') + '</span>';
+                mt.innerHTML = '<i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all ' + order.length) + '</span>';
                 refreshIcons();
             });
             // Keep the class in sync on every re-render (search typing, scope
@@ -18664,7 +19037,9 @@ SLOT|Special Lve others`;
                 // v1.45.31: the expense row rides BETWEEN the grand total
                 // card and the Flight Overview — above the keyboard's reach
                 html += archExpenseRowHtml(e);
-                html += overviewBlock(flightOverviewText(s));
+                const afterHours = archAfterHours(e);
+                html += overviewBlock(flightOverviewText(s), afterHours.length ? archAfterHoursText(afterHours) : '');
+                html += archAfterHoursHtml(afterHours);
                 html += overviewDetailHtml(s);
             } else {
                 html += '<div class="p-6 bg-gradient-to-r from-sia-goldlt to-sia-gold rounded-2xl text-black shadow-lg mb-6">'
@@ -18961,6 +19336,7 @@ SLOT|Special Lve others`;
         }
 
         function showArchiveOverlay() {
+            archCancelFocus();
             archState.scope = 'month'; archState.mode = 'cop'; archState.search = ''; archState.collapsed = {}; archState.chartSel = null; archState.insightsOpen = false; archState.insightsAll = false;
             // v1.44.5 (owner order): a reopen always starts fresh. projOpen
             // joins the reset (a projection left open used to survive the
@@ -18969,7 +19345,7 @@ SLOT|Special Lve others`;
             // off with translate-y-full, so it stays laid out and would
             // otherwise hand the old scroll back on reopen.
             archState.projOpen = {};
-            const archScroll = archEl('ca-arch-scroll'); if (archScroll) archScroll.scrollTop = 0;
+            const archScroll = archEl('ca-arch-scroll'); if (archScroll) { archScroll.style.paddingBottom = ''; archScroll.style.overflowAnchor = ''; try { archScroll.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) {} archScroll.scrollTop = 0; }
             const s = archEl('ca-arch-search'); if (s) s.value = '';
             // Reset the insights toggle to its closed state too — closing with
             // insights open used to leave a stale "Hide insights" label,
@@ -18982,25 +19358,25 @@ SLOT|Special Lve others`;
         }
 
         (function bindArchUi() {
-            archEl('ca-arch-close').addEventListener('click', closeArchOverlay);
+            ['touchstart', 'wheel', 'pointerdown'].forEach(type => archEl('ca-arch-scroll').addEventListener(type, archCancelFocus, { passive: true }));
+            archEl('ca-arch-close').addEventListener('click', () => { archCancelFocus(); closeArchOverlay(); });
             archEl('ca-arch-backdrop').addEventListener('click', closeArchOverlay);
             archEl('ca-arch-export').addEventListener('click', archExport); // v1.41.0: import moved to Settings → Restore backup
             archEl('ca-arch-cam').addEventListener('click', archOpenCapPicker); // v1.46.1: the year-picker → the capture
             archEl('ca-arch-trash').addEventListener('click', archTrash);
             archEl('ca-arch-search').addEventListener('input', (e) => { archState.search = e.target.value; renderArch(); });
             document.querySelectorAll('#ca-arch-summary .ca-arch-seg[data-scope]').forEach((b) => b.addEventListener('click', () => {
+                archCancelFocus();
                 const sc = b.getAttribute('data-scope') || 'all';
+                if (sc !== 'month') { archEl('ca-arch-scroll').style.paddingBottom = ''; archEl('ca-arch-scroll').style.overflowAnchor = ''; }
                 if (sc === 'year' && archState.scope === 'year') {
-                    // v1.45.11 (owner spec): tapping Year again cycles — the
-                    // current year first, then the earliest on record, then
-                    // +1 each tap, wrapping back to the earliest.
+                    // Advance to the next saved year from the one shown;
+                    // wrap to the earliest only after the last saved year.
                     const yrs = archArchiveYears();
                     const cur = String(archScopeInfo().yr || '');
                     if (yrs.length) {
                         const sel = archState.yearSel || cur;
-                        let next;
-                        if (sel === cur) next = yrs[0];
-                        else { const i = yrs.indexOf(sel); next = (i >= 0 && i < yrs.length - 1) ? yrs[i + 1] : yrs[0]; }
+                        const next = yrs.find(y => y > sel) || yrs[0];
                         if (next !== sel) { archState.yearSel = next; renderArch(); return; }
                     }
                 }
@@ -19019,6 +19395,7 @@ SLOT|Special Lve others`;
             if (salarySetup) salarySetup.addEventListener('click', () => { closeArchOverlay(); showOnboarding(); });
             archEl('ca-arch-ins-toggle').addEventListener('click', () => {
                 archState.insightsOpen = !archState.insightsOpen;
+                if (archState.insightsOpen) renderArch();
                 archEl('ca-arch-insights').classList.toggle('ca-arch-insopen', archState.insightsOpen);
                 archEl('ca-arch-ins-toggle').classList.toggle('ca-arch-insopen', archState.insightsOpen);
                 archEl('ca-arch-ins-toggle').setAttribute('aria-expanded', String(archState.insightsOpen));
@@ -22332,7 +22709,17 @@ SLOT|Special Lve others`;
         function printCompactItems(key, items, asBites, isMain) {
             if (!items || !items.length) return '';
             if (asBites) {
-                const line = items.map((it) => printHighlightProteins(String(printDisplayName(it.name) || '').toUpperCase())).join(', ');
+                // v1.61.0 (owner order): light bites join the non-main
+                // protein surfacing - a bite that hides its protein in the
+                // description carries the same inline addition every other
+                // non-main course gets (proteins only, never starch, only
+                // when the name itself shows none).
+                const line = items.map((it) => {
+                    let l = printHighlightProteins(String(printDisplayName(it.name) || '').toUpperCase());
+                    const add = compactNonMainProtein(it.name, it.desc || '');
+                    if (add) l += ' <span class="pc-add">' + exAdditionHtml(add) + '</span>';
+                    return l;
+                }).join(', ');
                 return '<table class="pc-course"><tr><td class="pc-key">' + escapePrintHtml(key) + ':</td><td class="pc-bites">' + line + '</td></tr></table>';
             }
             let list = '';
@@ -23059,7 +23446,19 @@ SLOT|Special Lve others`;
             const tokens = [];
             (items || []).forEach((it, i) => {
                 if (i) tokens.push({ text: ', ', invert: false });
-                compactNameTokens(it && typeof it === 'object' ? it.name : it).forEach((t) => tokens.push(t));
+                const isObj = it && typeof it === 'object';
+                const nm = isObj ? it.name : it;
+                compactNameTokens(nm).forEach((t) => tokens.push(t));
+                // v1.61.0: light bites surface hidden proteins too (the same
+                // rule as every non-main) - the canvas draws the addition
+                // grey with its protein words marked, like the DOM sheet.
+                const add = compactNonMainProtein(nm, isObj ? (it.desc || '') : '');
+                if (add) {
+                    String(add).split(/\s+/).forEach((wd) => {
+                        tokens.push({ text: ' ', invert: false, add: true });
+                        tokens.push({ text: wd, invert: printIsProteinWord(wd.replace(/[^a-zA-Z]/g, '').toLowerCase()), add: true });
+                    });
+                }
             });
             return tokens;
         }

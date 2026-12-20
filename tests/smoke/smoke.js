@@ -1,13 +1,15 @@
-// Compact browser smoke for CrewAssist v1.40.0 (the transit-meals release).
+// CrewAssist browser smoke rig — the real-browser layer.
 //
-// The full behavioural contract lives in the jsdom suite (12 suites); this rig
-// is the real-browser layer: boots the actual app in actual Chromium, holds it
-// to zero page errors / zero console errors, checks the release stamps, the
-// What's New sheet, and drives the headline v1.40.0 behaviours (the 3-hour
-// transit gate and the report-time window boundary) through the real UI.
+// The full behavioural contract lives in the jsdom suite (15 suites in
+// tests/); this rig boots the actual app in actual Chromium, holds it to
+// zero page errors / zero console errors, checks the release stamps and the
+// What's New sheet, and drives the current release's headline behaviours
+// through the real UI. The check tally prints in the run itself and moves
+// every release — it is never pinned here.
 //
-// Rebuilt from scratch on 2026-10-07 after the workspace restore wiped the
-// original 89-check rig; kept deliberately compact (~20 checks).
+// Rebuilt from scratch on 2026-10-07 after a workspace restore wiped the
+// original rig; it moved into the repo the same day (owner order) so a
+// restore can never wipe it again.
 const puppeteer = require('puppeteer-core');
 // The sparticuz chromium build ships its own NSS/nspr libs (al2023.tar.br,
 // extracted to /tmp/chr-libs/lib by the run script) — put them on the loader
@@ -102,11 +104,11 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => { const h = document.documentElement; const wasDark = h.classList.contains('dark'); h.classList.remove('dark'); const s = document.createElement('span'); s.className = 'text-sia-gold'; s.textContent = '.'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); if (wasDark) h.classList.add('dark'); return c; }) === 'rgb(125, 101, 15)', 'light-mode gold text computes to the measured #7d650f ink (divergence #3b: the rule rides the var token)');
 
         console.log('— release stamps —');
-        eq(await page.evaluate(() => window.APP_VERSION), '1.60.5', 'APP_VERSION is 1.60.5');
+        eq(await page.evaluate(() => window.APP_VERSION), '1.65.1', 'APP_VERSION is 1.65.1');
         eq(await page.evaluate(() => window.APP_OPS.sq.enabled === true && window.APP_OPS.sq.path === '/api/sq' && window.APP_OPS.notice === null), true, 'the ops config boots with the shipped defaults — SQ on, default path, no notice');
         ok(await page.evaluate(() => fetch('/ops.json').then((r) => r.ok)), 'ops.json is served beside rates.json');
-        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.60.5' && e.d === '2026-11-19' && e.items.length === 1 && e.items.filter((i) => i.c === 'imp').length === 1; }), 'the changelog carries the 1.60.5 entry — one imp pointer');
-        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v332'), 'the service-worker cache name is bumped to v332 (the v1.60.5 corpus + audit round)');
+        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.65.1' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'imp'; }), 'the changelog carries the 1.65.1 work-hours update');
+        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v345'), 'the service-worker cache name is bumped to v345');
         ok(!((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('html2canvas')), 'v1.47.1: the service worker precaches no painter at all — the cameras hand-paint, so captures are offline by construction');
         ok(await page.evaluate(() => Promise.all([400, 500, 600, 700].map((w) => fetch('/vendor/fonts/plus-jakarta-sans-' + w + '.woff2').then((r) => r.ok))).then((xs) => xs.every(Boolean))), 'v1.46.1: all four house-font weights are served locally — the capture arms them in the live document and the painter\u2019s clone inherits true metrics (no fallback widths, no wrapping, no clipped descenders)');
         ok(await page.evaluate(async () => {
@@ -168,8 +170,13 @@ async function calcCard(page, { type, t1, t2, lma }) {
 
         console.log('— what\'s new —');
         await page.waitForFunction(() => { const b = document.getElementById('whatsnew-backdrop'); return b && !b.classList.contains('hidden'); }, { timeout: 15000 });
-        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.60.5'; }), 'the What\'s New sheet carries the v1.60.5 header');
-        ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Protein marks drop sausages and add zander and garoupa.') !== -1), 'the What\'s New sheet carries the v1.60.5 audit pointer');
+        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.65.1'; }), 'the What\'s New sheet carries the v1.65.1 header');
+        ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Menu lookups use the updated SQ service address.') !== -1), 'the What\'s New sheet carries the SQ host pointer');
+        ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('After-hours transport appears on eligible saved flights.') !== -1), 'the What\'s New sheet carries the after-hours pointer');
+        ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('The year toggle moves forward before wrapping around.') !== -1), 'the What\'s New sheet carries the year-cycle pointer');
+        ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Review outdated earnings when saving an updated roster.') !== -1), 'the What\'s New sheet carries the reconciliation pointer');
+        ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Saved future years now appear in the earnings toggle.') !== -1), 'the What\'s New sheet carries the year-toggle pointer');
+        ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Protein marks drop sausages and add zander and garoupa.') !== -1), 'the What\'s New sheet carries the v1.60.5 audit pointer, still in the delta');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Proteins print in bold brackets instead of diamonds.') !== -1), 'the What\'s New sheet carries the v1.60.4 heavy-bracket pointer, still in the delta');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Proteins print in diamonds instead of brackets.') !== -1), 'the What\'s New sheet carries the v1.60.3 diamond pointer, still in the delta');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('The dish name comes back when the photo settles unchanged.') !== -1), 'the What\'s New sheet carries the v1.60.2 name-return pointer, still in the delta');
@@ -2070,6 +2077,52 @@ async function calcCard(page, { type, t1, t2, lma }) {
         await page.evaluate(() => { document.documentElement.classList.add('dark'); localStorage.removeItem('crewAssist.archive'); localStorage.removeItem('crewAssist.archMode'); closeArchOverlay(); });
         await sleep(300);
 
+        console.log('— v1.65.0: work insights and month chart focus —');
+        await page.evaluate(() => {
+            window.__workOldRoster = localStorage.getItem('crewAssist.allFlights');
+            const date = '2026-10-20';
+            const leg = (fn, dep, arr, std, sta) => ({fn,dep,arr,ymd:date,stdYmd:date,staYmd:date,std,sta,pos:false});
+            localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-10':[leg('111','SIN','KUL','10:00','11:00'),leg('112','KUL','SIN','12:00','13:00')]}));
+            localStorage.setItem('crewAssist.archive', JSON.stringify([{id:'work-smoke',savedAt:'2026-10-20T00:00:00Z',monthKey:'2026-10',sectorDate:date,amount:200,stationDisplay:'KUL',flightType:'Turnaround'}]));
+            showArchiveOverlay();
+        });
+        await sleep(400);
+        await page.evaluate(() => document.getElementById('ca-arch-ins-toggle').click());
+        await sleep(400);
+        const workCards = await page.evaluate(() => ({
+            cards:document.querySelectorAll('#ca-arch-insights .ca-arch-inscard').length,
+            work:document.querySelectorAll('#ca-arch-insights .ca-arch-inscard')[2].textContent,
+            more:document.getElementById('ca-arch-ins-mtoggle-label').textContent
+        }));
+        ok(workCards.cards === 14 && workCards.work.includes('4h 30m') && !workCards.work.includes('flying') && workCards.more === 'Show all 14', 'Month insights show work hours in the first four and preserve a two-column total of 14');
+        const workIcons = await page.evaluate(() => {
+            const c = document.querySelectorAll('#ca-arch-insights .ca-arch-inscard')[2];
+            return {plane:!!c.querySelector('[data-lucide=plane]'), briefcase:!!c.querySelector('[data-lucide=briefcase]'), text:c.innerText};
+        });
+        ok(workIcons.plane && workIcons.briefcase && !/Scheduled estimate|How this is calculated/.test(workIcons.text), 'work card uses plane and briefcase icons without explanatory text');
+        await page.evaluate(() => document.querySelector('.ca-arch-worktoggle').click());
+        await sleep(350);
+        ok(await page.evaluate(() => !document.getElementById('ca-arch-sub').classList.contains('hidden') && document.getElementById('ca-arch-sub-body').innerText.includes('8½ working hours per weekday')), 'the info button opens a separate sheet explaining the office lunch deduction');
+        await page.evaluate(() => closeArchSub());
+        await sleep(350);
+        await page.evaluate(() => { document.querySelector('#ca-arch-chart .ca-arch-barcol[data-mk="2026-10"]').click(); });
+        // Wait for the actual smooth scroll and insight collapse, not a fixed
+        // one-second wall clock that races a busy Chromium compositor.
+        try { await page.waitForFunction(() => {
+            const sc=document.getElementById('ca-arch-scroll'), tr=document.getElementById('ca-arch-trend'), group=document.querySelector('#ca-arch-list .ca-arch-group');
+            if (!sc || !tr || !group) return false;
+            const sr=sc.getBoundingClientRect(), cr=tr.getBoundingClientRect(), gr=group.getBoundingClientRect();
+            return Math.abs(cr.top-sr.top)<=2 && gr.bottom<=sr.bottom && group.classList.contains('ca-arch-collapsed');
+        }, {timeout:8000}); } catch (e) { /* geometry assertion below reports the failure */ }
+        const chartFocus = await page.evaluate(() => {
+            const sc=document.getElementById('ca-arch-scroll'), tr=document.getElementById('ca-arch-trend'), group=document.querySelector('#ca-arch-list .ca-arch-group');
+            const sr=sc.getBoundingClientRect(), cr=tr.getBoundingClientRect(), gr=group.getBoundingClientRect();
+            return {scrollTop:sc.scrollTop,scrollHeight:sc.scrollHeight,padding:sc.style.paddingBottom,focusPending:typeof archFocusTimer !== 'undefined' && !!archFocusTimer, folded:group.classList.contains('ca-arch-collapsed'), insightsClosed:document.getElementById('ca-arch-ins-toggle').getAttribute('aria-expanded') === 'false', chartTop:cr.top-sr.top, chartBottom:cr.bottom-sr.top, monthBottom:gr.bottom-sr.top, viewport:sr.height};
+        });
+        ok(chartFocus.folded && chartFocus.insightsClosed && chartFocus.chartTop>=-2 && chartFocus.chartBottom<=chartFocus.viewport && chartFocus.monthBottom<=chartFocus.viewport, 'chart tap focuses the graph and leaves the month collapsed and visible (' + JSON.stringify(chartFocus) + ')');
+        await page.evaluate(() => {localStorage.removeItem('crewAssist.archive');if(window.__workOldRoster === null) localStorage.removeItem('crewAssist.allFlights'); else localStorage.setItem('crewAssist.allFlights',window.__workOldRoster);closeArchOverlay();});
+        await sleep(300);
+
         console.log('— v1.45.14: never-future fallback, two-row month meta, ledger grid, daylight depth —');
         // seed: the current month carries a flown + an unflown entry; the
         // next month carries a pre-saved future one (the fallback trap)
@@ -2165,6 +2218,57 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(walnutAA >= 4.5, 'the walnut ink reads at AA over the gold by day (got ' + walnutAA.toFixed(2) + ':1)');
         await page.evaluate(() => { document.documentElement.classList.add('dark'); localStorage.removeItem('crewAssist.archive'); localStorage.removeItem('crewAssist.archMode'); closeArchOverlay(); });
         await sleep(300);
+
+        console.log('— airborne flight arrival —');
+        const airborneCheck = await page.evaluate(() => {
+            const f = { fn:'23', dep:'JFK', arr:'SIN', ymd:'2026-12-14', stdYmd:'2026-12-14', staYmd:'2026-12-16', std:'22:05', sta:'06:00', pos:false };
+            const before = Date.parse('2026-12-15T18:00:00Z'), arrival = Date.parse('2026-12-15T22:00:00Z');
+            const old = localStorage.getItem('crewAssist.allFlights');
+            try {
+                localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-12':[f]}));
+                const recovered = upcomingRestoreActive({}, before);
+                return { active: !nfFlightEnded(f, before), ended: nfFlightEnded(f, arrival), restored: (recovered['2026-12'] || []).some(x => x.fn === '23') };
+            } finally { if (old === null) localStorage.removeItem('crewAssist.allFlights'); else localStorage.setItem('crewAssist.allFlights', old); }
+        });
+        ok(airborneCheck.active && airborneCheck.ended && airborneCheck.restored, 'JFK to Singapore stays active until local arrival and can recover from roster');
+
+        console.log('— after-hours transport in saved earnings —');
+        await page.evaluate(() => {
+            window.__taxiBefore = { archive: localStorage.getItem('crewAssist.archive'), flights: localStorage.getItem('crewAssist.allFlights') };
+            const date = '2026-09-15';
+            const detail = { type:'Layover', rankRate:13.5, grandTotal:100, ifaTotal:80, lmaTotal:20, sectors:[{fn:'442',dep:'SIN',arr:'KTM',depYmd:date,ftHm:'4H 0M',sdpHm:'6H 30M',mult:1.3,amount:80,logic:'Flight'}], stations:[] };
+            const returnDetail = { ...detail, sectors:[{fn:'443',dep:'KTM',arr:'SIN',depYmd:date,sta:'2359',ftHm:'4H 0M',sdpHm:'6H 30M',mult:1.3,amount:80,logic:'Flight'}] };
+            localStorage.setItem('crewAssist.archive', JSON.stringify([{id:'taxi-smoke',monthKey:'2026-09',sectorDate:date,flightType:'Layover',stationDisplay:'KTM',amount:100,detail}, {id:'taxi-return',monthKey:'2026-09',sectorDate:date,flightType:'Layover',stationDisplay:'KTM',amount:100,detail:returnDetail}]));
+            localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-09':[{fn:'442',dep:'SIN',ymd:date,stdYmd:date,rpt:'0700'}]}));
+            showArchiveOverlay(); document.querySelector('.ca-arch-seg[data-scope="all"]').click();
+        });
+        await sleep(300);
+        const taxiRow = await page.evaluate(() => {
+            const row = document.querySelector('.ca-arch-row[data-id="taxi-smoke"] .ca-arch-rowmain');
+            const icon = row && row.querySelector('[data-lucide="car-taxi-front"]');
+            return !!icon && icon.previousElementSibling.textContent === 'KTM' && icon.nextElementSibling.textContent.includes('15 Sep') && icon.getAttribute('aria-label') === 'After-hours transport';
+        });
+        ok(taxiRow, 'taxi icon is accessible and sits between the station and date');
+        const taxiAligned = await page.evaluate(() => {
+            const icon = document.querySelector('.ca-arch-row[data-id="taxi-smoke"] [data-lucide="car-taxi-front"]');
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            for (const a of icon.attributes) svg.setAttribute(a.name, a.value);
+            icon.replaceWith(svg);
+            const a = svg.getBoundingClientRect(), b = svg.nextElementSibling.getBoundingClientRect();
+            return a.width > 0 && a.height > 0 && Math.abs((a.top + a.bottom - b.top - b.bottom) / 2) < 1;
+        });
+        ok(taxiAligned, 'rendered SVG taxi icon is vertically aligned with the date');
+        await page.evaluate(() => document.querySelector('.ca-arch-row[data-id="taxi-smoke"]').click()); await sleep(300);
+        const taxiDetail = await page.evaluate(() => document.getElementById('ca-arch-sub-body').innerText);
+        ok(taxiDetail.includes('Your report time is 0700H, within the after-hours window of 0000H to 0700H. After-hours transport applies.'), 'overview names qualifying report time');
+        ok(await page.evaluate(() => { const body = document.getElementById('ca-arch-sub-body'); const title = [...body.querySelectorAll('span')].find(e => e.textContent === 'Flight Overview'); const p = title.parentElement.parentElement.querySelectorAll('p'); return p.length === 2 && p[1].textContent.startsWith('Your report time') && p[1].getBoundingClientRect().top >= p[0].getBoundingClientRect().bottom; }), 'after-hours overview starts on a new line');
+        ok(taxiDetail.indexOf('Flight Overview') < taxiDetail.indexOf('After-hours Transport') && taxiDetail.indexOf('After-hours Transport') < taxiDetail.indexOf('IFA Breakdown'), 'transport section sits between overview and IFA');
+        await page.evaluate(() => openArchEntry('taxi-return')); await sleep(200);
+        const taxiReturn = await page.evaluate(() => document.getElementById('ca-arch-sub-body').innerText);
+        ok(taxiReturn.includes('Your flight lands in Singapore at 2359H. With 30 minutes of post-landing duty, you end duty at 0029H, within the after-hours window of 2300H to 0600H.'), 'arrival overview explains post-landing duty across midnight');
+        ok(taxiReturn.includes('Landed at 2359H · End duty at 0029H') && await page.evaluate(() => { const ps = [...document.querySelectorAll('#ca-arch-sub-body p')]; const rate = ps.find(p => p.textContent === '$32 per qualifying report or end duty.'); const note = rate && rate.nextElementSibling; return !!note && note.textContent === 'Not included in the COP total.' && note.getBoundingClientRect().top >= rate.getBoundingClientRect().bottom; }), 'arrival breakdown shows end duty, rate and COP note on the next line');
+        await page.evaluate(() => { closeArchSub(); closeArchOverlay(); for (const [key, value] of [['crewAssist.archive', window.__taxiBefore.archive], ['crewAssist.allFlights', window.__taxiBefore.flights]]) { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } });
+        await sleep(400);
 
         console.log('— v1.45.15: the roster-aware still-to-fly notice, centred ✕, heavier inks —');
         // the owner's case: the current month's saved entries have all

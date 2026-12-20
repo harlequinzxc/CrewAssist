@@ -262,18 +262,18 @@ const fs = require('fs');
     R.eq(projBars.length, 1, 'exactly one projection segment');
     R.ok(projBars[0].closest('.ca-arch-barcol').getAttribute('data-mk') === '2026-09' && projBars[0].style.height === projPx + 'px', 'projection stacks on the partial month (' + barPx + 'px of ' + fullPx + 'px)');
     R.ok(d.querySelector('.ca-arch-barcol[data-mk="2026-09"] .ca-arch-bartip').textContent.indexOf('\u2192 ' + fm(projTotal)) !== -1, 'column tooltip projects the month end');
-    // tapping a bar selects it and expands that month in the list
+    // tapping a bar selects it and leaves that month collapsed
     d.querySelector('.ca-arch-barcol[data-mk="2026-05"]').click();
     await wait(50);
     const onCols = d.querySelectorAll('#ca-arch-chart .ca-arch-barcol.ca-arch-baron');
     R.eq(onCols.length, 1, 'one selected column after a tap');
     R.ok(onCols[0].getAttribute('data-mk') === '2026-05', 'the tapped column is selected');
     // back to All-time for the whole-archive list (the list follows the
-    // pill now; the May tap's expansion sticks)
+    // pill now; the May tap's collapsed state sticks)
     segOf('all').click();
     await wait(50);
     const grp = (mk) => d.querySelector('.ca-arch-group-head[data-mk="' + mk + '"]').closest('.ca-arch-group');
-    R.ok(grp('2026-05') && !grp('2026-05').classList.contains('ca-arch-collapsed'), 'tapping a bar expands that month group');
+    R.ok(grp('2026-05') && grp('2026-05').classList.contains('ca-arch-collapsed'), 'tapping a bar leaves that month collapsed');
     R.ok(grp('2026-04').classList.contains('ca-arch-collapsed'), 'other months stay collapsed');
 
     // -- month list: groups, badges, YoY arrow, projected row, footer
@@ -1286,6 +1286,38 @@ function todayYmd() {
       R.eq(d.getElementById('ca-arch-seg-year').textContent, '2026', 'third tap is +1 - back to the current year');
       d.getElementById('ca-arch-seg-year').click(); await wait(150);
       R.eq(d.getElementById('ca-arch-seg-year').textContent, '2025', 'the cycle wraps to the earliest again');
+      // Future saved earnings must remain reachable after cycling through the default year.
+      const beforeFuture = w.localStorage.getItem('crewAssist.archive');
+      const futureEntries = JSON.parse(beforeFuture);
+      futureEntries.push({ id: 'future-year-test', monthKey: '2027-01', sectorDate: '2027-01-04', flightType: 'Layover', stationDisplay: 'LHR', amount: 100 });
+      futureEntries.push({ id: 'older-year-test', monthKey: '2024-01', sectorDate: '2024-01-04', flightType: 'Layover', stationDisplay: 'LHR', amount: 100 });
+      w.localStorage.setItem('crewAssist.archive', JSON.stringify(futureEntries));
+      d.querySelector('.ca-arch-seg[data-scope="month"]').click();
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2026', 'year view opens on current year with older and future entries');
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2027', 'first repeat tap advances to the next saved year');
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2024', 'latest year wraps to earliest');
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2025', 'cycle advances to next saved year');
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2026', 'cycle passes through default year');
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2027', 'saved future year is reachable');
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2024', 'future year wraps to earliest saved year');
+      // With the default year also earliest, the first cycle must still advance.
+      w.localStorage.setItem('crewAssist.archive', JSON.stringify(futureEntries.filter(e => e.monthKey.slice(0, 4) !== '2025' && e.monthKey.slice(0, 4) !== '2024')));
+      d.querySelector('.ca-arch-seg[data-scope="month"]').click();
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2026', 'year view starts on default when it is earliest');
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
+      R.eq(d.getElementById('ca-arch-seg-year').textContent, '2027', 'first cycle advances when default is earliest');
+      w.localStorage.setItem('crewAssist.archive', beforeFuture);
+      d.querySelector('.ca-arch-seg[data-scope="month"]').click();
+      d.getElementById('ca-arch-seg-year').click();
+      d.getElementById('ca-arch-seg-year').click(); await wait(150);
       const junBar = d.querySelector('.ca-arch-barcol[data-mk="2025-06"]');
       R.ok(!!junBar, 'the year view shows the selected year\u2019s months as bars');
       junBar.click(); await wait(150);
@@ -1295,7 +1327,7 @@ function todayYmd() {
       R.ok(d.getElementById('ca-arch-m-mid').textContent.indexOf('2') === 0, 'June counts its two midnight duties');
       const groups = d.querySelectorAll('.ca-arch-group');
       R.eq(groups.length, 1, 'Month scope lists only the selected month');
-      R.ok(!groups[0].classList.contains('ca-arch-collapsed'), 'the selected month opens expanded');
+      R.ok(groups[0].classList.contains('ca-arch-collapsed'), 'the selected month stays collapsed');
       R.ok(groups[0].querySelector('.ca-arch-amt-net').textContent === '$3,096.20' && groups[0].querySelector('.ca-arch-amt-gross').textContent === '$3,729.00', 'the month row leads with net, gross under it');
     }
 
