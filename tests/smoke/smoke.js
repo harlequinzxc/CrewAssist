@@ -104,11 +104,11 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => { const h = document.documentElement; const wasDark = h.classList.contains('dark'); h.classList.remove('dark'); const s = document.createElement('span'); s.className = 'text-sia-gold'; s.textContent = '.'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); if (wasDark) h.classList.add('dark'); return c; }) === 'rgb(125, 101, 15)', 'light-mode gold text computes to the measured #7d650f ink (divergence #3b: the rule rides the var token)');
 
         console.log('— release stamps —');
-        eq(await page.evaluate(() => window.APP_VERSION), '1.65.0', 'APP_VERSION is 1.65.0');
+        eq(await page.evaluate(() => window.APP_VERSION), '1.65.1', 'APP_VERSION is 1.65.1');
         eq(await page.evaluate(() => window.APP_OPS.sq.enabled === true && window.APP_OPS.sq.path === '/api/sq' && window.APP_OPS.notice === null), true, 'the ops config boots with the shipped defaults — SQ on, default path, no notice');
         ok(await page.evaluate(() => fetch('/ops.json').then((r) => r.ok)), 'ops.json is served beside rates.json');
-        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.65.0' && e.d === '2026-09-15' && e.items.length === 2 && e.items[0].c === 'new' && e.items[1].c === 'imp'; }), 'the changelog carries the 1.65.0 roster performance update');
-        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v344'), 'the service-worker cache name is bumped to v344');
+        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.65.1' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'imp'; }), 'the changelog carries the 1.65.1 work-hours update');
+        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v345'), 'the service-worker cache name is bumped to v345');
         ok(!((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('html2canvas')), 'v1.47.1: the service worker precaches no painter at all — the cameras hand-paint, so captures are offline by construction');
         ok(await page.evaluate(() => Promise.all([400, 500, 600, 700].map((w) => fetch('/vendor/fonts/plus-jakarta-sans-' + w + '.woff2').then((r) => r.ok))).then((xs) => xs.every(Boolean))), 'v1.46.1: all four house-font weights are served locally — the capture arms them in the live document and the painter\u2019s clone inherits true metrics (no fallback widths, no wrapping, no clipped descenders)');
         ok(await page.evaluate(async () => {
@@ -170,7 +170,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
 
         console.log('— what\'s new —');
         await page.waitForFunction(() => { const b = document.getElementById('whatsnew-backdrop'); return b && !b.classList.contains('hidden'); }, { timeout: 15000 });
-        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.65.0'; }), 'the What\'s New sheet carries the v1.65.0 header');
+        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.65.1'; }), 'the What\'s New sheet carries the v1.65.1 header');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Menu lookups use the updated SQ service address.') !== -1), 'the What\'s New sheet carries the SQ host pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('After-hours transport appears on eligible saved flights.') !== -1), 'the What\'s New sheet carries the after-hours pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('The year toggle moves forward before wrapping around.') !== -1), 'the What\'s New sheet carries the year-cycle pointer');
@@ -2094,7 +2094,17 @@ async function calcCard(page, { type, t1, t2, lma }) {
             work:document.querySelectorAll('#ca-arch-insights .ca-arch-inscard')[2].textContent,
             more:document.getElementById('ca-arch-ins-mtoggle-label').textContent
         }));
-        ok(workCards.cards === 14 && workCards.work.includes('4h 30m flying') && workCards.more === 'Show all 14', 'Month insights show work hours in the first four and preserve a two-column total of 14');
+        ok(workCards.cards === 14 && workCards.work.includes('4h 30m') && !workCards.work.includes('flying') && workCards.more === 'Show all 14', 'Month insights show work hours in the first four and preserve a two-column total of 14');
+        const workIcons = await page.evaluate(() => {
+            const c = document.querySelectorAll('#ca-arch-insights .ca-arch-inscard')[2];
+            return {plane:!!c.querySelector('[data-lucide=plane]'), briefcase:!!c.querySelector('[data-lucide=briefcase]'), text:c.innerText};
+        });
+        ok(workIcons.plane && workIcons.briefcase && !/Scheduled estimate|How this is calculated/.test(workIcons.text), 'work card uses plane and briefcase icons without explanatory text');
+        await page.evaluate(() => document.querySelector('.ca-arch-worktoggle').click());
+        await sleep(350);
+        ok(await page.evaluate(() => !document.getElementById('ca-arch-sub').classList.contains('hidden') && document.getElementById('ca-arch-sub-body').innerText.includes('8½ working hours per weekday')), 'the info button opens a separate sheet explaining the office lunch deduction');
+        await page.evaluate(() => closeArchSub());
+        await sleep(350);
         await page.evaluate(() => { document.querySelector('#ca-arch-chart .ca-arch-barcol[data-mk="2026-10"]').click(); });
         // Wait for the actual smooth scroll and insight collapse, not a fixed
         // one-second wall clock that races a busy Chromium compositor.

@@ -1255,9 +1255,6 @@
         .ca-arch-inslabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--arch-muted); }
         .ca-arch-insval { font-size: 14px; font-weight: 700; color: var(--arch-fg); }
         .ca-arch-inssub { font-size: 11px; margin-top: 2px; }
-        .ca-arch-workinfo { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .3s ease, opacity .3s ease; }
-        .ca-arch-workinfo.ca-open { max-height: 700px; opacity: 1; }
-        html.ca-reduced .ca-arch-workinfo { transition: none; }
 
         .ca-arch-yoy-up { color: var(--ca-ok); font-weight: 700; }
         .ca-arch-yoy-down { color: var(--ca-danger-bright); font-weight: 700; }
@@ -3405,7 +3402,7 @@
             }
         }
 
-        var APP_VERSION = '1.65.0'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.65.1'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3427,6 +3424,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.65.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Work-hours comparison now excludes the office lunch break.' }
+            ] },
             { v: '1.65.0', d: '2026-09-15', items: [
                 { c: 'new', t: 'Compare monthly work hours and earnings per hour in Earnings insights.' },
                 { c: 'imp', t: 'Month chart selections keep the graph in view with flights folded.' }
@@ -17359,7 +17359,7 @@ SLOT|Special Lve others`;
                 const d = new Date(t), day = d.getUTCDay();
                 if (day !== 0 && day !== 6 && !excluded.has(d.toISOString().slice(0, 10))) n++;
             }
-            return n * 570;
+            return n * 510;
         }
         function archWorkHours(mk, store) {
             if (!/^\d{4}-\d{2}$/.test(String(mk || ''))) return { minutes: null, incomplete: true };
@@ -18919,12 +18919,13 @@ SLOT|Special Lve others`;
                 const mEntries = all.filter(e => String(e.monthKey || '') === mk);
                 const estimate = isSal && S ? archSalaryMonth(mk, mEntries).net : archCopTotal(mEntries);
                 const hours = missing ? '\u2014' : archWorkFmt(work.minutes);
-                const previousText = previous === null ? 'Holiday dates unavailable' : archWorkFmt(previous) + ' previous job';
-                const difference = !missing && previous !== null ? (work.minutes === previous ? 'Same hours' : archWorkFmt(Math.abs(previous - work.minutes)) + (work.minutes < previous ? ' less' : ' more')) : 'Comparison incomplete';
-                cards.workhours = '<div class="ca-arch-inscard"><div class="flex items-center gap-1.5 mb-1.5"><i data-lucide="clock" class="w-4 h-4 shrink-0" style="color:' + GOLD + '"></i><span class="ca-arch-inslabel">Work hours \u00b7 ' + archiveMonthLabel(mk) + '</span></div>'
-                    + '<div class="ca-arch-insval ca-amt">' + hours + ' flying</div><div class="ca-arch-inssub" style="color:' + MUTED + '">' + previousText + '<br>' + difference + '<br>Scheduled estimate</div>'
-                    + '<button type="button" class="ca-arch-worktoggle ca-arch-inssub" aria-expanded="false" style="color:' + MUTED + '">How this is calculated</button>'
-                    + '<div class="ca-arch-workinfo ca-arch-inssub" style="color:' + MUTED + '">Flying: one hour before departure through 30 minutes after arrival; turnaround connections included, layover rest and positioning excluded. A new report or station stop over six hours marks a separate duty. Hours use Singapore month boundaries. Previous job: 9\u00bd hours per weekday, excluding Singapore holidays and the agreed Monday off in lieu. Imported schedules and saved earnings may be incomplete.</div></div>';
+                const previousText = previous === null ? '\u2014' : archWorkFmt(previous);
+                const incomplete = missing || previous === null;
+                cards.workhours = '<div class="ca-arch-inscard"><div class="flex items-center gap-1.5 mb-1.5"><span class="ca-arch-inslabel flex-1">Work hours \u00b7 ' + archiveMonthLabel(mk) + '</span>'
+                    + '<button type="button" class="ca-arch-worktoggle ca-hit shrink-0" aria-label="How work hours are calculated" aria-haspopup="dialog" style="color:' + MUTED + '"><i data-lucide="info" class="w-4 h-4" aria-hidden="true"></i></button></div>'
+                    + '<div class="flex items-center gap-1.5 ca-arch-insval ca-amt"><i data-lucide="plane" class="w-4 h-4 shrink-0" style="color:' + GOLD + '" aria-hidden="true"></i><span>' + hours + '</span></div>'
+                    + '<div class="flex items-center gap-1.5 ca-arch-insval ca-amt"><i data-lucide="briefcase" class="w-4 h-4 shrink-0" style="color:' + GOLD + '" aria-hidden="true"></i><span>' + previousText + ' office job</span></div>'
+                    + (incomplete && archState.insightsOpen ? '<div class="ca-arch-inssub" style="color:' + MUTED + '">Incomplete</div>' : '') + '</div>';
                 const perHour = !missing && work.minutes > 0 && mEntries.length ? formatMoney(estimate / (work.minutes / 60)) + ' / hr' : '\u2014';
                 cards.hourly = card('calculator', 'Earnings per hour', perHour, 'Selected month \u00b7 estimate<br>Roster and saved earnings may differ');
             }
@@ -18941,10 +18942,9 @@ SLOT|Special Lve others`;
             box.innerHTML = html;
             const workToggle = box.querySelector('.ca-arch-worktoggle');
             if (workToggle) workToggle.addEventListener('click', () => {
-                const panel = box.querySelector('.ca-arch-workinfo');
-                const open = workToggle.getAttribute('aria-expanded') !== 'true';
-                workToggle.setAttribute('aria-expanded', String(open));
-                panel.classList.toggle('ca-open', open);
+                openArchSub('<p class="text-sm mb-3"><strong>Flying schedule:</strong> Scheduled work starts one hour before departure and ends 30 minutes after arrival. Turnaround connections are included; layover rest and positioning flights are excluded. A new report or a station stop over six hours marks a separate duty. Hours are assigned to months in Singapore time.</p>'
+                    + '<p class="text-sm mb-3"><strong>Office job:</strong> 8\u00bd working hours per weekday after a one-hour lunch break, excluding Singapore public holidays and the agreed Monday off in lieu.</p>'
+                    + '<p class="text-sm">These are estimates from imported schedules. Missing roster or holiday information can make the comparison incomplete. The work-hours rules do not affect allowances.</p>', 'Work hours');
             });
             const mt = box.querySelector('#ca-arch-ins-mtoggle');
             if (mt) mt.addEventListener('click', () => {

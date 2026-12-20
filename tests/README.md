@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.65.1:** `earnings-work-hours.test.js` pins 8½-hour office weekdays, the uncluttered icon rows and accessible separate explanation sheet, with the monthly salary chart regression retaining its gross average.
+
 **v1.65.0:** `earnings-work-hours.test.js` checks the owner’s real December KUL turnaround and DPS layover, timezone and month boundaries, connected four-sector duties, positioning, missing data, holidays, both modes, roster-only insight display and bounded conversions. The browser smoke exercises the 14-card layout and graph-focused month tap.
 
 **v1.64.5:** `roster-performance.test.js` checks multi-year calendar and Passport snapshot equivalence, bounded roster reads, active cross-month and date-line flights, and bounded time-zone conversions; `next-flight-airborne.test.js` retains the real roster landing and recovery checks.

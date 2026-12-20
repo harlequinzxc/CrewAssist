@@ -7,8 +7,9 @@ xs=[f('1','SIN','KUL','2026-12-20','06:00','07:00'),f('2','KUL','SIN','2026-12-2
 r=w.archWorkHours('2026-12',{'2026-12':xs});R.eq(r.minutes,570,'four-sector turnaround runs continuously');
 xs=[f('1','SIN','KUL','2026-12-20','10:00','11:00'),f('2','KUL','SIN','2026-12-20','14:00','15:00',{rpt:'13:00'})];
 R.eq(w.archWorkHours('2026-12',{'2026-12':xs}).minutes,300,'an explicit return report starts a separate duty even after a shorter break');
-R.eq(w.archPreviousJobMinutes('2024-02'),20*570,'February 2024 has 20 working weekdays, including no extra Tuesday off');
-R.eq(w.archPreviousJobMinutes('2025-05'),19*570,'May 2025 includes polling day Monday in lieu');
+R.eq(w.archPreviousJobMinutes('2024-02'),20*510,'February 2024 has 20 working weekdays, including no extra Tuesday off');
+R.eq(w.archWorkFmt(w.archPreviousJobMinutes('2024-02')),'170h','20 office days at 8½ hours display 170h');
+R.eq(w.archPreviousJobMinutes('2025-05'),19*510,'May 2025 includes polling day Monday in lieu');
 R.eq(w.archPreviousJobMinutes('2028-01'),null,'unknown holiday years do not invent values');
 R.eq(w.archWorkHours('2026-12',{'2026-12':[f('9','SIN','KUL','2026-12-01','10:00','11:00',{pos:true})]}).minutes,0,'positioning excluded');
 // A four-sector duty can cross midnight at home without becoming two duties.
@@ -26,7 +27,7 @@ R.ok(w.archWorkHours('2026-12',{'2026-12':xs}).incomplete,'invalid clock marks t
 xs=[f('9','SIN','ZZZ','2026-12-20','10:00','11:00')];
 R.ok(w.archWorkHours('2026-12',{'2026-12':xs}).incomplete,'unknown time zone is not silently guessed');
 R.eq(w.archWorkHours('2026-12',{}).minutes,null,'missing roster is not presented as zero');
-R.eq(w.archPreviousJobMinutes('2027-02'),19*570,'2027 Chinese New Year Monday is not deducted twice');
+R.eq(w.archPreviousJobMinutes('2027-02'),19*510,'2027 Chinese New Year Monday is not deducted twice');
 let historical={}; for(let i=0;i<720;i++){let y=2000+Math.floor(i/12),mo=i%12+1,mk=y+'-'+String(mo).padStart(2,'0'),date=mk+'-10';historical[mk]=[f(String(i),'SIN','KUL',date,'10:00','11:00')];}
 historical['2026-12']=[f('100','SIN','KUL','2026-12-20','10:00','11:00')];
 let conversions=0,dep0=w.nfDepMs; w.nfDepMs=function(...args){conversions++;return dep0.apply(this,args)};
@@ -46,10 +47,15 @@ u.showArchiveOverlay(); d.getElementById('ca-arch-ins-toggle').click();
 R.ok(!d.getElementById('ca-arch-ins-toggle').classList.contains('hidden'),'insights are available with roster but no saved earnings');
 let cards=[...d.querySelectorAll('#ca-arch-insights .ca-arch-inscard')];
 R.eq(cards.length,14,'month view contains 14 insight cards');
-R.ok(cards[2].textContent.includes('13h 45m flying'),'real work-hours card appears among first four');
+R.ok(cards[2].textContent.includes('13h 45m') && !cards[2].textContent.includes('flying'),'real work-hours card shows hours without the flying label');
+R.ok(!!cards[2].querySelector('[data-lucide=plane]') && !!cards[2].querySelector('[data-lucide=briefcase]'),'work hours use plane and briefcase icons');
+R.ok(!/Scheduled estimate|less|How this is calculated/.test(cards[2].textContent),'work card omits explanatory lines');
 R.ok(cards[13].textContent.includes('Earnings per hour') && cards[13].textContent.includes('—'),'hourly earnings never invent saved income');
 R.ok(reads<=4,'opening insights uses bounded roster reads');
-const info=d.querySelector('.ca-arch-worktoggle');info.click();R.eq(info.getAttribute('aria-expanded'),'true','work calculation explanation opens accessibly');
+const info=d.querySelector('.ca-arch-worktoggle'); info.click();
+R.ok(!d.getElementById('ca-arch-sub').classList.contains('hidden') && d.getElementById('ca-arch-sub-title').textContent==='Work hours','info button opens the work-hours sub-sheet');
+R.ok(d.getElementById('ca-arch-sub-body').textContent.includes('8½ working hours per weekday') && d.getElementById('ca-arch-sub-body').textContent.includes('one-hour lunch break'),'sub-sheet explains the lunch deduction');
+u.closeArchSub();
 R.eq(d.getElementById('ca-arch-ins-mtoggle-label').textContent,'Show all 14','month disclosure announces all 14 cards');
 // Saved earnings supply the numerator; both modes retain the same hours.
 const {w:v,d:dv}=await boot(APP,{now:'2026-12-16T02:00:00+08:00',seed:x=>{
@@ -64,9 +70,22 @@ const comparison=cc[2].textContent;dv.querySelector('.ca-arch-seg[data-mode="sal
 cc=[...dv.querySelectorAll('#ca-arch-insights .ca-arch-inscard')];
 R.eq(cc[2].textContent,comparison,'COP and Salary show identical work-hours comparison');
 R.ok(cc[13].textContent.includes('/ hr')&&!cc[13].textContent.includes('$20.00 / hr'),'Salary hourly estimate uses net salary instead of COP');
+const saved=JSON.parse(v.localStorage.getItem('crewAssist.archive'));
+const chartUnit=v.archChartUnits(saved).items.find(x=>x.mk==='2026-12');
+const salary=v.archSalaryMonth('2026-12',saved);
+R.eq(chartUnit.total,salary.gross,'salary graph and its average use gross salary');
+R.ok(chartUnit.total!==salary.net,'salary graph does not use net salary');
 let capturePadding='unset'; const scroll=dv.getElementById('ca-arch-scroll');scroll.style.paddingBottom='500px';
 v.caCapWaitSettled=async()=>true;v.caCapFontArm=async()=>{};v.buildArchShotCanvas=el=>{capturePadding=el.style.paddingBottom;return null};
 await v.archCaptureYear('2026');
 R.eq(capturePadding,'','year capture excludes the chart focus runway');
 R.eq(scroll.style.paddingBottom,'500px','year capture restores chart focus runway afterwards');
+const {w:z,d:dz}=await boot(APP,{now:'2028-01-15T12:00:00+08:00',seed:x=>{
+ const date='2028-01-10';
+ x.localStorage.setItem('crewAssist.allFlights',JSON.stringify({'2028-01':[f('10','SIN','KUL',date,'10:00','11:00')]}));
+ x.localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'z',savedAt:date,monthKey:'2028-01',sectorDate:date,amount:100,stationDisplay:'KUL'}]));
+}});
+z.showArchiveOverlay();dz.getElementById('ca-arch-ins-toggle').click();
+const incomplete=dz.querySelectorAll('#ca-arch-insights .ca-arch-inscard')[2].textContent;
+R.ok(incomplete.includes('Incomplete') && incomplete.includes('— office job'),'unknown holiday years are explicitly incomplete rather than guessed');
 process.exit(R.done()?1:0)})();
