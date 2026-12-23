@@ -3402,7 +3402,7 @@
             }
         }
 
-        var APP_VERSION = '1.65.1'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.66.0'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3424,6 +3424,10 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.66.0', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Calculate all no longer fills chat with calculator cards.' },
+                { c: 'imp', t: 'Large roster saves match existing earnings more efficiently.' }
+            ] },
             { v: '1.65.1', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Work-hours comparison now excludes the office lunch break.' }
             ] },
@@ -9851,7 +9855,7 @@ SLOT|Special Lve others`;
                     + '<p class="text-4xl font-bold ca-amt">' + formatMoney(res.grandTotal) + '</p></div>'
                     + overviewBlock(flightOverviewText(res.detail))
                     + overviewDetailHtml(res.detail)
-                    + '<p class="ca-micro text-gray-400 text-center pt-3">Figured from your roster \u2014 not saved yet. Build + Calculate all to file it.</p>';
+                    + '<p class="ca-micro text-gray-400 text-center pt-3">Figured from your roster \u2014 not saved yet. Calculate all to file it.</p>';
                 openArchSub(html, rosterEsc(head), rosterShortDate(legs[0].ymd) + ' \u00b7 ' + (res.isTurnaround ? 'Turnaround' : 'Layover'));
             });
         }
@@ -11410,7 +11414,19 @@ SLOT|Special Lve others`;
                     confirm: () => { spendAll(); addBotMessage('Discarded — nothing was built. Attach the roster again anytime.'); }
                 });
             });
-            calcAllBtn.addEventListener('click', () => { spendAll(); rosterCalculateAll(parsed, batch); });
+            calcAllBtn.addEventListener('click', () => {
+                spendAll();
+                if (!batch.built) {
+                    const label = calcAllBtn.lastChild;
+                    if (label && label.nodeType === 3) label.nodeValue = 'Calculating…';
+                    calcAllBtn.setAttribute('aria-busy', 'true');
+                    batch.onFinish = () => {
+                        if (label && label.nodeType === 3) label.nodeValue = 'Calculate all';
+                        calcAllBtn.removeAttribute('aria-busy');
+                    };
+                }
+                rosterCalculateAll(parsed, batch);
+            });
         }
 
         function rosterBuildCards(parsed, batch, silent, onDone) {
@@ -11449,12 +11465,12 @@ SLOT|Special Lve others`;
             if (batch) batch.built = true;
         }
 
-        // Automation path: build (if needed) + calculate every trip in one tap,
-        // then show ONE combined summary. Manual stays exactly as it was —
-        // Build, then Calculate per card, whenever the crew prefers that.
+        // Automation path: calculate every trip and show ONE combined summary.
+        // A prior Build keeps its editable cards as the source of truth; otherwise
+        // the same calculator runs one temporary, hidden card at a time.
         function rosterCalculateAll(parsed, batch) {
             const ok = parsed.trips.filter(t => t.ok);
-            if (!ok.length) { addBotMessage('Nothing to calculate — every trip was flagged.'); return; }
+            if (!ok.length) { if (batch && batch.onFinish) batch.onFinish(); addBotMessage('Nothing to calculate — every trip was flagged.'); return; }
             // v1.32.1 (perf, owner report): a 200-card batch used to compute in
             // one synchronous loop after a fixed 250ms guess at when the build
             // finished. Now the build reports completion itself (its sweep
@@ -11492,8 +11508,56 @@ SLOT|Special Lve others`;
                 step();
             };
             if (batch && !batch.built) {
-                addBotMessage(`Building ${ok.length} card${ok.length === 1 ? '' : 's'} and calculating every flight — results in a moment. <i data-lucide="sparkles" class="w-4 h-4 inline"></i>`);
-                rosterBuildCards(parsed, batch, true, calculateBatch);
+                // Price one temporary, off-screen calculator at a time through
+                // the very same prefill, gate and engine as the visible cards.
+                // Never leave a calculator in chat or retain a batch-sized DOM.
+                const holder = document.createElement('div');
+                holder.style.display = 'none';
+                holder.setAttribute('data-roster-batch-calc', '1');
+                document.body.appendChild(holder);
+                const results = [];
+                let skipped = 0, rateBlocked = 0, i = 0;
+                const finish = () => {
+                    holder.remove();
+                    if (batch.onFinish) batch.onFinish();
+                    if (!results.length) {
+                        addBotMessage(rateBlocked
+                            ? `Every trip is blocked — your rank\u2019s rate isn\u2019t set. Settings \u2192 Rates, then Calculate again.`
+                            : "The trips couldn't be calculated. Re-attach the roster and choose Build cards to review the details.");
+                        return;
+                    }
+                    showRosterAllOverlay(results, skipped, rateBlocked, parsed, true);
+                };
+                const next = () => {
+                    if (i >= ok.length) { finish(); return; }
+                    const trip = ok[i++];
+                    caBulkBuild++;
+                    renderCalculatorCard('both', (id) => {
+                        try {
+                            rosterPrefillCard(id, trip, true);
+                            const btn = document.getElementById(id + '-btn-calc');
+                            const card = btn && btn.closest('.glass-bubble');
+                            // The bulk gate normally suppresses validation; force
+                            // this card's final check exactly as the build sweep does.
+                            if (card) {
+                                const was = caBulkBuild; caBulkBuild = 0;
+                                try { card.dispatchEvent(new Event('input')); } finally { caBulkBuild = was; }
+                            }
+                            if (!btn || btn.disabled) skipped++;
+                            else {
+                                const res = computeCardResults(id, 'both');
+                                if (res.rateMissing) rateBlocked++;
+                                else results.push({ trip: trip, res: res });
+                            }
+                        } catch (e) { skipped++; }
+                        finally {
+                            caBulkBuild--;
+                            holder.replaceChildren();
+                            setTimeout(next, 0);
+                        }
+                    }, holder);
+                };
+                next();
             } else {
                 // Built already (the crew pressed Build first): wait for the
                 // build's sweep before reading the gate states.
@@ -11528,7 +11592,7 @@ SLOT|Special Lve others`;
             return rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
         }
 
-        function showRosterAllOverlay(results, skipped, rateBlocked, parsed) {
+        function showRosterAllOverlay(results, skipped, rateBlocked, parsed, backgroundBatch) {
             const backdrop = document.getElementById('results-backdrop');
             const sheet = document.getElementById('results-sheet');
             const content = document.getElementById('results-content');
@@ -11540,9 +11604,11 @@ SLOT|Special Lve others`;
                     <p class="text-4xl font-bold ca-amt">${formatMoney(grand)}</p>
                 </div>`;
             if (skipped) html += `
-                <div class="p-3 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold rounded-xl border border-amber-500/20 text-center mb-4">${skipped} card${skipped === 1 ? '' : 's'} skipped — incomplete fields. Calculate ${skipped === 1 ? 'it' : 'them'} individually once filled.</div>`;
+                <div class="p-3 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold rounded-xl border border-amber-500/20 text-center mb-4">${backgroundBatch
+                    ? `${skipped} trip${skipped === 1 ? '' : 's'} could not be calculated. Re-attach the roster and choose Build cards to review the details.`
+                    : `${skipped} card${skipped === 1 ? '' : 's'} skipped — incomplete fields. Calculate ${skipped === 1 ? 'it' : 'them'} individually once filled.`}</div>`;
             if (rateBlocked) html += `
-                <div class="p-3 bg-red-500/10 text-[color:var(--ca-danger-strong)] text-xs font-bold rounded-xl border border-red-500/20 text-center mb-4">${rateBlocked} card${rateBlocked === 1 ? '' : 's'} blocked — rank rate isn\u2019t set. Settings \u2192 Rates, then Calculate again.</div>`;
+                <div class="p-3 bg-red-500/10 text-[color:var(--ca-danger-strong)] text-xs font-bold rounded-xl border border-red-500/20 text-center mb-4">${rateBlocked} ${backgroundBatch ? 'trip' : 'card'}${rateBlocked === 1 ? '' : 's'} blocked — rank rate isn\u2019t set. Settings \u2192 Rates, then Calculate again.</div>`;
             // v1.33.0 (owner-approved): a multi-month batch groups by month —
             // each header carries the month's trip count and its subtotal, so
             // "how much did I earn in June?" reads straight off the sheet.
@@ -11668,7 +11734,7 @@ SLOT|Special Lve others`;
             }, 600);
         }
 
-        function rosterPrefillCard(id, trip) {
+        function rosterPrefillCard(id, trip, localOnly) {
             const q = (suf) => document.getElementById(`${id}-${suf}`);
             // v1.33.2 (owner report): the earnings schedule model follows the
             // duty's LANDING, not the calendar midnight — the roster's
@@ -11777,7 +11843,10 @@ SLOT|Special Lve others`;
                     }
                 });
             }
-            syncCalcUiAll();
+            if (localOnly) {
+                const root = q('btn-calc') && q('btn-calc').closest('[data-calc-card]');
+                if (root) syncCalcUiCard(root);
+            } else syncCalcUiAll();
         }
 
         // ================= v1.39.0 (B7): natural calculator commands =================
@@ -17015,11 +17084,13 @@ SLOT|Special Lve others`;
             const remove = new Set(removeIndices || []);
             const arr = loadArchive().filter((_, i) => !remove.has(i));
             let updated = 0, fresh = 0;
+            const firstBySignature = new Map();
+            arr.forEach((entry, i) => { const key = archiveSignature(entry); if (!firstBySignature.has(key)) firstBySignature.set(key, i); });
             (payloads || []).forEach((p) => {
                 if (!p) return;
-                const i = arr.findIndex((x) => archiveSignature(x) === archiveSignature(p));
-                if (i >= 0) { arr[i] = p; updated++; }
-                else { arr.push(p); fresh++; }
+                const key = archiveSignature(p);
+                if (firstBySignature.has(key)) { arr[firstBySignature.get(key)] = p; updated++; }
+                else { firstBySignature.set(key, arr.length); arr.push(p); fresh++; }
             });
             const ok = persistArchive(arr);
             return { fresh: fresh, updated: updated, ok: ok };
@@ -17029,12 +17100,13 @@ SLOT|Special Lve others`;
         // UPDATED overwrites (amount moved), NO CHANGE is an identical
         // re-save (owner ruling: its own tag, never lumped in with updates).
         function archiveSavePreview(payloads) {
-            const arr = loadArchive();
+            const arr = loadArchive(), firstBySignature = new Map();
+            arr.forEach((entry) => { const key = archiveSignature(entry); if (!firstBySignature.has(key)) firstBySignature.set(key, entry); });
             return (payloads || []).filter(Boolean).map((p) => {
-                const i = arr.findIndex((x) => archiveSignature(x) === archiveSignature(p));
-                if (i < 0) return { kind: 'new', payload: p };
-                const oldAmt = Number(arr[i].amount) || 0, newAmt = Number(p.amount) || 0;
-                return { kind: (Math.abs(oldAmt - newAmt) < 0.005) ? 'same' : 'upd', payload: p, old: arr[i] };
+                const old = firstBySignature.get(archiveSignature(p));
+                if (!old) return { kind: 'new', payload: p };
+                const oldAmt = Number(old.amount) || 0, newAmt = Number(p.amount) || 0;
+                return { kind: (Math.abs(oldAmt - newAmt) < 0.005) ? 'same' : 'upd', payload: p, old: old };
             });
         }
 
