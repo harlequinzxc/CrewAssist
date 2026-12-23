@@ -1055,16 +1055,31 @@
         /* v1.45.56: the big number's numflip cross-fade is RETIRED — the
            departure-board roll (see .ca-rollc above) owns the figure
            change now */
-        /* Salary chart lens reveals with the rest of the earnings UI. */
-        .ca-arch-charttools { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .25s ease, opacity .25s ease; }
-        .ca-arch-charttools.ca-on { grid-template-rows: 1fr; opacity: 1; }
-        .ca-arch-charttools-inner { min-height: 0; overflow: hidden; }
-        .ca-arch-chartlens { display: inline-flex; gap: 2px; padding: 3px; margin-top: 10px; border-radius: 999px; background: var(--ca-arch-segtrack); }
-        .ca-arch-chartlens button { min-height: 44px; padding: 6px 15px; border: 0; border-radius: 999px; background: transparent; color: var(--arch-muted); font-size: 11px; font-weight: 800; text-transform: uppercase; transition: color .15s ease, background .15s ease; }
-        .ca-arch-chartlens button.ca-on { background: var(--ca-gold-bright, #d4af37); color: #1A1300; }
-        .ca-arch-chartnote { margin: 6px 0 0; font-size: 11px; color: var(--arch-muted); }
-        html.ca-reduced .ca-arch-charttools, html.ca-reduced .ca-arch-chartlens button { transition: none; }
-        /* stacked salary bars: salary slice below, flying above */
+        /* Compact G/N salary switch in the chart heading. One 44px-high
+           touch target; its visible pill stays within the heading's height. */
+        .ca-arch-trend-head { display: flex; align-items: center; gap: 5px; min-height: 26px; }
+        .ca-arch-trend-heading { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
+        .ca-arch-charttools { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns .25s ease, opacity .25s ease; }
+        .ca-arch-charttools.ca-on { grid-template-columns: 1fr; opacity: 1; flex: 0 0 auto; }
+        @media (max-width: 360px) {
+            .ca-arch-trend-head { gap: 2px; }
+            .ca-arch-trend-heading { gap: 0; }
+            .ca-arch-trend-heading > i, .ca-arch-trend-heading > svg { display: none; }
+        }
+        .ca-arch-charttools-inner { min-width: 0; overflow: hidden; }
+        .ca-arch-charttools.ca-on .ca-arch-charttools-inner { overflow: visible; }
+        .ca-arch-chartlens { position: relative; display: flex; align-items: center; width: 64px; height: 44px; margin: -9px 0; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        /* Real elements, not pseudo-elements: the earnings capture paints them. */
+        .ca-arch-chartlens .ca-chart-track { position: absolute; inset: 9px 0; border-radius: 999px; background: var(--ca-arch-segtrack); pointer-events: none; }
+        .ca-arch-chartlens .ca-chart-thumb { position: absolute; left: 3px; top: 12px; width: 29px; height: 20px; border-radius: 999px; background: var(--ca-gold-bright, #d4af37); transition: transform .2s ease; pointer-events: none; }
+        .ca-arch-chartlens[aria-checked="true"] .ca-chart-thumb { transform: translateX(29px); }
+        .ca-arch-chartlens .ca-chart-g, .ca-arch-chartlens .ca-chart-n { position: relative; z-index: 1; width: 50%; text-align: center; color: var(--arch-muted); font-size: 11px; font-weight: 800; transition: color .2s ease; }
+        .ca-arch-chartlens[aria-checked="false"] .ca-chart-g, .ca-arch-chartlens[aria-checked="true"] .ca-chart-n { color: #1A1300; }
+        .ca-arch-chartwarning { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .2s ease, opacity .2s ease; }
+        .ca-arch-chartwarning.ca-on { grid-template-rows: 1fr; opacity: 1; }
+        .ca-arch-chartwarning > p { min-height: 0; overflow: hidden; margin: 0; font-size: 11px; color: var(--arch-muted); }
+        html.ca-reduced .ca-arch-charttools, html.ca-reduced .ca-arch-chartlens .ca-chart-thumb, html.ca-reduced .ca-arch-chartlens span, html.ca-reduced .ca-arch-chartwarning { transition: none; }
+        /* stacked salary bars: bronze salary above, gold flying below */
         .ca-arch-barsal { width: 100%; background: rgba(146, 94, 14, 0.45); border-radius: 3px 3px 0 0; }
         .ca-arch-barfly { width: 100%; background: var(--ca-arch-bar); }
         .ca-arch-baron .ca-arch-barfly { background: linear-gradient(180deg, var(--sia-goldlt, #e7c860), var(--sia-gold, var(--ca-gold))); }
@@ -1234,9 +1249,12 @@
         /* v1.45.13: the diagonal stripe belongs to the FUTURE alone - an
            empty month ahead renders as a striped placeholder slot */
         .ca-arch-bar.ca-arch-barfuture { background: repeating-linear-gradient(45deg, var(--ca-arch-proj) 0 4px, var(--ca-arch-proj-fade) 4px 8px); }
-        /* v1.45.13: the Year-by-Year legend - dark gold = Basic Salary,
-           light gold = Allowances (the stacked bar's two segments) */
-        .ca-arch-legend { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+        /* Bronze is salary plus fixed items; gold is flying allowances. */
+        .ca-arch-legend { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .25s ease, opacity .25s ease; }
+        .ca-arch-legend.ca-on { grid-template-rows: 1fr; opacity: 1; }
+        .ca-arch-legend-inner { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 0; overflow: hidden; }
+        html.ca-reduced .ca-arch-legend { transition: none; }
+        .ca-arch-legend.ca-on ~ .relative { margin-top: 4px; }
         .ca-arch-legsw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
         .ca-arch-legsw-sal { background: rgba(146, 94, 14, 0.45); }
         .ca-arch-legsw-fly { background: rgba(212, 175, 55, 0.65); }
@@ -2666,28 +2684,25 @@
                 </div>
                 <!-- 2. 12-month trend -->
                 <div class="ca-arch-surface rounded-xl p-4 mt-3" id="ca-arch-trend">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-1.5">
+                    <div class="ca-arch-trend-head">
+                        <div class="ca-arch-trend-heading">
                             <i data-lucide="trending-up" class="w-3 h-3" style="color: var(--arch-muted)"></i>
                             <span class="ca-micro font-bold uppercase tracking-[0.08em]" style="color: var(--arch-muted)" id="ca-arch-trend-title">12-Month Trend</span>
                         </div>
-                        <span class="ca-arch-num ca-micro font-bold" style="color: rgba(212,175,55,.7)" id="ca-arch-peak"></span>
-                    </div>
-                    <div class="ca-arch-charttools" id="ca-arch-charttools" aria-hidden="true">
-                        <div class="ca-arch-charttools-inner">
-                            <div class="ca-arch-chartlens" role="group" aria-label="Salary graph basis">
-                                <button type="button" data-chart-basis="gross" aria-pressed="true" disabled>Gross</button>
-                                <button type="button" data-chart-basis="net" aria-pressed="false" disabled>Net</button>
+                        <div class="ca-arch-charttools" id="ca-arch-charttools" aria-hidden="true">
+                            <div class="ca-arch-charttools-inner">
+                                <button type="button" class="ca-arch-chartlens" id="ca-arch-chartbasis" role="switch" aria-label="Salary graph: gross before CPF" aria-checked="false" disabled><span class="ca-chart-track" aria-hidden="true"></span><span class="ca-chart-thumb" aria-hidden="true"></span><span class="ca-chart-g" aria-hidden="true">G</span><span class="ca-chart-n" aria-hidden="true">N</span></button>
                             </div>
-                            <p class="ca-arch-chartnote" id="ca-arch-chartnote">Gross before CPF</p>
+                        </div>
+                        <span class="ca-arch-num ca-micro font-bold" style="color: rgba(212,175,55,.7); white-space: nowrap" id="ca-arch-peak"></span>
+                    </div>
+                    <div class="ca-arch-legend" id="ca-arch-legend" aria-hidden="true">
+                        <div class="ca-arch-legend-inner">
+                            <span class="flex items-center gap-1.5"><span class="ca-arch-legsw ca-arch-legsw-sal"></span><span class="ca-arch-leglab" id="ca-arch-leg-base">Salary + fixed</span></span>
+                            <span class="flex items-center gap-1.5"><span class="ca-arch-legsw ca-arch-legsw-fly"></span><span class="ca-arch-leglab" id="ca-arch-leg-flying">Flying allowances</span></span>
                         </div>
                     </div>
-                    <!-- v1.45.13: the Year-by-Year legend - the stacked bar's
-                         two gold segments, named (salary view only) -->
-                    <div class="ca-arch-legend hidden" id="ca-arch-legend" aria-hidden="true">
-                        <span class="flex items-center gap-1.5"><span class="ca-arch-legsw ca-arch-legsw-sal"></span><span class="ca-arch-leglab" id="ca-arch-leg-base">Basic Salary</span></span>
-                        <span class="flex items-center gap-1.5"><span class="ca-arch-legsw ca-arch-legsw-fly"></span><span class="ca-arch-leglab" id="ca-arch-leg-flying">Allowances</span></span>
-                    </div>
+                    <div class="ca-arch-chartwarning" id="ca-arch-chartwarning" aria-hidden="true"><p id="ca-arch-chartnote">Annual net projection not shown.</p></div>
                     <div class="relative mt-4">
                         <div class="flex items-end gap-1" id="ca-arch-chart"></div>
                         <!-- v1.45.11: the average line — complete months
@@ -3420,7 +3435,7 @@
             }
         }
 
-        var APP_VERSION = '1.67.0'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.67.1'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3442,6 +3457,10 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.67.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Salary charts have a compact switch and clearer legend.' },
+                { c: 'fix', t: 'Months beyond known rosters no longer assume salary.' }
+            ] },
             { v: '1.67.0', d: '2026-09-15', items: [
                 { c: 'new', t: 'Switch the salary graph between gross and estimated net.' }
             ] },
@@ -18707,13 +18726,32 @@ SLOT|Special Lve others`;
         // salary stack - in three shapes: the rolling 12-month window (Month
         // scope), the selected year's Jan-Dec (Year scope, the pill cycles
         // years), and one bar per year (All-time). Salary mode stacks each
-        // bar: the salary slice (basic + fixed + midnights) below, flying on
-        // top, the hatched projection always growing out of the flying part.
+        // bar: the salary slice (basic + fixed + midnights) above flying,
+        // with the future's hatched projection at the top.
         // Split the estimated CPF between the salary and flying portions;
         // the residual stays with flying so the two segments sum to net.
         function archChartNetBase(sal) {
             const cpfBase = Math.round((SALARY_CONFIG.cpfPct / 100) * (sal.basic + sal.midAmt) * 100) / 100;
             return Math.round((sal.basic + sal.fixed + sal.midAmt - cpfBase) * 100) / 100;
+        }
+        // The stores are date-based rather than a PDF manifest. A day
+        // belonging solely to a previous month's cross-boundary duty is not
+        // evidence that the next month's roster was imported.
+        function archChartLastRosterMonth(all) {
+            const months = new Set();
+            const roster = archReadRoster() || {}, duties = loadDutyDays() || {};
+            const independentDuty = (mk, d) => d &&
+                (!d.dkey || String(d.dkey).slice(0, 7) === mk || (d.kind !== 'fly' && d.kind !== 'lo'));
+            Object.keys(duties).forEach(mk => {
+                if (/^\d{4}-\d{2}$/.test(mk) && Array.isArray(duties[mk]) && duties[mk].some(d => independentDuty(mk, d))) months.add(mk);
+            });
+            Object.keys(roster).forEach(mk => {
+                if (!/^\d{4}-\d{2}$/.test(mk) || !Array.isArray(roster[mk]) || !roster[mk].length) return;
+                const days = Array.isArray(duties[mk]) ? duties[mk].filter(Boolean) : [];
+                if (!days.length || days.some(d => independentDuty(mk, d))) months.add(mk);
+            });
+            if (!months.size) (all || []).forEach(e => { const mk = String(e && e.monthKey || ''); if (/^\d{4}-\d{2}$/.test(mk)) months.add(mk); });
+            return Array.from(months).sort().pop() || '';
         }
         function archChartUnits(all) {
             const map = archMonthsMap(all);
@@ -18721,11 +18759,13 @@ SLOT|Special Lve others`;
             const currentMk = archCurrentMk();
             const isSalary = archState.mode === 'salary' && salaryBasic() > 0;
             const isNet = isSalary && archState.chartBasis === 'net';
+            const lastRoster = archChartLastRosterMonth(all);
             const unit = (mk) => {
                 const m = map[mk] || { total: 0, count: 0 };
+                const noData = !m.count && (!lastRoster || mk > lastRoster);
                 const cop = archCopTotal(by[mk] || []);
-                const sal = isSalary ? archSalaryMonth(mk, by[mk] || []) : null;
-                return { mk: mk, total: (isSalary && sal) ? (isNet ? sal.net : sal.gross) : cop, cop: cop, sal: sal, netBase: isNet && sal ? archChartNetBase(sal) : 0, count: m.count };
+                const sal = isSalary && !noData ? archSalaryMonth(mk, by[mk] || []) : null;
+                return { mk: mk, total: (isSalary && sal) ? (isNet ? sal.net : sal.gross) : cop, cop: cop, sal: sal, netBase: isNet && sal ? archChartNetBase(sal) : 0, count: m.count, noData: noData };
             };
             if (archState.scope === 'year') {
                 const yr = archSelYr();
@@ -18767,23 +18807,21 @@ SLOT|Special Lve others`;
             const tools = archEl('ca-arch-charttools');
             tools.classList.toggle('ca-on', isSalary);
             tools.setAttribute('aria-hidden', String(!isSalary));
-            tools.querySelectorAll('[data-chart-basis]').forEach((b) => {
-                const on = b.getAttribute('data-chart-basis') === archState.chartBasis;
-                b.classList.toggle('ca-on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !isSalary;
-            });
-            archEl('ca-arch-chartnote').textContent = isNet
-                ? (archState.scope === 'all' ? 'Estimated net after CPF; annual projection not shown.' : 'Estimated net after CPF')
-                : 'Gross before CPF';
-            archEl('ca-arch-leg-base').textContent = isNet ? 'Salary after CPF' : 'Basic Salary';
-            archEl('ca-arch-leg-flying').textContent = isNet ? 'Allowances after CPF' : 'Allowances';
+            const basis = archEl('ca-arch-chartbasis');
+            basis.disabled = !isSalary;
+            basis.setAttribute('aria-checked', String(isNet));
+            basis.setAttribute('aria-label', isNet ? 'Salary graph: estimated net after CPF' : 'Salary graph: gross before CPF');
+            basis.title = isNet ? 'Estimated net after CPF' : 'Gross before CPF';
+            const warning = archEl('ca-arch-chartwarning');
+            warning.classList.toggle('ca-on', isNet && archState.scope === 'all');
+            warning.setAttribute('aria-hidden', String(!(isNet && archState.scope === 'all')));
             const info = archScopeInfo();
             const selMk = archState.chartSel || (archState.scope === 'month' ? (info.mk || currentMk) : '');
             const title = archEl('ca-arch-trend-title');
             if (title) title.textContent = (archState.scope === 'year') ? (archSelYr() + ' by Month') : (archState.scope === 'all' ? 'Year by Year' : '12-Month Trend');
-            // v1.45.13: the segment legend rides the Year-by-Year layout in
-            // salary view - the only place the stacked segments are years
+            // The two-colour legend applies to salary bars in every scope.
             const legend = archEl('ca-arch-legend');
-            if (legend) legend.classList.toggle('hidden', !(units.kind === 'years' && isSalary));
+            if (legend) { legend.classList.toggle('ca-on', isSalary); legend.setAttribute('aria-hidden', String(!isSalary)); }
             let maxTotal = 0;
             units.items.forEach((u) => { maxTotal = Math.max(maxTotal, u.total); });
             archEl('ca-arch-peak').textContent = maxTotal > 0 ? archPeakFmt(maxTotal) : '';
@@ -18843,27 +18881,27 @@ SLOT|Special Lve others`;
                 }
                 if ((units.kind === 'years' && parseInt(u.yr, 10) < parseInt(curYr, 10)) ||
                     (units.kind === 'months' && u.mk < currentMk && u.total > 0.004)) completeTotals.push(u.total);
-                // v1.45.13: an empty month AHEAD renders as a striped
-                // placeholder slot (the stripe is the future's pattern); an
-                // empty PAST month keeps its 2px sliver
-                const stub = (u.total <= 0 && projPx <= 0 && !isFuture);
+                // Beyond the latest known roster, a month without saved
+                // earnings is no data, not a zero or assumed basic salary.
+                // Within known coverage, preserve the existing placeholders.
+                const stub = !u.noData && (u.total <= 0 && projPx <= 0 && !isFuture);
                 const label = units.kind === 'years' ? u.yr : (MON3[parseInt(u.mk.slice(5, 7), 10) - 1] || '');
                 const tipLabel = units.kind === 'years' ? u.yr : archiveMonthLabel(u.mk);
+                const tipValue = u.noData ? 'No data yet' : formatMoney(tipNow) + (projTotal ? ' \u2192 ' + formatMoney(projTotal) : '');
                 let inner = '';
                 if (isSalary && u.sal && !isFuture) {
-                    // the salary slice below, flying above; the hatch grows
-                    // out of the flying part (the projection is flying)
+                    // Salary is the upper bronze slice; flying sits below.
                     const salPart = Math.max(0, Math.min(isNet ? u.netBase : u.sal.basic + u.sal.fixed + u.sal.midAmt, u.total));
                     const salPx = Math.round(120 * (salPart / (maxTotal || 1)));
                     const flyPx = Math.max(0, barPx - salPx);
                     inner = '<div class="ca-arch-barsal" style="height:' + Math.max(0, salPx) + 'px"></div>'
                         + '<div class="ca-arch-barfly" style="height:' + flyPx + 'px"></div>';
                 }
-                html += '<button type="button" class="ca-arch-barcol' + (on ? ' ca-arch-baron' : '') + '" data-' + (units.kind === 'years' ? 'yr' : 'mk') + '="' + key + '" aria-label="' + tipLabel + ' \u00b7 ' + formatMoney(tipNow) + (projTotal ? ' \u2192 ' + formatMoney(projTotal) : '') + '">'
+                html += '<button type="button" class="ca-arch-barcol' + (on ? ' ca-arch-baron' : '') + '" data-' + (units.kind === 'years' ? 'yr' : 'mk') + '="' + key + '" aria-label="' + tipLabel + ' \u00b7 ' + tipValue + '">'
                     + '<div class="ca-arch-bararea">'
-                    + '<span class="ca-arch-bartip">' + tipLabel + ' \u00b7 ' + formatMoney(tipNow) + (projTotal ? ' \u2192 ' + formatMoney(projTotal) : '') + '</span>'
+                    + '<span class="ca-arch-bartip">' + tipLabel + ' \u00b7 ' + tipValue + '</span>'
                     + (projPx > 0 ? '<div class="ca-arch-barproj" style="height:' + projPx + 'px"></div>' : '')
-                    + '<div class="ca-arch-bar' + (on ? ' ca-arch-baron' : '') + ((isFuture && u.total <= 0.004) ? ' ca-arch-barfuture' : '') + '" style="height:' + (stub ? 2 : (isFuture && u.total <= 0.004 ? 16 : Math.max(2, barPx))) + 'px">' + (stub ? '' : inner) + '</div>'
+                    + '<div class="ca-arch-bar' + (on ? ' ca-arch-baron' : '') + ((isFuture && !u.noData && u.total <= 0.004) ? ' ca-arch-barfuture' : '') + '" style="height:' + (u.noData ? 0 : (stub ? 2 : (isFuture && u.total <= 0.004 ? 16 : Math.max(2, barPx)))) + 'px">' + (stub ? '' : inner) + '</div>'
                     + '</div>'
                     + '<span class="ca-arch-barlab' + (on ? ' ca-arch-baron' : '') + '">' + label + '</span>'
                     + '</button>';
@@ -19504,12 +19542,10 @@ SLOT|Special Lve others`;
                 archState.mode = m;
                 renderArch();
             }));
-            archEl('ca-arch-charttools').querySelectorAll('[data-chart-basis]').forEach((b) => b.addEventListener('click', () => {
-                const basis = b.getAttribute('data-chart-basis');
-                if ((basis !== 'gross' && basis !== 'net') || basis === archState.chartBasis) return;
-                archState.chartBasis = basis;
+            archEl('ca-arch-chartbasis').addEventListener('click', () => {
+                archState.chartBasis = archState.chartBasis === 'gross' ? 'net' : 'gross';
                 renderArch();
-            }));
+            });
             const salarySetup = archEl('ca-arch-salary-setup');
             if (salarySetup) salarySetup.addEventListener('click', () => { closeArchOverlay(); showOnboarding(); });
             archEl('ca-arch-ins-toggle').addEventListener('click', () => {

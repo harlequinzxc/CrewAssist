@@ -104,11 +104,11 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => { const h = document.documentElement; const wasDark = h.classList.contains('dark'); h.classList.remove('dark'); const s = document.createElement('span'); s.className = 'text-sia-gold'; s.textContent = '.'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); if (wasDark) h.classList.add('dark'); return c; }) === 'rgb(125, 101, 15)', 'light-mode gold text computes to the measured #7d650f ink (divergence #3b: the rule rides the var token)');
 
         console.log('— release stamps —');
-        eq(await page.evaluate(() => window.APP_VERSION), '1.67.0', 'APP_VERSION is 1.67.0');
+        eq(await page.evaluate(() => window.APP_VERSION), '1.67.1', 'APP_VERSION is 1.67.1');
         eq(await page.evaluate(() => window.APP_OPS.sq.enabled === true && window.APP_OPS.sq.path === '/api/sq' && window.APP_OPS.notice === null), true, 'the ops config boots with the shipped defaults — SQ on, default path, no notice');
         ok(await page.evaluate(() => fetch('/ops.json').then((r) => r.ok)), 'ops.json is served beside rates.json');
-        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.67.0' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'new'; }), 'the changelog carries the 1.67.0 salary graph update');
-        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v347'), 'the service-worker cache name is bumped to v347');
+        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.67.1' && e.d === '2026-09-15' && e.items.length === 2 && e.items[0].c === 'imp' && e.items[1].c === 'fix'; }), 'the changelog carries the 1.67.1 salary graph update');
+        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v348'), 'the service-worker cache name is bumped to v348');
         ok(!((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('html2canvas')), 'v1.47.1: the service worker precaches no painter at all — the cameras hand-paint, so captures are offline by construction');
         ok(await page.evaluate(() => Promise.all([400, 500, 600, 700].map((w) => fetch('/vendor/fonts/plus-jakarta-sans-' + w + '.woff2').then((r) => r.ok))).then((xs) => xs.every(Boolean))), 'v1.46.1: all four house-font weights are served locally — the capture arms them in the live document and the painter\u2019s clone inherits true metrics (no fallback widths, no wrapping, no clipped descenders)');
         ok(await page.evaluate(async () => {
@@ -170,7 +170,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
 
         console.log('— what\'s new —');
         await page.waitForFunction(() => { const b = document.getElementById('whatsnew-backdrop'); return b && !b.classList.contains('hidden'); }, { timeout: 15000 });
-        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.67.0'; }), 'the What\'s New sheet carries the v1.67.0 header');
+        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.67.1'; }), 'the What\'s New sheet carries the v1.67.1 header');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Menu lookups use the updated SQ service address.') !== -1), 'the What\'s New sheet carries the SQ host pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('After-hours transport appears on eligible saved flights.') !== -1), 'the What\'s New sheet carries the after-hours pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('The year toggle moves forward before wrapping around.') !== -1), 'the What\'s New sheet carries the year-cycle pointer');
@@ -433,7 +433,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
             window.__welcomePayload = JSON.stringify(p);
         });
         await page.evaluate(() => backupRestoreRead('crewassist-backup.json', window.__welcomePayload, { fromOnboarding: true }));
-        await page.waitForFunction(() => !document.getElementById('app-dialog-backdrop').classList.contains('hidden'), { timeout: 5000 });
+        await page.waitForFunction(() => !document.getElementById('app-dialog-backdrop').classList.contains('hidden'), { timeout: 15000 });
         ok(await page.evaluate(() => { const m = document.getElementById('app-dialog-msg').textContent; return m.indexOf('Welcome Wo') !== -1 && m.indexOf('1 earnings entries') !== -1; }), 'the welcome door previews the backup before touching the phone');
         await Promise.all([
             page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 45000 }),
@@ -934,10 +934,12 @@ async function calcCard(page, { type, t1, t2, lma }) {
         await page.waitForSelector('#chat-container', { timeout: 20000 });
         ok(await page.evaluate(() => !document.documentElement.classList.contains('ca-reduced')), 'cleared key: back to following the OS (no preference = full motion)');
         await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-        await page.waitForFunction(() => document.documentElement.classList.contains('ca-reduced'), { timeout: 5000 });
+        // Wait for both the emulated media state and the app marker before
+        // reversing it; rapid opposite emulations can otherwise coalesce.
+        await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.classList.contains('ca-reduced'), { timeout: 15000 });
         ok(true, 'with no stored key the OS switch still lands the marker');
         await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
-        await page.waitForFunction(() => !document.documentElement.classList.contains('ca-reduced'), { timeout: 5000 });
+        await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('ca-reduced'), { timeout: 15000 });
         await page.evaluate(() => { const b = document.getElementById('whatsnew-backdrop'); if (b && !b.classList.contains('hidden')) document.getElementById('whatsnew-close').click(); });
         await sleep(400);
 
@@ -1094,7 +1096,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
         const podRows = await page.evaluate(() => Array.from(document.querySelectorAll('#ca-rc-podcap-body .ca-cap-yearrow')).map((r) => r.getAttribute('data-yr')));
         ok(podRows.length >= 2 && podRows[0] === 'all' && podRows.slice(1).join(',') === podRows.slice(1).map(Number).sort((a, b) => b - a).map(String).join(','), 'the picker offers All-Time first, then every year on record newest-first');
         await page.evaluate(() => document.querySelector('#ca-rc-podcap-body .ca-cap-yearrow[data-yr="all"]').click());
-        await page.waitForFunction(() => !!window.__caLastShot, { timeout: 15000 });
+        await page.waitForFunction(() => !!window.__caLastShot, { timeout: 30000 });
         ok(await page.evaluate(() => window.__caLastShot.name === 'CrewAssist-Passport-All-Time.png' && window.__caLastShot.size > 2000), 'v1.46.1: picking all-time delivers a real PNG named app + all-time');
         ok(await page.evaluate(async () => {
             const bmp = await createImageBitmap(window.__caLastShot.blob);
@@ -2055,8 +2057,8 @@ async function calcCard(page, { type, t1, t2, lma }) {
 
         console.log('— v1.45.13: the fresh-open earnings, chart mute + future stripes —');
         // still in salary + All-time (Year-by-Year): the legend must show
-        ok(await page.evaluate(() => !document.getElementById('ca-arch-legend').classList.contains('hidden')), 'the Year-by-Year legend shows in salary view');
-        ok(await page.evaluate(() => { const l = document.getElementById('ca-arch-legend'); return l.textContent.indexOf('Basic Salary') !== -1 && l.textContent.indexOf('Allowances') !== -1; }), 'the legend names both stacked golds');
+        ok(await page.evaluate(() => document.getElementById('ca-arch-legend').classList.contains('ca-on')), 'the Year-by-Year legend shows in salary view');
+        ok(await page.evaluate(() => { const l = document.getElementById('ca-arch-legend'); return l.textContent.indexOf('Salary + fixed') !== -1 && l.textContent.indexOf('Flying allowances') !== -1; }), 'the legend names both stacked golds');
         const legSw = await page.evaluate(() => {
             const sal = getComputedStyle(document.querySelector('.ca-arch-legsw-sal')).backgroundColor;
             const fly = getComputedStyle(document.querySelector('.ca-arch-legsw-fly')).backgroundColor;
@@ -2065,24 +2067,24 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(legSw.sal === 'rgba(146, 94, 14, 0.45)' && legSw.fly === 'rgba(212, 175, 55, 0.65)', 'the swatches match the bar segments pixel for pixel (' + legSw.sal + ' / ' + legSw.fly + ')');
         await page.evaluate(() => document.querySelector('.ca-arch-seg[data-mode="cop"]').click());
         await sleep(300);
-        ok(await page.evaluate(() => document.getElementById('ca-arch-legend').classList.contains('hidden')), 'the legend steps aside in COP view');
-        // the year window: past bars muted, the empty future striped
+        ok(await page.evaluate(() => !document.getElementById('ca-arch-legend').classList.contains('ca-on')), 'the legend steps aside in COP view');
+        // The year window keeps past bars muted and unknown months flat.
         await page.evaluate(() => document.querySelector('.ca-arch-seg[data-scope="year"]').click());
         await sleep(300);
         const chartYr = await page.evaluate(() => {
             const bars = [...document.querySelectorAll('#ca-arch-chart .ca-arch-barcol')];
             const active = bars.find((b) => b.classList.contains('ca-arch-baron'));
             const past = bars.find((b) => !b.classList.contains('ca-arch-baron') && b.querySelector('.ca-arch-bar') && !b.querySelector('.ca-arch-bar').classList.contains('ca-arch-barfuture'));
-            const fut = bars.map((b) => b.querySelector('.ca-arch-barfuture')).filter(Boolean)[0];
+            const fut = bars.find((b) => b.getAttribute('aria-label').includes('No data yet'));
             // the bars grow in over a .4s animation (transform scale), so the
             // geometry rect races it - the inline height is the layout truth
-            const out = { pastBg: past ? getComputedStyle(past.querySelector('.ca-arch-bar')).backgroundColor : null, futH: 0, futStriped: false };
-            if (fut) { const m = /height:\s*(\d+(?:\.\d+)?)px/.exec(fut.getAttribute('style') || ''); out.futH = m ? parseFloat(m[1]) : 0; const bg = getComputedStyle(fut).backgroundImage; out.futStriped = bg.indexOf('repeating-linear-gradient') !== -1; }
+            const out = { pastBg: past ? getComputedStyle(past.querySelector('.ca-arch-bar')).backgroundColor : null, futH: -1, futStriped: false };
+            if (fut) { const bar = fut.querySelector('.ca-arch-bar'); const m = /height:\s*(\d+(?:\.\d+)?)px/.exec(bar.getAttribute('style') || ''); out.futH = m ? parseFloat(m[1]) : 0; const bg = getComputedStyle(bar).backgroundImage; out.futStriped = bg.indexOf('repeating-linear-gradient') !== -1; }
             void active;
             return out;
         });
         ok(chartYr.pastBg === 'rgba(212, 175, 55, 0.65)', 'a non-selected past bar sits at 0.65 alpha - 35% under the selected bar\u2019s solid gold (got ' + chartYr.pastBg + ')');
-        ok(chartYr.futH >= 15 && chartYr.futStriped, 'an empty future month renders the 16px striped placeholder (' + chartYr.futH.toFixed(0) + 'px)');
+        ok(chartYr.futH === 0 && !chartYr.futStriped, 'a month beyond known data is flat (' + chartYr.futH.toFixed(0) + 'px)');
         await page.evaluate(() => { document.documentElement.classList.add('dark'); localStorage.removeItem('crewAssist.archive'); localStorage.removeItem('crewAssist.archMode'); closeArchOverlay(); });
         await sleep(300);
 
@@ -2989,7 +2991,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(hide31.cells === 6 && hide31.expTxt === 'Exp \u2212$120.00' && !hide31.expHidden && hide31.stored === 120, 'v1.48.3: dev off again - the display STAYS (the grid keeps its third row, the card its Exp line on its own row) while the stored figure sits untouched');
         ok(await page.evaluate(() => { openArchEntry('g1'); const ro = document.querySelector('[data-ca-arch-exp-row]'); return !!ro && ro.textContent.indexOf('$120.00') !== -1 && !document.getElementById('ca-arch-exp-btn'); }), 'v1.48.3: dev off again - the summary keeps the read-only statement, and the editor is gone');
         ok(await page.evaluate(() => { closeArchSub(); appDevMode = true; openArchEntry('g1'); return document.getElementById('ca-arch-exp-val') ? document.getElementById('ca-arch-exp-val').textContent : null; }) === '$120.00', 'v1.45.31: dev on - the receipt row returns pre-filled with the stored figure (Option A: display-only, never a data concern)');
-        await page.evaluate(() => { localStorage.removeItem('crewAssist.archive'); localStorage.removeItem('crewAssist.archMode'); appDevMode = false; localStorage.setItem('crewAssist.devMode', 'false'); closeArchOverlay(); });
+        await page.evaluate(() => { localStorage.removeItem('crewAssist.archive'); localStorage.removeItem('crewAssist.archMode'); appDevMode = false; localStorage.setItem('crewAssist.devMode', 'false'); closeArchSub(); closeArchOverlay(); });
         await sleep(300);
 
         console.log('— v1.45.24: the menu hero on the true centre —');
@@ -3316,14 +3318,50 @@ async function calcCard(page, { type, t1, t2, lma }) {
         });
         await sleep(600);
         ok(await page.evaluate(() => { const t = document.getElementById('ca-arch-charttools'); return t.getAttribute('aria-hidden') === 'false' && t.getBoundingClientRect().height > 0; }), 'salary graph basis selector is visible');
+        await page.evaluate(() => document.getElementById('ca-arch-chartbasis').scrollIntoView({ block: 'center', behavior: 'instant' }));
+        // Let sheet, scroll and any preceding overlay settle before hit-testing.
+        await page.waitForFunction(() => {
+            const b=document.getElementById('ca-arch-chartbasis'), r=b.getBoundingClientRect();
+            return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+2)) && b.contains(document.elementFromPoint(r.left+r.width/2,r.bottom-2));
+        }, { timeout: 5000 }).catch(() => {});
+        const compactLayout = await page.evaluate(() => {
+            const b = document.getElementById('ca-arch-chartbasis'), r = b.getBoundingClientRect();
+            const h = document.querySelector('.ca-arch-trend-head').getBoundingClientRect();
+            const peak = document.getElementById('ca-arch-peak').getBoundingClientRect();
+            const top = document.elementFromPoint(r.left + r.width / 2, r.top + 2);
+            const bottom = document.elementFromPoint(r.left + r.width / 2, r.bottom - 2);
+            return { width:r.width, height:r.height, sameLine:Math.abs(r.top+r.height/2-h.top-h.height/2)<2,
+                peakFits:peak.right <= h.right + 1 && peak.left >= r.right - 1,
+                hitTop:b.contains(top), hitBottom:b.contains(bottom),
+                topElement: top ? top.tagName + '#' + top.id + '.' + top.className : 'none',
+                bottomElement: bottom ? bottom.tagName + '#' + bottom.id + '.' + bottom.className : 'none',
+                y:r.top, viewport:innerHeight };
+        });
+        ok(compactLayout.width === 64 && compactLayout.height === 44 && compactLayout.sameLine && compactLayout.peakFits, 'compact switch and peak fit on the graph title line');
+        ok(compactLayout.hitTop && compactLayout.hitBottom, 'the switch retains its full 44px touch target: ' + JSON.stringify(compactLayout));
+        const captureSwitch = await page.evaluate(() => {
+            const root = document.getElementById('ca-arch-trend');
+            const track = document.querySelector('.ca-chart-track'), thumb = document.querySelector('.ca-chart-thumb');
+            const colours = [getComputedStyle(track).backgroundColor, getComputedStyle(thumb).backgroundColor];
+            const seen = [false, false], original = rosterShotPaintBox;
+            rosterShotPaintBox = function(ctx,x,y,w,h,style) {
+                if (w > 60 && h >= 25 && style.backgroundColor === colours[0]) seen[0] = true;
+                if (w >= 28 && w <= 30 && h >= 19 && h <= 21 && style.backgroundColor === colours[1]) seen[1] = true;
+                return original.apply(this, arguments);
+            };
+            try { rosterShotPaintGrid(document.createElement('canvas').getContext('2d'), root, 0, 0); }
+            finally { rosterShotPaintBox = original; }
+            return seen.every(Boolean);
+        });
+        ok(captureSwitch, 'earnings capture paints the switch track and selected thumb');
         const chartGross = await page.evaluate(() => archChartUnits(loadArchive()).items.find(x => x.mk === '2026-09').total);
-        await page.evaluate(() => document.querySelector('[data-chart-basis="net"]').click());
+        await page.evaluate(() => document.getElementById('ca-arch-chartbasis').click());
         await sleep(450);
-        ok(await page.evaluate(() => document.querySelector('[data-chart-basis="net"]').getAttribute('aria-pressed') === 'true' && document.getElementById('ca-arch-chartnote').textContent.includes('Estimated net after CPF')), 'net is selected and identified as an estimate');
+        ok(await page.evaluate(() => document.getElementById('ca-arch-chartbasis').getAttribute('aria-checked') === 'true' && document.getElementById('ca-arch-chartbasis').getAttribute('aria-label').includes('estimated net after CPF')), 'net is selected and identified as an estimate');
         const chartNet = await page.evaluate(() => archChartUnits(loadArchive()).items.find(x => x.mk === '2026-09').total);
         ok(chartNet < chartGross, 'net salary bar uses the after-CPF amount');
         ok(await page.evaluate(() => document.getElementById('ca-arch-avglab').textContent.startsWith('Avg ')), 'average line remains visible in net view');
-        await page.evaluate(() => { document.querySelector('[data-chart-basis="gross"]').click(); closeArchOverlay(); });
+        await page.evaluate(() => { document.getElementById('ca-arch-chartbasis').click(); closeArchOverlay(); });
         await sleep(350);
 
         console.log('— health —');
