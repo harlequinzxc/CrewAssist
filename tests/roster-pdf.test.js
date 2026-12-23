@@ -358,6 +358,18 @@ const MONTH = [
     R.eq(d.getElementById(`${id3}-sector-count`).value, '4', 'PEN day is a 4-sector card');
     R.eq(d.getElementById(`${id3}-ifa-fn4`).value, '137', 'sector 4 flight number prefilled');
 
+    // The built-card path retains the editable block-time label in every mode.
+    const tIn = d.getElementById('calc-1-ifa-t1');
+    const tLab = tIn && tIn.previousElementSibling;
+    R.ok(tIn && tIn.placeholder === 'HH:MM' && /Block Time/.test(tIn.closest('[data-calc-card]').textContent), 'IFA block time keeps its label and format placeholder');
+    R.ok(tIn && tIn.classList.contains('hidden') && tLab && tLab.classList.contains('hidden'), 'default mode hides the block-time field AND its label');
+    w.eval('setCalcUiMode("manual")');
+    await wait(60);
+    R.ok(!tIn.classList.contains('hidden') && !tLab.classList.contains('hidden'), 'manual mode shows the field AND its label');
+    w.eval('setCalcUiMode("default")');
+    await wait(60);
+    R.ok(tIn.classList.contains('hidden') && tLab.classList.contains('hidden'), 'back to default, both hide again');
+
     // card 5: US 4-sector layover — three LMA stations
     const id5 = 'calc-5';
     R.eq(d.getElementById(`${id5}-sector-count`).value, '4', 'US trip is a 4-sector card');
@@ -376,26 +388,29 @@ const MONTH = [
     const bubble = d.getElementById('chat-container').lastElementChild;
     const calcAllBtn = bubble.querySelector('.roster-calc-all-btn');
     R.ok(!!calcAllBtn, 'Calculate all button sits under Build/Discard');
+    const calculated = [];
+    const originalCompute = w.computeCardResults;
+    w.computeCardResults = function (...args) { const r = originalCompute.apply(this, args); calculated.push(r); return r; };
+    const messagesBefore = d.getElementById('chat-container').children.length;
     calcAllBtn.click();
+    R.eq(calcAllBtn.getAttribute('aria-busy'), 'true', 'summary button reports that calculation is running');
     await wait(1000);
-    const cards = Array.from(d.querySelectorAll('[data-calc-card]'));
-    R.eq(cards.length, 6, 'Calculate all builds the cards too');
-    for (let i = 0; i < 120 && !cards.every(c => c.classList.contains('ca-folded')); i++) await wait(50);
-    R.ok(cards.every(c => c.classList.contains('ca-folded')), 'every card folded, like a manual Calculate');
+    R.eq(d.getElementById('chat-container').children.length, messagesBefore, 'calculation adds no second chat message');
+    R.eq(d.querySelectorAll('#chat-container [data-calc-card]').length, 0, 'Calculate all leaves no individual cards in chat');
     // the combined summary arrives via the typed queue — wait for all six sections
     for (let i = 0; i < 120 && d.querySelectorAll('.ca-trip-head').length < 6; i++) await wait(50);
+    R.ok(!d.querySelector('[data-roster-batch-calc]'), 'temporary calculator is removed after the batch');
+    R.ok(!calcAllBtn.hasAttribute('aria-busy'), 'summary button clears its busy state after calculation');
     const backdrop = d.getElementById('results-backdrop');
     R.ok(!backdrop.classList.contains('hidden'), 'combined summary opens');
     const txt = d.getElementById('results-content').textContent;
     R.ok(/Grand Total — 6 trips/.test(txt), 'header totals all six trips');
     // The combined total must equal the sum of the individual card results.
-    const expect = [1, 2, 3, 4, 5, 6].reduce((n, i) => n + w.computeCardResults(`calc-${i}`, 'both').grandTotal, 0);
+    const expect = calculated.reduce((n, r) => n + r.grandTotal, 0);
     R.ok(txt.indexOf(w.formatMoney(expect)) !== -1, 'combined grand total = sum of the per-trip totals');
     R.ok(/LMA is not eligible for Turnaround flights/.test(txt), 'turnaround trips keep the honest LMA note');
     R.ok(/SIN–KTM–SIN/.test(txt), 'per-trip sections carry their routes');
     // v1.31.0: the IFA block time keeps its label; trips fold; totals pin
-    const t1 = d.getElementById('calc-1-ifa-t1');
-    R.ok(t1 && t1.placeholder === 'HH:MM' && /Block Time/.test(t1.closest('[data-calc-card]').textContent), 'IFA block time keeps its label, placeholder is just the format');
     R.eq(d.querySelectorAll('.ca-trip-head').length, 6, 'every trip header is a fold toggle');
     const rc = d.getElementById('results-content');
     const st0 = d.getElementById('ca-roster-sticky');
@@ -439,22 +454,63 @@ const MONTH = [
     d.getElementById('ca-save-confirm').click();
     await wait(150);
     R.eq(JSON.parse(w.localStorage.getItem('crewAssist.archive')).length, 6, 're-save after an undo files all six again');
-    // v1.31.1: the Block Time label follows its field in every mode
-    const tIn = d.getElementById('calc-1-ifa-t1');
-    const tLab = tIn && tIn.previousElementSibling;
-    R.ok(tIn && tIn.classList.contains('hidden') && tLab && tLab.classList.contains('hidden'), 'default mode hides the block-time field AND its label');
-    w.eval('setCalcUiMode("manual")');
-    await wait(60);
-    R.ok(!tIn.classList.contains('hidden') && !tLab.classList.contains('hidden'), 'manual mode shows the field AND its label');
-    w.eval('setCalcUiMode("default")');
-    await wait(60);
-    R.ok(tIn.classList.contains('hidden') && tLab.classList.contains('hidden'), 'back to default, both hide again');
     // v1.31.1: the pinned totals bar is a direct extension of the sheet header
     const stEl = d.getElementById('ca-roster-sticky');
     R.ok(stEl && stEl.parentElement.id === 'results-sheet' && !stEl.classList.contains('hidden'), 'the totals bar sits under the sheet header, outside the scroll area');
     d.getElementById('btn-close-results').click();
     await wait(400);
     R.ok(backdrop.classList.contains('hidden'), 'combined summary closes');
+  }
+
+  // Hidden-batch path must exactly match the existing editable calculators.
+  for (const mode of ['default', 'manual']) {
+    const ref = await boot(APP), fast = await boot(APP);
+    ref.w.setCalcUiMode(mode); fast.w.setCalcUiMode(mode);
+    const parsedRef = ref.w.rosterParse(buildRoster(MONTH));
+    const parsedFast = fast.w.rosterParse(buildRoster(MONTH));
+    const batch = { ids: [], built: false };
+    await new Promise(resolve => ref.w.rosterBuildCards(parsedRef, batch, true, resolve));
+    const reference = batch.ids.map(x => ref.w.computeCardResults(x.id, 'both'));
+    let captured = null;
+    fast.w.showRosterAllOverlay = (results, skipped, blocked) => { captured = { results, skipped, blocked }; };
+    fast.w.rosterCalculateAll(parsedFast, { ids: [], built: false });
+    for (let i = 0; i < 400 && !captured; i++) await wait(50);
+    R.ok(!!captured, mode + ': background batch completes');
+    R.eq(captured && captured.skipped, 0, mode + ': complete trips are not skipped');
+    R.eq(captured && captured.blocked, 0, mode + ': available rates are not blocked');
+    const normalize = x => JSON.stringify(x, (key, value) => key === 'id' || key === 'savedAt' ? undefined : value);
+    R.eq(normalize(captured && captured.results.map(x => x.res)), normalize(reference), mode + ': every result, detail and archive payload matches the editable-card path');
+    R.eq(fast.d.querySelectorAll('#chat-container [data-calc-card]').length, 0, mode + ': no calculator cards left in chat');
+    R.ok(!fast.d.querySelector('[data-roster-batch-calc]'), mode + ': temporary holder is removed');
+  }
+
+  // A failed hidden calculation is reported, never offered for removal as a complete batch.
+  {
+    const { w, d } = await boot(APP);
+    const parsed = w.rosterParse(buildRoster(MONTH));
+    parsed.reconcileMonths = ['2026-07'];
+    parsed.reconcileRosterSnapshot = w.rosterReconcileSnapshot();
+    w.localStorage.setItem('crewAssist.archive', JSON.stringify([{ id:'old-incomplete', monthKey:'2026-07', sectorDate:'2026-07-31', flightType:'Layover', stationDisplay:'ZZZ', amount:123 }]));
+    const compute = w.computeCardResults; let calls = 0;
+    w.computeCardResults = function (...args) { if (calls++ === 0) throw new Error('test failure'); return compute.apply(this, args); };
+    w.rosterCalculateAll(parsed, { ids: [], built: false });
+    for (let i = 0; i < 400 && d.getElementById('results-backdrop').classList.contains('hidden'); i++) await wait(50);
+    R.ok(d.getElementById('results-content').textContent.includes('1 trip could not be calculated. Re-attach the roster and choose Build cards'), 'background failure explains how to review the missing trip');
+    R.eq(d.querySelectorAll('.ca-trip-head').length, 5, 'other trips still calculate');
+    R.ok(!d.querySelector('[data-roster-batch-calc]'), 'failed trip still cleans up the temporary holder');
+    d.getElementById('btn-results-action').click(); await wait(50);
+    R.eq(d.querySelectorAll('[data-archive-remove]').length, 0, 'incomplete background batch offers no removals');
+  }
+  {
+    const { w, d } = await boot(APP);
+    const parsed = w.rosterParse(buildRoster(MONTH));
+    w.computeCardResults = () => ({ rateMissing: true });
+    w.rosterCalculateAll(parsed, { ids: [], built: false });
+    let text = '';
+    for (let i = 0; i < 400 && !text.includes('Every trip is blocked'); i++) { await wait(50); text = d.getElementById('chat-container').textContent; }
+    R.ok(text.includes('Every trip is blocked'), 'missing rates are reported without visible cards');
+    R.ok(!d.querySelector('[data-roster-batch-calc]'), 'rate-blocked batch removes its temporary holder');
+    R.ok(d.getElementById('results-backdrop').classList.contains('hidden'), 'rate-blocked batch does not open a partial summary');
   }
 
   // Replacement roster save: selected removal and whole-save undo.
@@ -602,14 +658,16 @@ const MONTH = [
       { name: 'June 2026.pdf', type: 'application/pdf' }
     ]);
     await wait(1600);
+    const calculated = [];
+    const originalCompute = w.computeCardResults;
+    w.computeCardResults = function (...args) { const r = originalCompute.apply(this, args); calculated.push(r); return r; };
     d.querySelector('.roster-calc-all-btn').click();
     await wait(1500);
     const txt = d.getElementById('results-content').textContent;
     R.ok(/June 2026/.test(txt) && /2 trips/.test(txt), 'June group header with its trip count');
     R.ok(/July 2026/.test(txt) && /1 trip ·/.test(txt), 'July group header with its trip count');
     const junes = [];
-    for (let n = 1; n <= 3; n++) {
-      const r = w.computeCardResults('calc-' + n, 'both');
+    for (const r of calculated) {
       if (r && r.detail && r.detail.sectors && r.detail.sectors.length && String(r.detail.sectors[0].depYmd || '').slice(0, 7) === '2026-06') junes.push(r.grandTotal);
     }
     R.eq(junes.length, 2, 'two of the built cards start in June');
@@ -683,8 +741,15 @@ const MONTH = [
     R.eq(d.querySelectorAll('[data-calc-card]').length, 6, 'Build made the cards');
     const calcAllBtn = bubble.querySelector('.roster-calc-all-btn');
     R.eq(calcAllBtn.disabled, false, 'Calculate all stays available after Build');
+    const edited = d.getElementById('calc-1-ifa-t1');
+    edited.value = '05:30'; edited.dispatchEvent(new w.Event('input', { bubbles: true }));
+    const expected = w.computeCardResults('calc-1', 'both').grandTotal;
+    let firstResult = null;
+    const originalOverlay = w.showRosterAllOverlay;
+    w.showRosterAllOverlay = function (results, ...args) { firstResult = results[0].res.grandTotal; return originalOverlay.call(this, results, ...args); };
     calcAllBtn.click();
     await wait(1000);
+    R.eq(firstResult, expected, 'Calculate all after Build uses the edited visible card');
     R.ok(!d.getElementById('results-backdrop').classList.contains('hidden'), 'combined summary opens after a manual Build');
     R.ok(/Grand Total — 6 trips/.test(d.getElementById('results-content').textContent), 'all trips included after Build');
   }
