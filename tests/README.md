@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.67.0:** `earnings-chart-net.test.js` covers Gross / Net controls, CPF-based monthly and annual bars and average, known future-month projection, honest annual projection omission, selection accessibility, unchanged headline and COP, and fresh-open default; browser smoke checks the visible selector and net bar.
+
 **v1.66.0:** `roster-pdf.test.js` compares hidden-batch and editable-card results and archive payloads in Default and Manual modes, checks no chat cards or extra message, the busy state, edits after Build, rate blocks and incomplete-batch recovery; `roster-reconcile.test.js` pins indexed first-match and repeated-signature behaviour. The browser smoke checks that Calculate all opens its results without adding cards.
 
 **v1.65.1:** `earnings-work-hours.test.js` pins 8½-hour office weekdays, the uncluttered icon rows and accessible separate explanation sheet, with the monthly salary chart regression retaining its gross average.
