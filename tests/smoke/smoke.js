@@ -104,11 +104,11 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => { const h = document.documentElement; const wasDark = h.classList.contains('dark'); h.classList.remove('dark'); const s = document.createElement('span'); s.className = 'text-sia-gold'; s.textContent = '.'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); if (wasDark) h.classList.add('dark'); return c; }) === 'rgb(125, 101, 15)', 'light-mode gold text computes to the measured #7d650f ink (divergence #3b: the rule rides the var token)');
 
         console.log('— release stamps —');
-        eq(await page.evaluate(() => window.APP_VERSION), '1.66.0', 'APP_VERSION is 1.66.0');
+        eq(await page.evaluate(() => window.APP_VERSION), '1.67.0', 'APP_VERSION is 1.67.0');
         eq(await page.evaluate(() => window.APP_OPS.sq.enabled === true && window.APP_OPS.sq.path === '/api/sq' && window.APP_OPS.notice === null), true, 'the ops config boots with the shipped defaults — SQ on, default path, no notice');
         ok(await page.evaluate(() => fetch('/ops.json').then((r) => r.ok)), 'ops.json is served beside rates.json');
-        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.66.0' && e.d === '2026-09-15' && e.items.length === 2 && e.items.every(x => x.c === 'imp'); }), 'the changelog carries the 1.66.0 roster update');
-        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v346'), 'the service-worker cache name is bumped to v346');
+        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.67.0' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'new'; }), 'the changelog carries the 1.67.0 salary graph update');
+        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v347'), 'the service-worker cache name is bumped to v347');
         ok(!((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('html2canvas')), 'v1.47.1: the service worker precaches no painter at all — the cameras hand-paint, so captures are offline by construction');
         ok(await page.evaluate(() => Promise.all([400, 500, 600, 700].map((w) => fetch('/vendor/fonts/plus-jakarta-sans-' + w + '.woff2').then((r) => r.ok))).then((xs) => xs.every(Boolean))), 'v1.46.1: all four house-font weights are served locally — the capture arms them in the live document and the painter\u2019s clone inherits true metrics (no fallback widths, no wrapping, no clipped descenders)');
         ok(await page.evaluate(async () => {
@@ -170,7 +170,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
 
         console.log('— what\'s new —');
         await page.waitForFunction(() => { const b = document.getElementById('whatsnew-backdrop'); return b && !b.classList.contains('hidden'); }, { timeout: 15000 });
-        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.66.0'; }), 'the What\'s New sheet carries the v1.66.0 header');
+        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.67.0'; }), 'the What\'s New sheet carries the v1.67.0 header');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Menu lookups use the updated SQ service address.') !== -1), 'the What\'s New sheet carries the SQ host pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('After-hours transport appears on eligible saved flights.') !== -1), 'the What\'s New sheet carries the after-hours pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('The year toggle moves forward before wrapping around.') !== -1), 'the What\'s New sheet carries the year-cycle pointer');
@@ -538,6 +538,14 @@ async function calcCard(page, { type, t1, t2, lma }) {
                 return [fx, fy, fw, fh].every((v) => isFinite(v)) &&
                     Math.abs(b.left - fx) <= 0.5 && Math.abs(b.top - fy) <= 0.5 && Math.abs(b.width - fw) <= 0.5 && Math.abs(b.height - fh) <= 0.5;
             }, { timeout: 5000, polling: 100 }).catch(() => {});
+            // The Settings sheet may still be settling after its fold opens.
+            // Wait for the actual in-view condition; the assertion below still
+            // fails if it never arrives, rather than sampling mid-transition.
+            await page.waitForFunction(() => {
+                const r = document.getElementById('ca-spot-ring'); if (!r) return false;
+                const b = r.getBoundingClientRect();
+                return b.left >= 0.5 && b.top >= 0.5 && b.right <= innerWidth - 0.5 && b.bottom <= innerHeight - 0.5;
+            }, { timeout: 5000, polling: 100 }).catch(() => {});
             const m = await page.evaluate(() => {
                 const tip = document.getElementById('ca-spot-tip');
                 const tr = tip.getBoundingClientRect();
@@ -547,6 +555,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
                     w: tr.width,
                     inView: tr.left >= 11.5 && tr.top >= 11.5 && tr.right <= window.innerWidth - 11.5 && tr.bottom <= window.innerHeight - 11.5,
                     ringInView: rr.left >= 0.5 && rr.top >= 0.5 && rr.right <= window.innerWidth - 0.5 && rr.bottom <= window.innerHeight - 0.5,
+                    bounds: [rr.left, rr.top, rr.right, rr.bottom, innerWidth, innerHeight],
                     noCover: tr.top >= rr.bottom - 0.5 || tr.bottom <= rr.top + 0.5,
                     ringSize: rr.width > 0 && rr.height > 0,
                     hasNext: !!document.getElementById('ca-spot-next')
@@ -561,7 +570,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(geo.every((s) => s.inView), 'the tooltip never clips the viewport at any step — 12px margins hold (the iPhone 11 lesson)');
         ok(geo.every((s) => s.w <= 300.5), 'the tooltip stays capped at 300px');
         ok(geo.every((s) => s.ringSize), 'the ring sizes to a real target at every step');
-        ok(geo.every((s) => s.ringInView), 'the lit target sits fully inside the viewport at every step (the owner\u2019s v1.49.1 order; header-flush targets may kiss the edge)');
+        ok(geo.every((s) => s.ringInView), 'the lit target sits fully inside the viewport at every step (the owner\u2019s v1.49.1 order; header-flush targets may kiss the edge)' + (geo.every(s => s.ringInView) ? '' : ' — ' + JSON.stringify(geo.filter(s => !s.ringInView))));
         ok(geo.every((s) => s.noCover), 'the tooltip never covers the lit target');
         ok(await page.evaluate(() => !document.documentElement.classList.contains('ca-spot-on')), 'Done stands the tour down');
         ok(await page.evaluate(() => localStorage.getItem('crewAssist.spotMainDone') === '1'), 'Done on the main tour keeps the legacy mirror stamped');
@@ -3107,7 +3116,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
         await cdp33.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await sleep(200);
         ok(await page.evaluate(() => document.getElementById('menu-lightbox-img').classList.contains('ca-lb-snap') && !document.getElementById('menu-lightbox').classList.contains('opacity-0')), 'v1.60.0: released under the bar, the photo springs home - the view stays');
-        await sleep(500);
+        await page.waitForFunction(() => { const d = document.getElementById('menu-lightbox-dim'); return d.style.opacity === '' && getComputedStyle(d).opacity === '1'; }, { timeout: 5000, polling: 100 }).catch(() => {});
         ok(await page.evaluate(() => { const d = document.getElementById('menu-lightbox-dim'); return d.style.opacity === '' && getComputedStyle(d).opacity === '1'; }), 'v1.60.0: the backdrop fades back to full when the spring lands');
         ok(await page.evaluate(() => { const c = document.getElementById('menu-lightbox-dish'); return !c.classList.contains('opacity-0') && c.textContent === 'Herb-Crusted Chicken'; }), 'v1.60.2 (owner order): the SAME dish settles back and its name takes its seat again');
         // THE DISMISS: 100px down, past the bar - release closes the view
@@ -3295,6 +3304,27 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => !document.querySelector('[data-roster-batch-calc]')), 'temporary calculator is cleaned up');
         await page.evaluate(() => document.getElementById('btn-close-results').click());
         await sleep(400);
+
+        console.log('— gross and net salary graph —');
+        await page.evaluate(() => {
+            appProfile.basicSalary = 4000;
+            localStorage.setItem('crewAssist.archive', JSON.stringify([
+                { id:'chart-salary-test', monthKey:'2026-09', sectorDate:'2026-09-10', savedAt:'2026-09-10', flightType:'Layover', stationDisplay:'KUL', amount:300, detail:{ ifaTotal:200, lmaTotal:100 } }
+            ]));
+            showArchiveOverlay();
+            document.querySelector('[data-mode="salary"]').click();
+        });
+        await sleep(600);
+        ok(await page.evaluate(() => { const t = document.getElementById('ca-arch-charttools'); return t.getAttribute('aria-hidden') === 'false' && t.getBoundingClientRect().height > 0; }), 'salary graph basis selector is visible');
+        const chartGross = await page.evaluate(() => archChartUnits(loadArchive()).items.find(x => x.mk === '2026-09').total);
+        await page.evaluate(() => document.querySelector('[data-chart-basis="net"]').click());
+        await sleep(450);
+        ok(await page.evaluate(() => document.querySelector('[data-chart-basis="net"]').getAttribute('aria-pressed') === 'true' && document.getElementById('ca-arch-chartnote').textContent.includes('Estimated net after CPF')), 'net is selected and identified as an estimate');
+        const chartNet = await page.evaluate(() => archChartUnits(loadArchive()).items.find(x => x.mk === '2026-09').total);
+        ok(chartNet < chartGross, 'net salary bar uses the after-CPF amount');
+        ok(await page.evaluate(() => document.getElementById('ca-arch-avglab').textContent.startsWith('Avg ')), 'average line remains visible in net view');
+        await page.evaluate(() => { document.querySelector('[data-chart-basis="gross"]').click(); closeArchOverlay(); });
+        await sleep(350);
 
         console.log('— health —');
         eq(pageErrors.length, 0, 'zero page errors' + (pageErrors.length ? ' — ' + pageErrors.join(' | ') : ''));
