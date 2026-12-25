@@ -16,7 +16,7 @@ const {R, boot, APP}=require('./_harness');
  R.eq(d.getElementById('ca-arch-sub-title').textContent,'Work hours','info opens explanation, not history');
  w.closeArchSub();
  d.querySelector('.ca-work-open').click();
- R.eq(d.getElementById('ca-arch-sub-title').textContent,'Work hours history','work card opens history');
+ R.eq(d.getElementById('ca-arch-sub-title').textContent,'Work Hours History','work card opens history');
  R.eq(d.querySelectorAll('.ca-history-month').length,12,'all 12 months available');
  R.ok(d.querySelector('.ca-history-values').textContent.includes('4h 30m'),'history uses existing work-hours calculation');
  R.ok(d.querySelector('.ca-history-values').textContent.includes('coverage cannot be confirmed'),'roster presence is not proof of coverage');

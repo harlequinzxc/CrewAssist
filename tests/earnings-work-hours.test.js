@@ -11,6 +11,7 @@ R.eq(w.archPreviousJobMinutes('2024-02'),20*510,'February 2024 has 20 working we
 R.eq(w.archWorkFmt(w.archPreviousJobMinutes('2024-02')),'170h','20 office days at 8½ hours display 170h');
 R.eq(w.archPreviousJobMinutes('2025-05'),19*510,'May 2025 includes polling day Monday in lieu');
 R.eq(w.archPreviousJobMinutes('2028-01'),null,'unknown holiday years do not invent values');
+for (let m=1; m<=12; m++) { const mm=String(m).padStart(2,'0'); R.ok(Number.isFinite(w.archPreviousJobMinutes('2027-'+mm)),'published 2027 holiday data supports month '+mm); for (const y of ['2028','2029']) R.eq(w.archPreviousJobMinutes(y+'-'+mm),null,y+'-'+mm+' is unavailable rather than guessed'); }
 R.eq(w.archWorkHours('2026-12',{'2026-12':[f('9','SIN','KUL','2026-12-01','10:00','11:00',{pos:true})]}).minutes,0,'positioning excluded');
 // A four-sector duty can cross midnight at home without becoming two duties.
 xs=[f('1','SIN','KUL','2026-12-31','19:00','20:00'),f('2','KUL','SIN','2026-12-31','21:00','22:00'),f('3','SIN','KUL','2027-01-01','00:30','01:30'),f('4','KUL','SIN','2027-01-01','02:30','03:30')];

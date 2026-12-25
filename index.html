@@ -1292,6 +1292,8 @@
         @keyframes ca-history-appear { from { opacity:0; } to { opacity:1; } }
         .ca-history-graph, .ca-history-values { animation:ca-history-appear .2s ease; }
         .ca-work-card:focus-visible, .ca-history-month:focus-visible { outline:2px solid var(--ca-gold-bright, #d4af37); outline-offset:2px; }
+        #ca-work-history { display:flex; flex-direction:column; gap:12px; min-width:0; }
+        .ca-history-chart { display:flex; flex-direction:column; gap:4px; min-width:0; }
         .ca-history-nav { display:flex; justify-content:center; align-items:center; gap:18px; }
         .ca-history-nav button { min-width:44px; min-height:44px; font-size:14px; font-weight:700; color:var(--arch-muted); }
         .ca-history-nav button:disabled { opacity:.4; }
@@ -3473,7 +3475,7 @@
             }
         }
 
-        var APP_VERSION = '1.68.1'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.68.2'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3495,6 +3497,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.68.2', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Work-hours history has clearer spacing.' }
+            ] },
             { v: '1.68.1', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Work-hours history follows your roster years and reads more clearly.' }
             ] },
@@ -17985,7 +17990,7 @@ SLOT|Special Lve others`;
             // empty keys or saved earnings alone do not establish a roster year.
             const years = Array.from(new Set([roster, duties].flatMap(store => Object.keys(store || {}).filter(k => /^\d{4}-(0[1-9]|1[0-2])$/.test(k) && Array.isArray(store[k]) && store[k].length).map(k => Number(k.slice(0,4)))))).sort((a,b) => a-b);
             if (years.length && !years.includes(year)) year = years.reduce((best, y) => Math.abs(y-year) < Math.abs(best-year) ? y : best, years[0]);
-            openArchSub('<div id="ca-work-history"></div>', 'Work hours history');
+            openArchSub('<div id="ca-work-history"></div>', 'Work Hours History');
             function paint() {
                 const months = Array.from({length:12}, (_,i) => {
                     const mk = year + '-' + String(i+1).padStart(2,'0');
@@ -18008,8 +18013,8 @@ SLOT|Special Lve others`;
                 const scrollLeft = oldGraph ? oldGraph.scrollLeft : Math.max(0, (selected - 3) * 46);
                 const disabled = years.length < 2 ? ' disabled' : '';
                 body.innerHTML = '<div class="ca-history-nav"><button type="button" data-year="-1" aria-label="Previous year"' + disabled + '>Previous</button><strong>' + year + '</strong><button type="button" data-year="1" aria-label="Next year"' + disabled + '>Next</button></div>'
-                    + '<div class="ca-history-graph" aria-label="Monthly work hours">' + bars + '</div>'
-                    + '<p class="ca-history-hint">Swipe sideways to see all months.</p><p class="ca-history-legend"><span><i class="ca-history-fly"></i>Flying work</span><span><i class="ca-history-office"></i>Office job</span><span>· Incomplete / no data</span></p>'
+                    + '<div class="ca-history-chart"><div class="ca-history-graph" aria-label="Monthly work hours">' + bars + '</div>'
+                    + '<p class="ca-history-hint">Swipe sideways to see all months.</p></div><p class="ca-history-legend"><span><i class="ca-history-fly"></i>Flying work</span><span><i class="ca-history-office"></i>Office job</span><span>· Incomplete / no data</span></p>'
                     + '<div class="ca-history-values" aria-live="polite"><strong>' + names[selected-1] + ' ' + year + '</strong><div class="ca-year-row"><span>Flying work</span><strong>' + (ok ? archWorkFmt(m.work.minutes) : '—') + '</strong></div><div class="ca-year-row"><span>Office job</span><strong>' + (m.office === null ? '—' : archWorkFmt(m.office)) + '</strong></div><p class="ca-history-status">' + status + (m.office === null ? ' · Holiday data unavailable' : '') + '</p></div>'
                     + '<p class="ca-history-note">Estimates from imported schedules. Office hours use 8½ hours per weekday after lunch, excluding Singapore holidays and the agreed day off in lieu. Flying work starts one hour before departure and ends 30 minutes after arrival; turnaround time is included, while layover rest and positioning are excluded. A new report or station stop over six hours separates duties. These rules do not affect allowances.</p>';
                 body.querySelector('.ca-history-graph').scrollLeft = scrollLeft;
