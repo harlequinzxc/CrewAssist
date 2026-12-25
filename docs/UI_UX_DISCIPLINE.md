@@ -69,6 +69,15 @@ If you believe an addition is a clear improvement, suggest it explicitly —
 
 ## Typography
 
+### Typographic widows (owner standing rule)
+
+> Prevent typographic widows across our UI headings and body text. Apply text-wrap: balance(or Tailwind text-balance) to headings and short UI titles, and text-wrap: pretty (or Tailwind text-pretty) to paragraphs and descriptions so no single word is left dangling on the final line.
+
+Apply this to all UI, including new and changed surfaces. Preserve explicit
+no-wrap contracts for elements that must remain on one line, and verify layout
+at supported screen widths. Browser support and the wrapping algorithms do not
+guarantee that every widow can be eliminated. See `STANDING_RULES.md` §5.
+
 ### Type scale roles
 
 The typographic scale is fixed. Always pick by role name; never write bespoke
