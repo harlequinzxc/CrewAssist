@@ -1419,7 +1419,7 @@ function todayYmd() {
     // v1.45.13 chart pins: the mute, the future stripe, the legend
     R.ok(src.includes('--ca-arch-bar: rgba(212, 175, 55, 0.65);'), 'v1.45.13: non-active bars sit at 0.65 alpha - 35% under the selected bar\u2019s solid gold');
     R.ok(src.includes('.ca-arch-bar.ca-arch-barfuture { background: repeating-linear-gradient(45deg, var(--ca-arch-proj) 0 4px, var(--ca-arch-proj-fade) 4px 8px); }'), 'the diagonal stripe pattern belongs to the future placeholder');
-    R.ok(src.includes('.ca-arch-legsw-sal { background: rgba(146, 94, 14, 0.45); }') && src.includes('.ca-arch-legsw-fly { background: rgba(212, 175, 55, 0.65); }'), 'the legend swatches match the stacked segments - dark gold basic, light gold allowances');
+    R.ok(src.includes('.ca-arch-legsw-sal { background: rgba(146, 94, 14, 0.45); }') && src.includes('.ca-arch-legsw-fly { background: var(--ca-arch-bar); }') && src.includes('overflow: hidden; background: var(--ca-arch-bar);'), 'the legend swatches layer the same colours as the unselected stacked bars');
 
     // v1.45.13 list pins: the tint over the canvas
     R.ok(src.includes('.ca-arch-group { background: rgba(255, 255, 255, 0.02); border: 1px solid var(--arch-surface-border); border-radius: 12px; overflow: hidden; }'), 'v1.45.13: month cards ride a subtle white-2% tint over the dark canvas');

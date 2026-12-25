@@ -1057,8 +1057,8 @@
            change now */
         /* Compact G/N salary switch in the chart heading. One 44px-high
            touch target; its visible pill stays within the heading's height. */
-        .ca-arch-trend-head { display: flex; align-items: center; gap: 5px; min-height: 26px; }
-        .ca-arch-trend-heading { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
+        .ca-arch-trend-head { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 26px; }
+        .ca-arch-trend-heading { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; }
         .ca-arch-charttools { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns .25s ease, opacity .25s ease; }
         .ca-arch-charttools.ca-on { grid-template-columns: 1fr; opacity: 1; flex: 0 0 auto; }
         @media (max-width: 360px) {
@@ -1255,9 +1255,12 @@
         .ca-arch-legend-inner { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 0; overflow: hidden; }
         html.ca-reduced .ca-arch-legend { transition: none; }
         .ca-arch-legend.ca-on ~ .relative { margin-top: 4px; }
-        .ca-arch-legsw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+        /* Each swatch repeats the same two layers as an unselected bar.
+           Real elements keep the colours correct in hand-painted captures. */
+        .ca-arch-legsw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; overflow: hidden; background: var(--ca-arch-bar); }
+        .ca-arch-legsw-sal, .ca-arch-legsw-fly { display: block; width: 100%; height: 100%; }
         .ca-arch-legsw-sal { background: rgba(146, 94, 14, 0.45); }
-        .ca-arch-legsw-fly { background: rgba(212, 175, 55, 0.65); }
+        .ca-arch-legsw-fly { background: var(--ca-arch-bar); }
         .ca-arch-leglab { font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--arch-muted); }
         .ca-arch-barlab { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--arch-muted); margin-top: 6px; }
         .ca-arch-barlab.ca-arch-baron { color: var(--sia-gold-ink, #7d650f); }
@@ -2698,8 +2701,8 @@
                     </div>
                     <div class="ca-arch-legend" id="ca-arch-legend" aria-hidden="true">
                         <div class="ca-arch-legend-inner">
-                            <span class="flex items-center gap-1.5"><span class="ca-arch-legsw ca-arch-legsw-sal"></span><span class="ca-arch-leglab" id="ca-arch-leg-base">Salary + fixed</span></span>
-                            <span class="flex items-center gap-1.5"><span class="ca-arch-legsw ca-arch-legsw-fly"></span><span class="ca-arch-leglab" id="ca-arch-leg-flying">Flying allowances</span></span>
+                            <span class="flex items-center gap-1.5"><span class="ca-arch-legsw"><span class="ca-arch-legsw-sal"></span></span><span class="ca-arch-leglab" id="ca-arch-leg-base">Salary + fixed</span></span>
+                            <span class="flex items-center gap-1.5"><span class="ca-arch-legsw"><span class="ca-arch-legsw-fly"></span></span><span class="ca-arch-leglab" id="ca-arch-leg-flying">Flying allowances</span></span>
                         </div>
                     </div>
                     <div class="ca-arch-chartwarning" id="ca-arch-chartwarning" aria-hidden="true"><p id="ca-arch-chartnote">Annual net projection not shown.</p></div>
@@ -3435,7 +3438,7 @@
             }
         }
 
-        var APP_VERSION = '1.67.1'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.67.2'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3457,6 +3460,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.67.2', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Salary chart colours and spacing are clearer.' }
+            ] },
             { v: '1.67.1', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Salary charts have a compact switch and clearer legend.' },
                 { c: 'fix', t: 'Months beyond known rosters no longer assume salary.' }
