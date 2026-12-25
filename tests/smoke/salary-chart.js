@@ -19,7 +19,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
             const RealDate = Date, fixed = RealDate.parse('2026-10-20T04:00:00Z');
             window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [fixed])); } static now() { return fixed; } };
             localStorage.setItem('crewAssist.profile', JSON.stringify({ name:'Chart Test', gender:'Male', rank:'FS', basicSalary:4000 }));
-            localStorage.setItem('crewAssist.wnSeen', '1.69.1');
+            localStorage.setItem('crewAssist.wnSeen', '1.70.0');
             localStorage.setItem('crewAssist.spotMainDone', '1');
             localStorage.setItem('crewAssist.installHintDone', '1');
             localStorage.setItem('crewAssist.archive', JSON.stringify([
