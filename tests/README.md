@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.67.2:** The isolated salary-chart browser check measures equal title/switch/peak gaps in each scope and pixel-compares both legend swatches to the unselected bar slices in light and dark themes. It also checks narrow-screen fit and the existing touch and capture behaviours. The offline-menu fixture pins its page clock before the December duty dates and uses the same clock for cache timestamps; this avoids calendar-dependent false failures.
+
 **v1.67.1:** `earnings-chart-net.test.js` adds compact-switch and legend checks, flat unknown months in COP, gross and net, later saved earnings, cross-boundary duty handling, non-flying duties and legacy-store fallbacks. Browser smoke checks title-line fit and the full switch touch target. The isolated `node tests/smoke/salary-chart.js` checks three phone widths, both themes, COP/gross/net no-data and saved-future behaviour, cross-boundary duties, and capture painting (run `node tests/smoke/build-app.js` first).
 
 **v1.67.0:** `earnings-chart-net.test.js` covers Gross / Net controls, CPF-based monthly and annual bars and average, known future-month projection, honest annual projection omission, selection accessibility, unchanged headline and COP, and fresh-open default; browser smoke checks the visible selector and net bar.

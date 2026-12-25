@@ -48,7 +48,8 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
 }});
 
 (async () => {
-  const { w, d } = await boot(APP);
+  // Pin before the December duty fixtures; future relative to a fixed clock, not the test-run date.
+  const { w, d } = await boot(APP, { now: '2026-10-20T12:00:00+08:00' });
   const setOnline = (v) => Object.defineProperty(w.navigator, 'onLine', { value: v, configurable: true });
 
   // --- saved-schedule helper ---
@@ -71,7 +72,7 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
 
   // --- offline flight card: saved schedule renders sectors + cabins ---
   {
-    w.localStorage.setItem(CABIN_KEY, cabinPayload(Date.now()));
+    w.localStorage.setItem(CABIN_KEY, cabinPayload(w.Date.now()));
     d.body.insertAdjacentHTML('beforeend', '<div id="fv-action-area-t2"></div><div id="fv-loading-t2" class="hidden"></div>');
     await w.eval(`executeFetchCabins('t2','${FLIGHT}','${DATE}','menu')`);
     await wait(50);
@@ -83,7 +84,7 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
 
   // --- offline viewer: past-TTL cache still renders, with the saved badge ---
   {
-    w.localStorage.setItem(MENU_KEY, menuPayload(Date.now() - 7 * 3600 * 1000));
+    w.localStorage.setItem(MENU_KEY, menuPayload(w.Date.now() - 7 * 3600 * 1000));
     await w.eval(`openMenuViewerForCabins('${FLIGHT}','${DATE}',['JCL'])`);
     await wait(150);
     R.ok(!d.getElementById('menu-offline-badge').classList.contains('hidden'), 'offline menu shows the badge');
@@ -92,7 +93,7 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
 
   // --- fresh cache (within TTL) renders without the badge, even offline ---
   {
-    w.localStorage.setItem(MENU_KEY, menuPayload(Date.now()));
+    w.localStorage.setItem(MENU_KEY, menuPayload(w.Date.now()));
     await w.eval(`openMenuViewerForCabins('${FLIGHT}','${DATE}',['JCL'])`);
     await wait(150);
     R.ok(d.getElementById('menu-offline-badge').classList.contains('hidden'), 'fresh cached menu needs no badge');
@@ -100,7 +101,7 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
 
   // --- printer path: saved copy when the fetch fails, error when nothing saved ---
   {
-    w.localStorage.setItem(MENU_KEY, menuPayload(Date.now() - 8 * 3600 * 1000));
+    w.localStorage.setItem(MENU_KEY, menuPayload(w.Date.now() - 8 * 3600 * 1000));
     const r = await w.eval(`fetchMenuForPrinter('${FLIGHT}','${DATE}','JCL')`);
     R.ok(r && r.isStale === true && r.data && r.data.statusCode === 200, 'printer falls back to the saved copy');
     w.localStorage.removeItem(MENU_KEY);
@@ -417,11 +418,11 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
   {
     const { w, d } = await boot(APP);
     const D2 = '2026-12-26';
-    w.localStorage.setItem('SQ736:' + D2 + ':CABINS', JSON.stringify({ timestamp: Date.now(), data: {
+    w.localStorage.setItem('SQ736:' + D2 + ':CABINS', JSON.stringify({ timestamp: w.Date.now(), data: {
         statusCode: 200, aircraftType: '787-10', cabinClasses: ['JCL'],
         legs: [{ flightDetails: { departureAirportCode: 'SIN', arrivalAirportCode: 'HKT' } }]
     }}));
-    w.localStorage.setItem('SQ736:' + D2 + ':JCL', JSON.stringify({ timestamp: Date.now(), data: {
+    w.localStorage.setItem('SQ736:' + D2 + ':JCL', JSON.stringify({ timestamp: w.Date.now(), data: {
         statusCode: 200,
         legs: [{ mealServices: [], flightDetails: {
             departureAirportCode: 'SIN', arrivalAirportCode: 'HKT',
@@ -886,11 +887,11 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
   {
     const src = fs.readFileSync(APP, 'utf8');
     const sw = fs.readFileSync(path.resolve(__dirname, '..', 'sw.js'), 'utf8');
-    R.ok(src.includes("var APP_VERSION = '1.67.1';"), 'APP_VERSION stamped 1.67.1');
+    R.ok(src.includes("var APP_VERSION = '1.67.2';"), 'APP_VERSION stamped 1.67.2');
     R.ok(src.includes('Offline — menu saved'), 'viewer badge copy stays "Offline — menu saved"');
     R.ok(src.includes('Settings opens the full changelog.'), 'the changelog carries this release\'s promise (offline installs included)');
     R.ok(src.includes('glass-sheet border border-black/10 dark:border-white/10 rounded-xl p-3 shadow-xl text-left transition-all'), 'popover uses the solid sheet surface, animated');
-    R.ok(sw.includes("crewassist-v348"), 'service-worker cache name bumped to v348 (roster performance)');
+    R.ok(sw.includes("crewassist-v349"), 'service-worker cache name bumped to v349 (roster performance)');
     const ratesFile = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'rates.json'), 'utf8'));
     R.eq(ratesFile.version, 2, 'B3: the served rates.json is a v2 timeline');
     R.eq(ratesFile.periods.length, 3, 'B3: the timeline carries the 2022, 2025 and 2026 agreements');
@@ -955,7 +956,7 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
   // against the crew's most recent OTHER-date lookup of the same flight,
   // same cabin — built entirely from the saved cache. No second date, no row.
   {
-    const diffMenu = (mains, desserts) => JSON.stringify({ timestamp: Date.now(), data: {
+    const diffMenu = (mains, desserts) => JSON.stringify({ timestamp: w.Date.now(), data: {
         statusCode: 200,
         legs: [{ flightDetails: {
             departureAirportCode: 'SIN', arrivalAirportCode: 'NRT',
@@ -969,7 +970,7 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
             ] }] }] } } } }]
     } });
     const PREV_KEY = 'SQ322:2026-09-19:JCL';
-    w.localStorage.setItem(CABIN_KEY, cabinPayload(Date.now()));
+    w.localStorage.setItem(CABIN_KEY, cabinPayload(w.Date.now()));
     w.localStorage.setItem(MENU_KEY, diffMenu(['Beef with Rice', 'Fish with Noodles'], ['Chocolate Cake']));
     w.localStorage.setItem(PREV_KEY, diffMenu(['Beef with Rice', 'Chicken with Pasta'], ['Chocolate Cake']));
     R.ok(w.eval("openNextFlightViewer('322','2026-09-26')"), 'the viewer opens from the saved schedule');
@@ -1017,7 +1018,7 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
   // category pills back to meals, the pane back to the top. The cabin
   // dropdown already re-defaults to the first cabin on every open.
   {
-    w.localStorage.setItem(MENU_KEY, richMenuPayload(Date.now()));
+    w.localStorage.setItem(MENU_KEY, richMenuPayload(w.Date.now()));
     await w.eval(`openMenuViewerForCabins('${FLIGHT}','${DATE}',['JCL'])`);
     await wait(200);
     R.ok(d.querySelectorAll('.menu-cat-pill').length >= 2, 'the seeded menu renders the meals and drinks pills');
@@ -1043,7 +1044,7 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
   // used to survive the close — reopen showed it still dangling. The close
   // now folds every dropdown and hands the row its scroll back.
   {
-    w.localStorage.setItem(MENU_KEY, richMenuPayload(Date.now()));
+    w.localStorage.setItem(MENU_KEY, richMenuPayload(w.Date.now()));
     await w.eval(`currentMenuSearch.flightNumber='${FLIGHT}'; currentMenuSearch.date='${DATE}'; openMenuViewerForCabins('${FLIGHT}','${DATE}',['JCL','YCL'])`);
     await wait(200);
     const dd = () => d.getElementById('menu-cabin-menu');
@@ -1072,7 +1073,7 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
   // (two meatless ethnics) falls back to the raw headers — never two
   // identical labels in one dropdown.
   {
-    const multiPayload = (sels) => JSON.stringify({ timestamp: Date.now(), data: {
+    const multiPayload = (sels) => JSON.stringify({ timestamp: w.Date.now(), data: {
       statusCode: 200,
       legs: [{ flightDetails: {
         departureAirportCode: 'SIN', arrivalAirportCode: 'NRT',
@@ -1119,10 +1120,10 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
         departureLocalDate: '2026-12-26 09:20:00', arrivalLocalDate: '2026-12-26 16:05:00'
     }, menu: { language: { EN_UK: { meals: [{ mealServiceName: 'Dinner', selectionDetails: sels }] } } } });
     const selP = (name, cats) => ({ name: name, mealCourses: cats.map((c) => ({ category: c, items: [{ name: 'Dish of ' + c }] })) });
-    const menuFor = (sels) => JSON.stringify({ timestamp: Date.now(), data: { statusCode: 200, legs: [legP(sels)] } });
+    const menuFor = (sels) => JSON.stringify({ timestamp: w.Date.now(), data: { statusCode: 200, legs: [legP(sels)] } });
 
     // the viewer preselects the wanted cabin when the flight publishes it
-    w.localStorage.setItem(CAB2, JSON.stringify({ timestamp: Date.now(), data: { statusCode: 200, aircraftType: '787-10', cabinClasses: ['JCL', 'YCL'], legs: [{ flightDetails: { departureAirportCode: 'SIN', arrivalAirportCode: 'NRT' } }] } }));
+    w.localStorage.setItem(CAB2, JSON.stringify({ timestamp: w.Date.now(), data: { statusCode: 200, aircraftType: '787-10', cabinClasses: ['JCL', 'YCL'], legs: [{ flightDetails: { departureAirportCode: 'SIN', arrivalAirportCode: 'NRT' } }] } }));
     w.localStorage.setItem(`SQ${FLIGHT}:${D2}:JCL`, menuFor([selP('International', ['Main Course'])]));
     w.localStorage.setItem(`SQ${FLIGHT}:${D2}:YCL`, menuFor([selP('International', ['Main Course'])]));
     await w.eval(`openMenuViewerForCabins('${FLIGHT}','${D2}',['JCL','YCL'],'YCL')`);
