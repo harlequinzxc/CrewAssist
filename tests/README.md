@@ -14,6 +14,13 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.71.5:** Generated baseline and progressive JPEG fixtures cover the
+proxy's sniffing and MIME normalisation when SQ labels JPEG as PNG; malformed,
+truncated, oversized, unexpected-host and non-image responses remain rejected.
+The real-Chromium photo workflow checks a JPEG displayed at a PNG path is
+copied and painted in an output PNG, as well as the direct CORS fallback and
+pre-decode dimension bounds. Live SQ and phone saving still require owner tests.
+
 **v1.71.4:** Proxy tests cover fixed signature and coarse-size categories
 for rejected PNGs, non-PNG MIME categories, size boundaries, and no arbitrary
 MIME disclosure; the rejected formats remain rejected. The photo-export

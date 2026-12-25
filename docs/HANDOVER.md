@@ -42,6 +42,21 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.71.5 — JPEG photo support:** Owner supplied the v1.71.4 diagnostic:
+two item candidates returned JPEG signatures behind .png paths and another
+returned HTML. Owner approved adding JPEG support without relaxing host, path,
+byte or dimension constraints. The proxy recognises PNG and JPEG bytes under
+PNG/JPEG MIME, validates bounded image headers and returns the true MIME; the
+browser independently checks headers and dimensions before decoding, checks
+decoded dimensions, and paints the image into the PNG. The JPEG marker parser
+is duplicated in the API and client and must stay in sync. Invalid/truncated
+images, HTML, oversized images and unexpected hosts stay blocked. Existing
+viewer-photo matching, uncertainty flags and diagnostic privacy are preserved.
+Controlled baseline/progressive JPEG fixtures exercise the actual pipeline;
+the user's live photos and phone saving are not yet verified. Cache v364.
+Verification: 27/27 regression suites, 65 API checks, 61 focused browser
+checks, and 601/601 full browser smoke checks.
+
 **v1.71.4 — More specific photo diagnostics:** Owner confirmed the blur is
 correct and shared the v1.71.3 report: two observed photos produced
 `proxy-http-404-invalid-png` and direct network/decode errors; a third item

@@ -3498,7 +3498,7 @@
             }
         }
 
-        var APP_VERSION = '1.71.4'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.71.5'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3520,6 +3520,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.71.5', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Menu images now support safely validated JPEG photos.' }
+            ] },
             { v: '1.71.4', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Photo diagnostics give clearer safe failure details.' }
             ] },
@@ -22896,6 +22899,38 @@ SLOT|Special Lve others`;
             // that source is used; an unverified match is labelled in the PNG.
             return {paths:path ? [path] : [],shown:true,verified:!!match,unsupported:path ? '' : menuPhotoUnsupportedReason(url)};
         }
+        // Keep this parser in sync with jpegSize in api/menu-photo.js. It reads
+        // dimensions before any browser decoder is given the image bytes.
+        function menuPhotoJpegSize(bytes) {
+            if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+            let p = 2, frame = null;
+            while (p < bytes.length) {
+                if (bytes[p++] !== 0xff) return null;
+                while (p < bytes.length && bytes[p] === 0xff) p++;
+                if (p >= bytes.length) return null;
+                const marker = bytes[p++];
+                if (marker === 0x00 || marker === 0xd8 || marker === 0xd9) return null;
+                if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+                if (p + 2 > bytes.length) return null;
+                const length = (bytes[p] << 8) | bytes[p + 1];
+                if (length < 2 || p + length > bytes.length) return null;
+                if ([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker)) {
+                    if (frame || length < 8) return null;
+                    const components = bytes[p + 7];
+                    if (components < 1 || components > 4 || length !== 8 + components * 3) return null;
+                    frame = { height: (bytes[p + 3] << 8) | bytes[p + 4], width: (bytes[p + 5] << 8) | bytes[p + 6] };
+                }
+                if (marker === 0xda) {
+                    if (!frame || length < 8 || p + length >= bytes.length) return null;
+                    const components = bytes[p + 2];
+                    if (components < 1 || components > 4 || length !== 6 + components * 2) return null;
+                    for (let i = bytes.length - 2; i >= p + length; i--) if (bytes[i] === 0xff && bytes[i + 1] === 0xd9) return frame;
+                    return null;
+                }
+                p += length;
+            }
+            return null;
+        }
         async function menuPhotoLoad(paths, deadline, report, trace) {
             const note = text => { if (trace && trace.length < 24) trace.push(text); };
             if (!navigator.onLine) { note('offline'); if (report) report.failed=true; return null; }
@@ -22913,7 +22948,7 @@ SLOT|Special Lve others`;
                         let response,blob;
                         try {
                             response=await fetch(direct ? 'https://inflightmenu.singaporeair.com'+path : '/api/menu-photo?path='+encodeURIComponent(path),{signal:controller.signal,credentials:'omit'});
-                            if (!response.ok || !(response.headers.get('content-type') || '').toLowerCase().startsWith('image/png')) {
+                            if (!response.ok || !/^image\/(?:png|jpeg)(?:\s*;|$)/i.test(response.headers.get('content-type') || '')) {
                                 const reason=!direct && response.headers.get('x-menu-photo-result');
                                 const detail=!direct && response.headers.get('x-menu-photo-detail');
                                 const safeDetail=detail && /^(?:mime-(?:jpeg|webp|gif|html|json|avif|other|missing)|(?:empty|png-prefix|png-header|jpeg|webp|gif|gzip|markup|other)-(?:empty|under-24b|under-1k|under-64k|under-1m|at-least-1m))$/.test(detail);
@@ -22926,18 +22961,28 @@ SLOT|Special Lve others`;
                             if (response.body && response.body.getReader) {
                                 const reader=response.body.getReader(),chunks=[];let total=0,tooLarge=false;
                                 while (true) { const chunk=await reader.read();if(chunk.done)break;total+=chunk.value.byteLength;if(total>limit){tooLarge=true;await reader.cancel();break;}chunks.push(chunk.value); }
-                                if(tooLarge){note(mode+'-too-large');continue;} blob=new Blob(chunks,{type:'image/png'});
+                                if(tooLarge){note(mode+'-too-large');continue;} blob=new Blob(chunks);
                             } else {
                                 if (!declared || declared>limit) { note(mode+'-no-readable-body'); continue; }
                                 blob=await response.blob();
                             }
                         } finally { clearTimeout(timer); }
                         if (blob.size<24 || blob.size>4*1024*1024) { note(mode+'-invalid-size'); continue; }
-                        const head=new DataView(await blob.slice(0,24).arrayBuffer());
-                        if (head.getUint32(0)!==0x89504e47 || head.getUint32(4)!==0x0d0a1a0a || head.getUint32(12)!==0x49484452 || !head.getUint32(16) || !head.getUint32(20) || head.getUint32(16)*head.getUint32(20)>16000000) { note(mode+'-invalid-png'); continue; }
-                        obj=URL.createObjectURL(blob);
+                        const buffer=await blob.arrayBuffer(), bytes=new Uint8Array(buffer), head=new DataView(buffer);
+                        let dimensions, imageType;
+                        if (head.getUint32(0)===0x89504e47 && head.getUint32(4)===0x0d0a1a0a && head.getUint32(12)===0x49484452) {
+                            dimensions={width:head.getUint32(16),height:head.getUint32(20)}; imageType='image/png';
+                        } else {
+                            dimensions=menuPhotoJpegSize(bytes); if(dimensions) imageType='image/jpeg';
+                        }
+                        if (!dimensions) { note(mode+'-invalid-image'); continue; }
+                        if (!dimensions.width || !dimensions.height || dimensions.width*dimensions.height>16000000) { note(mode+'-invalid-dimensions'); continue; }
+                        // The SQ URL or response MIME can say PNG while bytes are JPEG.
+                        obj=URL.createObjectURL(new Blob([buffer],{type:imageType}));
                         const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=obj;});
-                        URL.revokeObjectURL(obj); obj=''; if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 16000000) { note(mode+'-invalid-dimensions'); continue; } note(mode+'-ok'); return img;
+                        URL.revokeObjectURL(obj); obj='';
+                        if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 16000000) { note(mode+'-invalid-dimensions'); continue; }
+                        note(mode+'-ok'); return img;
                     } catch(e) { if (obj) URL.revokeObjectURL(obj); note(mode+(e && e.name==='AbortError'?'-timeout':'-network-or-decode-error')); if (!direct) transportFailed=true; }
                 }
             }

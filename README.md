@@ -33,7 +33,7 @@ Saved flights show qualifying Singapore reports and arrivals for after-hours tra
 ## Tech Stack
 
 - **Frontend:** HTML5, CSS3, vanilla JavaScript. Almost all UI and logic is a single `index.html`. Tailwind ships as a **compiled stylesheet** (`tw.css`, rebuilt from `tw.config.cjs` — no CDN runtime); Lucide icons.
-- **Backend / proxy:** one Node.js Vercel serverless function (`api/sq.js`) for SQ `getcabin` and `menu` only, with a shared server-side cache in front of the upstream (repeat lookups answer fast; a cached copy says how old it is). SQ CORS allowlists `inflightmenu.singaporeair.com`, so the browser cannot read the JSON directly; images are plain `<img src>` to that host (not CORS-gated).
+- **Backend / proxy:** `api/sq.js` handles SQ `getcabin` and `menu`, with a shared server-side cache. The viewer displays official images directly; `api/menu-photo.js` provides a constrained same-origin photo transport for image exports, with PNG and JPEG validation. Browser-only fallback works only where SQ permits cross-origin reads.
 - **Data:** airport IATA list and regions inlined in `index.html`. `rates.json` is a timeline of period snapshots (network-first) — a duty prices with the agreement in force on its day; developer mode can save device overrides (which win for every date) and export/import JSON.
 - **Architecture:** installable PWA (service worker, web manifest). The worker precaches the shell, `rates.json`, `ops.json` and the CDN runtime deps with retries, and runs network-first for documents, rates and the ops switch. `APP_VERSION` shows on onboarding — a deploy mismatch means cache, not code. `APP_CHANGELOG` (newest first) drives both the What's New overlay and Settings → Changelog, which is the record of what changed and when.
 
