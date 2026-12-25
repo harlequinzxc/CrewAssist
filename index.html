@@ -1285,7 +1285,7 @@
         .ca-year-action { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .25s ease, opacity .25s ease; }
         .ca-year-action.ca-on { grid-template-rows:1fr; opacity:1; }
         .ca-year-action > div { min-height:0; overflow:hidden; }
-        .ca-year-action button { margin-top:12px; min-height:44px; width:100%; border:1px solid rgba(26,19,0,.25); border-radius:12px; color:#1a1300; font-weight:700; font-size:12px; }
+        .ca-year-action button { margin-top:12px; min-height:44px; width:100%; border:1px solid rgba(26,19,0,.25); border-radius:12px; color:#1a1300; font-weight:700; font-size:12px; text-transform:uppercase; }
         .ca-work-card { position:relative; }
         .ca-work-open { position:absolute; inset:0; width:100%; border:0; background:transparent; border-radius:12px; cursor:pointer; }
         .ca-arch-worktoggle { position:relative; z-index:1; }
@@ -3475,7 +3475,7 @@
             }
         }
 
-        var APP_VERSION = '1.68.2'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.68.3'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3497,6 +3497,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.68.3', d: '2026-09-15', items: [
+                { c: 'imp', t: 'The year summary button matches the earnings card.' }
+            ] },
             { v: '1.68.2', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Work-hours history has clearer spacing.' }
             ] },

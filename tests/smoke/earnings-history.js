@@ -13,7 +13,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await page.evaluateOnNewDocument(()=>{
    const D=Date,f=D.parse('2026-12-16T02:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};
    localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'Male',rank:'FS',basicSalary:4000}));
-   localStorage.setItem('crewAssist.wnSeen','1.68.2');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
+   localStorage.setItem('crewAssist.wnSeen','1.68.3');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
    localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'a',monthKey:'2026-12',sectorDate:'2026-12-20',amount:300,detail:{ifaTotal:200,lmaTotal:100}}]));
    localStorage.setItem('crewAssist.dutyDays',JSON.stringify({'2024-04':[{ymd:'2024-04-01',kind:'off'}], '2027-10':[{ymd:'2027-10-01',kind:'off'}]}));
    localStorage.setItem('crewAssist.allFlights',JSON.stringify({'2026-12':[{fn:'1',dep:'SIN',arr:'KUL',ymd:'2026-12-20',stdYmd:'2026-12-20',staYmd:'2026-12-20',std:'10:00',sta:'11:00'},{fn:'2',dep:'KUL',arr:'SIN',ymd:'2026-12-20',stdYmd:'2026-12-20',staYmd:'2026-12-20',std:'12:00',sta:'13:00'}]}));
@@ -53,6 +53,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   check(await page.evaluate(()=>document.querySelector('.ca-history-values').textContent.includes('2027')),'previous wraps to newest saved roster year');
   await page.evaluate(()=>{closeArchSub();document.querySelector('[data-scope="year"]').click();document.getElementById('ca-arch-year-summary').click()});await sleep(500);
   check(await page.evaluate(()=>document.getElementById('ca-arch-sub-title').textContent==='2026 summary'),'summary preserves main selected year');
+  check(await page.evaluate(()=>getComputedStyle(document.getElementById('ca-arch-year-summary')).textTransform==='uppercase' && document.getElementById('ca-arch-year-summary').textContent.trim()==='Year summary'),'summary action is visually uppercase while retaining its readable name');
   for(const width of [320,390,430]){
    await page.setViewport({width,height:720,hasTouch:true});await sleep(150);
    check(await page.evaluate(()=>{const b=document.getElementById('ca-arch-sub-body');return b.scrollWidth<=b.clientWidth+1&&b.textContent.includes('4h 30m')&&b.textContent.includes('Coverage cannot be confirmed')}),width+'px summary fits and explains coverage');
