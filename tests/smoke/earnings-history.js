@@ -13,8 +13,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await page.evaluateOnNewDocument(()=>{
    const D=Date,f=D.parse('2026-12-16T02:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};
    localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'Male',rank:'FS',basicSalary:4000}));
-   localStorage.setItem('crewAssist.wnSeen','1.68.0');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
+   localStorage.setItem('crewAssist.wnSeen','1.68.1');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
    localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'a',monthKey:'2026-12',sectorDate:'2026-12-20',amount:300,detail:{ifaTotal:200,lmaTotal:100}}]));
+   localStorage.setItem('crewAssist.dutyDays',JSON.stringify({'2024-04':[{ymd:'2024-04-01',kind:'off'}], '2027-10':[{ymd:'2027-10-01',kind:'off'}]}));
    localStorage.setItem('crewAssist.allFlights',JSON.stringify({'2026-12':[{fn:'1',dep:'SIN',arr:'KUL',ymd:'2026-12-20',stdYmd:'2026-12-20',staYmd:'2026-12-20',std:'10:00',sta:'11:00'},{fn:'2',dep:'KUL',arr:'SIN',ymd:'2026-12-20',stdYmd:'2026-12-20',staYmd:'2026-12-20',std:'12:00',sta:'13:00'}]}));
   });
   await page.goto('http://127.0.0.1:8799/',{waitUntil:'domcontentloaded'});
@@ -32,11 +33,21 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    const x=await page.evaluate(()=>{const sheet=document.getElementById('ca-arch-sub-sheet'),body=document.getElementById('ca-arch-sub-body'),graph=document.querySelector('.ca-history-graph'),buttons=[...document.querySelectorAll('.ca-history-month')],r=graph.getBoundingClientRect();return {sheet:sheet.getBoundingClientRect().width,scroll:body.scrollWidth,client:body.clientWidth,graph:r.width,monthCount:buttons.length,touchWidth:buttons[0].getBoundingClientRect().width,graphScroll:graph.scrollWidth,graphClient:graph.clientWidth,selected:document.querySelector('.ca-history-values').textContent}});
    check(x.scroll<=x.client+1 && x.touchWidth>=44 && x.graphScroll>x.graphClient && x.monthCount===12,width+'px graph fits sheet: '+JSON.stringify(x));
    check(x.selected.includes('4h 30m'),width+'px selected work value visible');
+   const fonts=await page.evaluate(()=>{const sel=['.ca-history-nav strong','.ca-history-values','.ca-history-legend','.ca-history-note','.ca-history-label','.ca-history-hint'];return sel.map(s=>{const c=getComputedStyle(document.querySelector(s));return {family:c.fontFamily,size:parseFloat(c.fontSize)}})});
+   check(fonts.every(f=>f.family===fonts[0].family) && fonts.map(f=>f.size).join(',')==='14,14,12,14,11,12',width+'px history uses one font and a clear size hierarchy');
+  }
+  for(const dark of [false,true]) {
+   const valid=await page.evaluate(dark=>{document.documentElement.classList.toggle('dark',dark); const a=document.querySelector('.ca-history-values'),b=document.getElementById('ca-arch-sub-body'); return getComputedStyle(a).fontSize==='14px' && b.scrollWidth<=b.clientWidth+1;},dark);
+   check(valid,(dark?'dark':'light')+' theme keeps readable values without overflow');
   }
   await page.evaluate(()=>document.querySelector('[data-month="1"]').click());
   check(await page.evaluate(()=>document.querySelector('.ca-history-values').textContent.includes('Incomplete')),'missing month marked incomplete');
   await page.evaluate(()=>document.querySelector('[data-year="1"]').click());
   check(await page.evaluate(()=>document.querySelector('.ca-history-values').textContent.includes('No data yet')),'future month marked no data');
+  await page.evaluate(()=>document.querySelector('[data-year="1"]').click());
+  check(await page.evaluate(()=>document.querySelector('.ca-history-values').textContent.includes('2024')),'next wraps to oldest saved roster year');
+  await page.evaluate(()=>document.querySelector('[data-year="-1"]').click());
+  check(await page.evaluate(()=>document.querySelector('.ca-history-values').textContent.includes('2027')),'previous wraps to newest saved roster year');
   await page.evaluate(()=>{closeArchSub();document.querySelector('[data-scope="year"]').click();document.getElementById('ca-arch-year-summary').click()});await sleep(500);
   check(await page.evaluate(()=>document.getElementById('ca-arch-sub-title').textContent==='2026 summary'),'summary preserves main selected year');
   for(const width of [320,390,430]){
