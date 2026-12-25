@@ -10,7 +10,8 @@ export default async function handler(req, res) {
     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 10000);
     try {
         const response = await fetch(HOST + path, { signal: controller.signal, redirect: 'manual' });
-        if (!response.ok || !/^image\/png(?:\s*;|$)/i.test(response.headers.get('content-type') || '')) return res.status(404).json({ error: 'Photo unavailable' });
+        if (!response.ok) return res.status(response.status === 404 ? 404 : 502).json({ error: response.status === 404 ? 'Photo unavailable' : 'Photo source could not be reached' });
+        if (!/^image\/png(?:\s*;|$)/i.test(response.headers.get('content-type') || '')) return res.status(404).json({ error: 'Photo unavailable' });
         const declared = Number(response.headers.get('content-length') || 0);
         if (declared > MAX_BYTES) return res.status(413).json({ error: 'Photo too large' });
         const reader = response.body && response.body.getReader();
