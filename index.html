@@ -350,6 +350,7 @@
             color: var(--text-main);
             transition: background-color 0.3s ease, color 0.3s ease;
             overflow: hidden;
+            text-wrap: pretty;
             -webkit-tap-highlight-color: transparent;
             /* v1.48.2 (owner order): no text highlighting anywhere in the
                app - a press-and-hold (mobile) or a drag (desktop) selects
@@ -361,6 +362,11 @@
             user-select: none;
             -webkit-touch-callout: none;
         }
+        /* Balance short titles; descriptive copy inherits pretty wrapping from body. */
+        h1, h2, h3, h4, h5, h6, [role="heading"], button, legend, [id$="-title"], [class*="-title"], [class*="-heading"], .ca-mi-service strong, .menu-dish > div > .font-bold {
+            text-wrap: balance;
+        }
+        p, .menu-desc-text, .ca-mi-note { text-wrap: pretty; }
         input, textarea, select {
             -webkit-user-select: text;
             user-select: text;
@@ -1320,6 +1326,7 @@
         .ca-mi-note { font-size:12px; line-height:1.5; color:var(--arch-muted); }
         @keyframes caMiAppear { from { opacity:0; } to { opacity:1; } }
         .ca-mi-group { animation:caMiAppear .2s ease; border:1px solid var(--arch-surface-border); border-radius:12px; padding:12px; background:var(--arch-surface); }
+        .ca-mi-cabins-title { font-size:14px; font-weight:700; line-height:1.4; }
         .ca-mi-filters { display:flex; flex-wrap:wrap; gap:8px; }
         .ca-mi-filters label { display:flex; flex:1 1 130px; flex-direction:column; gap:4px; font-size:12px; font-weight:700; }
         .ca-mi-filters select { min-width:0; min-height:44px; border:1px solid var(--arch-surface-border); border-radius:10px; padding:8px; color:inherit; background:var(--arch-surface); font-size:14px; }
@@ -3494,7 +3501,7 @@
             }
         }
 
-        var APP_VERSION = '1.70.1'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.71.0'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3516,6 +3523,11 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.71.0', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Headings and descriptions wrap more neatly.' },
+                { c: 'fix', t: 'Menu image cabin labels stay inside their box.' },
+                { c: 'imp', t: 'Image exports prioritise verified photos shown in the menu.' }
+            ] },
             { v: '1.70.1', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Menu images show dish names above their photos.' },
                 { c: 'imp', t: 'Menu photo retrieval has an additional safe fallback.' }
@@ -20600,6 +20612,11 @@ SLOT|Special Lve others`;
         // Inflight Menu Viewer Logic (Step 5)
 
         var currentMenuSearch = { flightNumber: '', date: '', cabins: [], selectedCabin: '', selectedSector: '', imageByName: Object.create(null), imageIdByName: Object.create(null) }; // var: the sector-filter state is reachable by the tests
+        const menuViewedPhotoUrls = new Map();
+        function menuPhotoViewKey(flight,date,sector,cabin,meal,selection,kind,course,item,raw) {
+            const row=printItemFromRaw(raw) || {};
+            return JSON.stringify([String(flight),String(date),String(sector),String(cabin),meal,selection,kind,course,item, String(raw && (raw.id || raw.itemId) || ''),row.name || '',row.desc || '']);
+        }
         let menuViewState = { category: 'meals', mealTab: 0 };
         let currentMealServices = [];
         let menuLoadGen = 0;
@@ -21240,7 +21257,7 @@ SLOT|Special Lve others`;
             `;
         }
 
-        function menuItemRow(name, description, iconsHtml, imageUrl) {
+        function menuItemRow(name, description, iconsHtml, imageUrl, viewKey) {
             const cands = Array.isArray(imageUrl) ? imageUrl.filter(Boolean) : (imageUrl ? [imageUrl] : []);
             const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
             if (!cands.length) {
@@ -21257,7 +21274,7 @@ SLOT|Special Lve others`;
             return `
                 <div class="menu-dish flex gap-3 items-start">
                     <button type="button" class="menu-thumb shrink-0 rounded-lg overflow-hidden bg-black/10" data-full="${first}" aria-label="View photo">
-                        <img src="${first}" class="w-16 h-16 object-cover pointer-events-none" alt="" loading="lazy" referrerpolicy="no-referrer" data-dish="${esc(name || '')}" data-cands="${dataCands}" data-ci="0" onload="menuThumbRemember(this)" onerror="menuThumbNext(this)">
+                        <img src="${first}" class="w-16 h-16 object-cover pointer-events-none" alt="" loading="lazy" referrerpolicy="no-referrer" data-dish="${esc(name || '')}" data-photo-key="${esc(viewKey ? encodeURIComponent(viewKey) : '')}" data-cands="${dataCands}" data-ci="0" onload="menuThumbRemember(this)" onerror="menuThumbNext(this)">
                     </button>
                     <div class="min-w-0 flex-1">
                         <div class="font-bold text-sm leading-tight flex flex-wrap gap-2 items-center">${name || ''} ${iconsHtml || ''}</div>
@@ -21369,6 +21386,7 @@ SLOT|Special Lve others`;
         function menuThumbRemember(img) {
             if (!img || !img.src) return;
             rememberMenuPhoto(img.getAttribute('data-dish'), img.currentSrc || img.src, '', true);
+            try { const k=decodeURIComponent(img.getAttribute('data-photo-key') || ''); if(k) { if(menuViewedPhotoUrls.size>=512)menuViewedPhotoUrls.delete(menuViewedPhotoUrls.keys().next().value); menuViewedPhotoUrls.set(k,img.currentSrc || img.src); } } catch(e) {}
         }
 
         function menuThumbNext(img) {
@@ -21950,7 +21968,7 @@ SLOT|Special Lve others`;
                             }
 
                             if (selection.mealCourses) {
-                                selection.mealCourses.forEach(course => {
+                                selection.mealCourses.forEach((course, courseIdx) => {
                                     const dishCount = (course.items || []).length;
                                     const choiceLine = dishCount >= 2
                                         ? `<div class="italic text-xs text-gray-500 dark:text-gray-400 text-center">Choose one of ${dishCount}</div>`
@@ -21959,14 +21977,15 @@ SLOT|Special Lve others`;
 
                                     if (course.items) {
                                         const dishParts = [];
-                                        course.items.forEach(item => {
+                                        course.items.forEach((item, itemIdx) => {
                                             const desc = [item.description, item.footnote].filter(Boolean).map(cleanMenuText).filter(Boolean).join(' ');
                                             const dishName = cleanMenuText(item.name || item.title || item.itemName || '');
                                             dishParts.push(menuItemRow(
                                                 dishName,
                                                 desc,
                                                 menuItemIcons(item),
-                                                photoCandidates(item, course, selection)
+                                                photoCandidates(item, course, selection),
+                                                menuPhotoViewKey(currentMenuSearch.flightNumber,currentMenuSearch.date,currentMenuSearch.selectedSector,currentMenuSearch.selectedCabin,idx,selIdx,'course',courseIdx,itemIdx,item)
                                             ));
                                         });
                                         courseHtml += menuItemsWrap(dishParts);
@@ -21980,10 +21999,10 @@ SLOT|Special Lve others`;
                             if (breads.length) {
                                 let breadHtml = menuHairlineTitle('Bakery & Warm Breads');
                                 const breadParts = [];
-                                breads.forEach(b => {
+                                breads.forEach((b, breadIdx) => {
                                     const title = cleanMenuText(b.name || b.title || b.itemName || '');
                                     if (!title) return;
-                                    breadParts.push(menuItemRow(title, cleanMenuText(b.description || ''), '', photoCandidates(b, selection, meal)));
+                                    breadParts.push(menuItemRow(title, cleanMenuText(b.description || ''), '', photoCandidates(b, selection, meal), menuPhotoViewKey(currentMenuSearch.flightNumber,currentMenuSearch.date,currentMenuSearch.selectedSector,currentMenuSearch.selectedCabin,idx,selIdx,'bread',0,breadIdx,b)));
                                 });
                                 breadHtml += menuItemsWrap(breadParts);
                                 selDiv.insertAdjacentHTML('beforeend', menuCourseCard(breadHtml));
@@ -22732,16 +22751,16 @@ SLOT|Special Lve others`;
                     const fd = leg.flightDetails || {}, sector = (fd.departureAirportCode || '') + '-' + (fd.arrivalAirportCode || '');
                     if (request.sectors.length && !request.sectors.includes(sector)) return;
                     const en = extractEnUkBlock(leg, 'menu');
-                    ((en && en.meals) || []).forEach(meal => {
+                    ((en && en.meals) || []).forEach((meal,mealIndex) => {
                         const items = [];
-                        function take(raw, course) {
+                        function take(raw, course, viewKey) {
                             const row = printItemFromRaw(raw); if (!row) return;
-                            items.push({name:row.name, desc:row.desc, course:cleanMenuText(course || ''), paths:menuPhotoPaths(raw,cabin), selected:true});
+                            items.push({name:row.name, desc:row.desc, course:cleanMenuText(course || ''), paths:menuPhotoPaths(raw,cabin), viewKey:viewKey, selected:true});
                         }
                         (meal.selectionDetails || []).forEach((sel,i) => {
-                            (sel.mealCourses || []).forEach(course => (course.items || []).forEach(item => take(item, course.category)));
+                            (sel.mealCourses || []).forEach((course,courseIndex) => (course.items || []).forEach((item,itemIndex) => take(item, course.category, menuPhotoViewKey(request.fn,request.ymd,sector,cabin,mealIndex,i,'course',courseIndex,itemIndex,item))));
                             const bread = Array.isArray(sel.breadDetails) && sel.breadDetails.length ? sel.breadDetails : (i === 0 ? meal.breadDetails || [] : []);
-                            bread.forEach(item => take(item,'Bread'));
+                            bread.forEach((item,itemIndex) => take(item,'Bread',menuPhotoViewKey(request.fn,request.ymd,sector,cabin,mealIndex,i,'bread',0,itemIndex,item)));
                         });
                         if (items.length) groups.push({flight:request.fn,date:request.ymd,sector:sector,cabin:cabin,cabinName:menuPhotoCabinName(cabin,request.aircraft),service:cleanMenuText(meal.mealServiceName || 'Meal'),items:items,selected:true});
                     });
@@ -22789,7 +22808,7 @@ SLOT|Special Lve others`;
             const cabins=state.cabins || Array.from(new Set(state.groups.map(g=>g.cabin)));
             body.innerHTML = '<p class="ca-mi-note">Choose services and dishes. Preparing photos needs an internet connection. Unavailable photos are labelled.</p>'
                 + '<div class="ca-mi-filters"><label>Flight<select id="ca-mi-filter-flight">'+options(flights,state.filterFlight,'All flights')+'</select></label><label>Sector<select id="ca-mi-filter-sector">'+options(sectors,state.filterSector,'All sectors')+'</select></label></div>'
-                + '<fieldset class="ca-mi-group"><legend>Cabins</legend>'+cabins.map(code=>{const g=state.groups.find(x=>x.cabin===code),label=g ? g.cabinName : menuPhotoCabinName(code,'');return '<label class="ca-mi-service"><input type="checkbox" data-mi-cabin="'+escape(code)+'" '+(state.selectedCabins.has(code)?'checked':'')+(g?'':' disabled')+'><span>'+escape(label)+(g?'':(state.unavailableCabins && state.unavailableCabins.has(code)?' · Menu unavailable':' · No matching services'))+'</span></label>';}).join('')+'</fieldset>'
+                + '<div class="ca-mi-group" role="group" aria-labelledby="ca-mi-cabins-title"><div id="ca-mi-cabins-title" class="ca-mi-cabins-title">Cabins</div>'+cabins.map(code=>{const g=state.groups.find(x=>x.cabin===code),label=g ? g.cabinName : menuPhotoCabinName(code,'');return '<label class="ca-mi-service"><input type="checkbox" data-mi-cabin="'+escape(code)+'" '+(state.selectedCabins.has(code)?'checked':'')+(g?'':' disabled')+'><span>'+escape(label)+(g?'':(state.unavailableCabins && state.unavailableCabins.has(code)?' · Menu unavailable':' · No matching services'))+'</span></label>';}).join('')+'</div>'
                 + (state.groups.length && !state.groups.some(g=>menuPhotoVisible(state,g)) ? '<p class="ca-mi-note">No meal services match this selection.</p>' : '')
                 + (state.failed ? '<p class="ca-mi-note">Some menus could not be loaded. Only available menus are shown.</p>' : '')
                 + (state.stale ? '<p class="ca-mi-note">Some saved menu data may be out of date.</p>' : '')
@@ -22803,6 +22822,15 @@ SLOT|Special Lve others`;
             body.querySelectorAll('[data-mi-item]').forEach(el=>el.addEventListener('change',()=>{const p=el.dataset.miItem.split(':').map(Number),g=state.groups[p[0]];g.items[p[1]].selected=el.checked;g.selected=g.items.some(i=>i.selected);const check=body.querySelector('[data-mi-group="'+p[0]+'"]');check.checked=g.selected;check.indeterminate=g.selected && g.items.some(i=>!i.selected);sync();}));
             body.querySelectorAll('[data-mi-group]').forEach(el=>{const g=state.groups[Number(el.dataset.miGroup)];el.indeterminate=g.selected && g.items.some(i=>!i.selected);});
             body.querySelector('#ca-mi-preview').addEventListener('click',()=>menuPhotoMakePreviews(state,session)); sync();
+        }
+        function menuPhotoObserved(item) {
+            const url=item.viewKey && menuViewedPhotoUrls.get(item.viewKey);
+            if (!url) return {paths:item.paths,shown:false,verified:false};
+            let path='';
+            try { const u=new URL(url);if(u.origin==='https://inflightmenu.singaporeair.com')path=u.pathname; } catch(e) {}
+            // A displayed URL is only reusable if this exact dish itself offers it.
+            const match=path && item.paths.find(p=>p.toLowerCase()===path.toLowerCase());
+            return {paths:match ? [path,...item.paths.filter(p=>p!==match)] : item.paths, shown:true,verified:!!match};
         }
         async function menuPhotoLoad(paths, deadline, report) {
             if (!navigator.onLine) { if (report) report.failed=true; return null; }
@@ -22877,17 +22905,17 @@ SLOT|Special Lve others`;
                 const report={failed:!navigator.onLine}; const batches=chosen.map(group=>({group:group,items:group.items.filter(i=>i.selected),images:[]}));
                 const jobs=[]; batches.forEach(batch=>batch.items.forEach((item,i)=>jobs.push({batch:batch,item:item,index:i})));
                 let next=0;const inflight=new Map();
-                await Promise.all(Array.from({length:Math.min(6,jobs.length)},async()=>{while(next<jobs.length){const job=jobs[next++],key=job.item.paths.join('\n');let image=state.photoCache.get(key);if(!image && key){let promise=inflight.get(key);if(!promise){promise=menuPhotoLoad(job.item.paths,deadline,report);inflight.set(key,promise);}image=await promise;if(image)state.photoCache.set(key,image);}job.batch.images[job.index]=image || null;}}));
+                await Promise.all(Array.from({length:Math.min(6,jobs.length)},async()=>{while(next<jobs.length){const job=jobs[next++],observed=menuPhotoObserved(job.item),key=observed.paths.join('\n');let image=state.photoCache.get(key);if(!image && key){let promise=inflight.get(key);if(!promise){promise=menuPhotoLoad(observed.paths,deadline,report);inflight.set(key,promise);}image=await promise;if(image)state.photoCache.set(key,image);}if(!image && observed.shown){if(observed.verified)report.viewerBlocked=true;else report.viewerUnverified=true;}job.batch.images[job.index]=image || null;}}));
                 for(const batch of batches){if(session!==menuPhotoSession || archEl('ca-arch-sub').classList.contains('hidden'))return;outputs.push(...await menuPhotoRender(batch.group,batch.items,batch.images));}
                 const used=new Set(); outputs.forEach(o=>{let name=o.name,n=2;while(used.has(name))name=o.name.replace(/\.png$/, '-'+(n++)+'.png');o.name=name;used.add(name);});
-                state.outputs=outputs;state.photoFetchFailed=report.failed;menuPhotoPreview(state,session);
+                state.outputs=outputs;state.photoFetchFailed=report.failed;state.viewerBlocked=report.viewerBlocked;state.viewerUnverified=report.viewerUnverified;menuPhotoPreview(state,session);
             }catch(e){body.innerHTML='<p class="ca-mi-note">Could not prepare the images: '+rosterEsc(String(e.message || e))+'</p><button type="button" id="ca-mi-back" class="ca-mi-secondary">Back to selection</button>';body.querySelector('#ca-mi-back').onclick=()=>menuPhotoSelection(state,session);}
         }
         function menuPhotoPreview(state,session) {
             const body=archEl('ca-arch-sub-body');if(!body || session!==menuPhotoSession)return;
             menuPhotoUrls.forEach(u=>URL.revokeObjectURL(u));
             const urls=state.outputs.map(o=>URL.createObjectURL(o.blob)); menuPhotoUrls=urls;
-            body.innerHTML='<p class="ca-mi-note">Check the photos before saving. Some dishes may not have an available photo.</p>' + (state.photoFetchFailed ? '<p class="ca-mi-note">Some photos could not be fetched. Check your connection and try again.</p>' : '') + state.outputs.map((o,i)=>'<section class="ca-mi-group"><strong>'+rosterEsc(o.label)+'</strong>'+(o.missing?'<p class="ca-mi-note">'+o.missing+' photo'+(o.missing===1?'':'s')+' unavailable</p>':'')+'<img class="ca-mi-preview" src="'+urls[i]+'" alt="Preview of '+rosterEsc(o.label)+'"><button type="button" class="ca-mi-secondary" data-mi-save="'+i+'">Save image</button></section>').join('')
+            body.innerHTML='<p class="ca-mi-note">Check the photos before saving. Some dishes may not have an available photo.</p>' + (state.photoFetchFailed ? '<p class="ca-mi-note">Some photos could not be fetched. Check your connection and try again.</p>' : '') + (state.viewerBlocked ? '<p class="ca-mi-note">Some photos visible in Inflight Menu could not be copied into the images.</p>' : '') + (state.viewerUnverified ? '<p class="ca-mi-note">Some viewer photos could not be verified for the selected dish or cabin and were not included.</p>' : '') + state.outputs.map((o,i)=>'<section class="ca-mi-group"><strong>'+rosterEsc(o.label)+'</strong>'+(o.missing?'<p class="ca-mi-note">'+o.missing+' photo'+(o.missing===1?'':'s')+' unavailable</p>':'')+'<img class="ca-mi-preview" src="'+urls[i]+'" alt="Preview of '+rosterEsc(o.label)+'"><button type="button" class="ca-mi-secondary" data-mi-save="'+i+'">Save image</button></section>').join('')
                 + (state.outputs.length>1?'<button type="button" class="ca-mi-primary" id="ca-mi-save-all">Save all images</button>':'')+'<button type="button" class="ca-mi-secondary" id="ca-mi-edit">Change selection</button>';
             body.querySelectorAll('[data-mi-save]').forEach(b=>b.addEventListener('click',()=>{const o=state.outputs[Number(b.dataset.miSave)];exportFile(o.blob,o.name);}));
             const all=body.querySelector('#ca-mi-save-all');if(all)all.addEventListener('click',async()=>{const files=state.outputs.map(o=>new File([o.blob],o.name,{type:'image/png'}));if(navigator.share && navigator.canShare && navigator.canShare({files:files})){try{await navigator.share({files:files,title:'Menu images'});}catch(e){if(!e || e.name!=='AbortError')appAlert('Could not share all images. Save each image individually.');}}else appAlert('Your device cannot share these images together. Save each image individually.');});

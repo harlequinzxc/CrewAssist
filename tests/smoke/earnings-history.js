@@ -13,7 +13,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await page.evaluateOnNewDocument(()=>{
    const D=Date,f=D.parse('2026-12-16T02:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};
    localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'Male',rank:'FS',basicSalary:4000}));
-   localStorage.setItem('crewAssist.wnSeen','1.70.1');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
+   localStorage.setItem('crewAssist.wnSeen','1.71.0');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
    localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'a',monthKey:'2026-12',sectorDate:'2026-12-20',amount:300,detail:{ifaTotal:200,lmaTotal:100}}]));
    localStorage.setItem('crewAssist.dutyDays',JSON.stringify({'2024-04':[{ymd:'2024-04-01',kind:'off'}], '2027-10':[{ymd:'2027-10-01',kind:'off'}]}));
    localStorage.setItem('crewAssist.allFlights',JSON.stringify({'2026-12':[{fn:'1',dep:'SIN',arr:'KUL',ymd:'2026-12-20',stdYmd:'2026-12-20',staYmd:'2026-12-20',std:'10:00',sta:'11:00'},{fn:'2',dep:'KUL',arr:'SIN',ymd:'2026-12-20',stdYmd:'2026-12-20',staYmd:'2026-12-20',std:'12:00',sta:'13:00'}]}));

@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.71.0:** Menu export tests verify displayed-image provenance is scoped to flight/date/sector/cabin and exact item, same-name/cross-cabin images are not substituted, and a verified image is prioritised. Focused Chromium checks real loaded viewer thumbnails, diagnostic notices, cabin title containment at phone widths and CSS heading/body wrapping, plus image export and printer return. Live SQ data and phone rendering remain owner checks.
+
 **v1.70.1:** The photo proxy and model tests cover safe path boundaries; `smoke/menu-photo-export.js` tests CORS-permitted direct fallback using controlled fixtures, title/photo/description order, and the full-width chat action. Live SQ/CORS results and the reported menu remain for device verification.
 
 **v1.70.0:** `menu-photo-export.test.js` verifies independent cabin checkboxes, empty-selection gating and preserved dish choices. `smoke/menu-photo-export.js` tests the viewer entry with two cabin fixtures, selection and export, plus both X/outside printer returns and direct-printer close behaviour.
