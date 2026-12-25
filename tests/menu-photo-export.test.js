@@ -15,6 +15,7 @@ const {R,boot,APP,wait}=require('./_harness');
  let photoCalls=0;const originalFetch=w.fetch;w.fetch=async()=>{photoCalls++;throw Error('not expected')};
  R.eq(await w.menuPhotoLoad(paths,w.Date.now()-1),null,'expired photo deadline returns unavailable');
  R.eq(photoCalls,0,'deadline does not start extra network requests');
+ R.eq(await w.menuPhotoLoad(['/fabs/IFE/INFM/JCL/HIGH/DH021259_FCL.png'],w.Date.now()+30000),null,'transport rejects mismatched cabin paths');R.eq(photoCalls,0,'invalid cabin path is never fetched');
  let report={failed:false};await w.menuPhotoLoad(paths,w.Date.now()-1,report);R.ok(report.failed,'deadline expiry is reported as a fetch failure');
  Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});R.eq(await w.menuPhotoLoad(paths,w.Date.now()+30000),null,'offline photo is honestly unavailable');R.eq(photoCalls,0,'offline skips photo requests');
  Object.defineProperty(w.navigator,'onLine',{configurable:true,value:true});w.fetch=originalFetch;

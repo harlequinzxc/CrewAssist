@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     if (!match || match[1].toUpperCase() !== match[4].toUpperCase()) return res.status(400).json({ error: 'Invalid image path' });
     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 10000);
     try {
-        const response = await fetch(HOST + path, { signal: controller.signal, redirect: 'manual' });
+        const response = await fetch(HOST + path, { signal: controller.signal, redirect: 'manual', headers: { 'Accept': 'image/png,image/*;q=0.8', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' } });
         if (!response.ok) return res.status(response.status === 404 ? 404 : 502).json({ error: response.status === 404 ? 'Photo unavailable' : 'Photo source could not be reached' });
         if (!/^image\/png(?:\s*;|$)/i.test(response.headers.get('content-type') || '')) return res.status(404).json({ error: 'Photo unavailable' });
         const declared = Number(response.headers.get('content-length') || 0);
