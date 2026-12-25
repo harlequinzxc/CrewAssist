@@ -42,6 +42,18 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.71.2 — Follow the viewer's photo search:** Owner reported that v1.71.1
+still showed Photo unavailable without the displayed-photo copy warning, and
+approved following the viewer's candidate search. The current viewer's exact
+row candidate sequence is now retained when rendered; loaded thumbnails are
+also collected when Images is tapped. If no displayed source was observed, the
+exporter tries the recorded sequence in viewer order and flags any resulting
+photo as unverified in the preview and PNG. Unsupported sources stop the
+sequence; other entry points and cabins keep their own candidates. A displayed
+source is still never silently replaced. The absence of the previous warning
+is not proof of the root cause; live SQ616 and phone save/share remain untested.
+Cache v361.
+
 **v1.71.1 — Use the viewer photo, with a flag:** Owner explicitly approved
 using the same photo shown by the viewer even when the photo's dish/cabin
 match cannot be verified, provided it is flagged. For the exact contextual

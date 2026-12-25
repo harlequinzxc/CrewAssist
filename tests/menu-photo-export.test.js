@@ -29,6 +29,16 @@ const {R,boot,APP,wait}=require('./_harness');
  let observed=w.menuPhotoObserved(groups[0].items[0]);R.ok(observed.shown && observed.verified,'exact viewer row is recognised as the same dish and cabin');
  R.eq(observed.paths[0],'/fabs/IFE/INFM/JCL/HIGH/DH021259_JCL.png','verified displayed image is tried before alternatives');
  const anotherDate=w.menuPhotoGroups([{...req[0],ymd:'2026-12-02'}],[{requestIndex:0,cabin:'JCL',data}]);R.ok(!w.menuPhotoObserved(anotherDate[0].items[0]).shown,'photo identity never leaks across flight dates');
+ w.currentMenuSearch.flightNumber='123';w.currentMenuSearch.date='2026-12-01';w.currentMenuSearch.selectedCabin='JCL';w.currentMenuSearch.selectedSector='SIN-LHR';
+ const fishKey=groups[0].items[1].viewKey;
+ const first='https://inflightmenu.singaporeair.com/fabs/IFE/INFM/JCL/HIGH/DH026749-001_JCL.png', cross='https://inflightmenu.singaporeair.com/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png';
+ w.menuItemRow('Fish','','',[first,cross],fishKey);
+ let viewerGroup=w.menuPhotoGroups([{...req[0],viewerCabin:'JCL',viewerSector:'SIN-LHR'}],[{requestIndex:0,cabin:'JCL',data}]);
+ R.eq(JSON.stringify(w.menuPhotoObserved(viewerGroup[0].items[1]).paths),JSON.stringify(['/fabs/IFE/INFM/JCL/HIGH/DH026749-001_JCL.png','/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png']),'unobserved row retains viewer candidate order, including cross-cabin fallback');
+ R.eq(groups[0].items[1].viewerPaths,null,'chat entry does not borrow viewer candidate guesses');
+ w.menuItemRow('Fish','','',['https://evil.test/a.png',cross],fishKey);
+ viewerGroup=w.menuPhotoGroups([{...req[0],viewerCabin:'JCL',viewerSector:'SIN-LHR'}],[{requestIndex:0,cabin:'JCL',data}]);
+ R.eq(w.menuPhotoObserved(viewerGroup[0].items[1]).paths.length,0,'unsupported first viewer source is not skipped or proxied');
  const altered=JSON.parse(JSON.stringify(data));altered.legs[0].menu.language.EN_UK.meals[0].selectionDetails[0].mealCourses[0].items[0].id='DH099999-v1-JCL';
  const changed=w.menuPhotoGroups(req,[{requestIndex:0,cabin:'JCL',data:altered}]);R.ok(!w.menuPhotoObserved(changed[0].items[0]).shown,'changed dish ID cannot inherit an older row photo');
 

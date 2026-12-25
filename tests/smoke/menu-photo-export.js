@@ -6,7 +6,7 @@ const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promis
  try{
   browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});const page=await browser.newPage(),errors=[];let photoRequests=0,photoPaths=[];page.on('pageerror',e=>errors.push(e.stack));
   await page.setRequestInterception(true);page.on('request',r=>{if(r.url().includes('/api/menu-photo?')){photoRequests++;photoPaths.push(new URL(r.url()).searchParams.get('path'));}if(r.url().startsWith('https://inflightmenu.singaporeair.com/') && (r.url().includes('DH021259_JCL.png') || r.url().includes('DH026749-001_FCL.png')))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64')});if(r.url().includes('DH044444_JCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.alloc(40)});if(r.url().includes('DH033333_JCL.png') || r.url().includes('DH099999_JCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64')});return /^http:\/\/127\.0\.0\.1:8799\//.test(r.url())?r.continue():r.abort()});
-  await page.evaluateOnNewDocument(()=>{const D=Date,f=D.parse('2026-11-30T08:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.71.1');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
+  await page.evaluateOnNewDocument(()=>{const D=Date,f=D.parse('2026-11-30T08:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.71.2');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
    const data={statusCode:200,legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR',departureLocalDate:'2026-12-01 22:00:00',arrivalLocalDate:'2026-12-02 06:00:00'},menu:{language:{EN_UK:{meals:[{mealServiceName:'Lunch',selectionDetails:[{mealCourses:[{category:'Main',items:[{id:'DH021259-v3-JCL',name:'Chicken rice',description:'Served with vegetables and sauce'},{id:'DH026749-001-JCL',name:'Fish',description:'Steamed rice'}]}]}]},{mealServiceName:'Dinner',selectionDetails:[{mealCourses:[{category:'Dessert',items:[{name:'Cake',description:'Chocolate'}]}]}]}]}}}}]};
    localStorage.setItem('SQ123:2026-12-01:JCL',JSON.stringify({timestamp:Date.now(),data}));
    localStorage.setItem('SQ123:2026-12-01:CABINS',JSON.stringify({timestamp:Date.now(),data:{statusCode:200,cabinClasses:['JCL'],aircraftType:'A350',legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR'}}]}}));
@@ -63,19 +63,27 @@ const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promis
 
   for(const width of [320,390,430]){await page.setViewport({width,height:720,hasTouch:true});check(await page.evaluate(()=>{const h=document.querySelector('#btn-menu-to-images').parentElement.parentElement,r=h.getBoundingClientRect();return h.scrollWidth<=h.clientWidth+1&&r.right<=innerWidth+1;}),width+'px viewer header fits');}
 
+  await page.evaluate(()=>menuViewedPhotoUrls.clear());
   await page.click('#btn-menu-to-images');await page.waitForSelector('[data-mi-group="0"]');await sleep(400);
+  check(await page.evaluate(()=>{const img=document.querySelector('img[data-dish="Fish"]');return img && menuViewedPhotoUrls.get(decodeURIComponent(img.dataset.photoKey))===img.currentSrc;}),'opening Images records an already-loaded thumbnail even when its prior observation is missing');
   check(await page.evaluate(()=>document.querySelector('#ca-arch-sub-title').textContent==='Menu Images' && document.querySelectorAll('[data-mi-group]').length===4),'viewer button opens all available cabins for the current flight and sector');
   check(await page.evaluate(()=>Array.from(document.querySelectorAll('[data-mi-cabin]')).length===2 && Array.from(document.querySelectorAll('[data-mi-cabin]')).every(x=>x.checked)),'both cabin choices start selected');
+  await page.click('[data-mi-cabin="FCL"]');
+  await page.evaluate(()=>menuViewedPhotoUrls.clear());
+  photoPaths=[];await page.evaluate(()=>{window.__photoText=[]});await page.click('#ca-mi-preview');await page.waitForSelector('[data-mi-save="0"]',{timeout:30000});
+  check(photoPaths.includes('/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png'),'when the observation is missing, the viewer candidate sequence finds the cross-cabin photo');
+  check(await page.evaluate(()=>window.__photoText.includes('Photo: viewer/dish/cabin unverified')),'unobserved viewer candidates are flagged in the saved PNG');
+  await page.click('#ca-mi-edit');
   await page.evaluate(()=>{const data=JSON.parse(localStorage.getItem('SQ123:2026-12-01:JCL')).data;const g=menuPhotoGroups([{fn:'123',ymd:'2026-12-01',sectors:['SIN-LHR'],aircraft:'A350'}],[{requestIndex:0,cabin:'JCL',data}]);const fake=document.createElement('img');fake.setAttribute('data-photo-key',encodeURIComponent(g[0].items[1].viewKey));fake.src='https://inflightmenu.singaporeair.com/fabs/IFE/INFM/JCL/HIGH/DH026749-001_JCL.png';menuThumbRemember(fake);});
-  photoPaths=[];await page.click('[data-mi-cabin="FCL"]');await page.click('#ca-mi-preview');await page.waitForSelector('[data-mi-save="0"]',{timeout:30000});
+  photoPaths=[];await page.click('#ca-mi-preview');await page.waitForSelector('[data-mi-save="0"]',{timeout:30000});
   check(await page.evaluate(()=>document.getElementById('ca-arch-sub-body').textContent.includes('Some photos visible in Inflight Menu could not be copied')),'preview explains when a displayed verified photo could not be copied');
   check(photoPaths.includes('/fabs/IFE/INFM/JCL/HIGH/DH026749-001_JCL.png')&&!photoPaths.includes('/fabs/IFE/INFM/JCL/LOW/DH026749-001_JCL.png'),'a failed viewer photo is not silently replaced with a different source');
   await page.click('#ca-mi-edit');
   await page.evaluate(()=>menuThumbRemember(document.querySelector('img[data-dish="Fish"]')));
   photoPaths=[];await page.evaluate(()=>{window.__photoText=[]});await page.click('#ca-mi-preview');await page.waitForSelector('[data-mi-save="0"]',{timeout:30000});
   check(photoPaths.includes('/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png'),'export fetches the same cross-cabin photo shown by the viewer');
-  check(await page.evaluate(()=>document.getElementById('ca-arch-sub-body').textContent.includes('not verified for this dish or cabin')),'preview flags the unverified viewer photo');
-  check(await page.evaluate(()=>window.__photoText.includes('Viewer photo: dish/cabin unverified')),'saved image itself carries the unverified flag');
+  check(await page.evaluate(()=>document.getElementById('ca-arch-sub-body').textContent.includes('not verified against the viewer, dish or cabin')),'preview flags the unverified viewer photo');
+  check(await page.evaluate(()=>window.__photoText.includes('Photo: viewer/dish/cabin unverified')),'saved image itself carries the unverified flag');
   await page.click('#ca-mi-edit');await page.click('[data-mi-cabin="FCL"]');
 
   await page.click('[data-mi-cabin="FCL"]');
