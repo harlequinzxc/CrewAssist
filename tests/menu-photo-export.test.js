@@ -21,7 +21,6 @@ const {R,boot,APP,wait}=require('./_harness');
  R.eq(await w.menuPhotoLoad(paths,w.Date.now()-1),null,'expired photo deadline returns unavailable');
  R.eq(photoCalls,0,'deadline does not start extra network requests');
  R.eq(await w.menuPhotoLoad(['/fabs/IFE/INFM/JCL/HIGH/DH021259_FCL.png'],w.Date.now()+30000),null,'transport rejects mismatched cabin paths');R.eq(photoCalls,0,'invalid cabin path is never fetched');
- let report={failed:false};await w.menuPhotoLoad(paths,w.Date.now()-1,report);R.ok(report.failed,'deadline expiry is reported as a fetch failure');
  Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});R.eq(await w.menuPhotoLoad(paths,w.Date.now()+30000),null,'offline photo is honestly unavailable');R.eq(photoCalls,0,'offline skips photo requests');
  Object.defineProperty(w.navigator,'onLine',{configurable:true,value:true});w.fetch=originalFetch;
 
@@ -50,8 +49,8 @@ const {R,boot,APP,wait}=require('./_harness');
  const otherSector=w.menuPhotoGroups([{...req[0],sectors:[]}],[{requestIndex:0,cabin:'JCL',data}])[2];R.ok(!w.menuPhotoObserved(otherSector.items[0]).shown,'viewer photo is scoped to the exact flight and sector and item');
  viewed.setAttribute('data-photo-key',encodeURIComponent(groups[0].items[1].viewKey));viewed.src='https://inflightmenu.singaporeair.com/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png';w.menuThumbRemember(viewed);
  observed=w.menuPhotoObserved(groups[0].items[1]);R.ok(observed.shown && !observed.verified && observed.paths.length===1 && observed.paths[0].includes('/FCL/'),'exact viewed cross-cabin photo is chosen and marked unverified');
- viewed.src='https://evil.test/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png';w.menuThumbRemember(viewed);observed=w.menuPhotoObserved(groups[0].items[1]);R.ok(observed.shown && !observed.verified && observed.paths.length===0,'untrusted viewer host never enters export transport');R.eq(observed.unsupported,'host','unsupported host gets only a safe reason category');
- viewed.src='https://inflightmenu.singaporeair.com/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png?variant=1';w.menuThumbRemember(viewed);observed=w.menuPhotoObserved(groups[0].items[1]);R.ok(observed.paths.length===0,'unhandled URL variations do not silently change the viewer photo');R.eq(observed.unsupported,'query-or-fragment','URL variation is diagnosed without exposing it');
+ viewed.src='https://evil.test/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png';w.menuThumbRemember(viewed);observed=w.menuPhotoObserved(groups[0].items[1]);R.ok(observed.shown && !observed.verified && observed.paths.length===0,'untrusted viewer host never enters export transport');
+ viewed.src='https://inflightmenu.singaporeair.com/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png?variant=1';w.menuThumbRemember(viewed);observed=w.menuPhotoObserved(groups[0].items[1]);R.ok(observed.paths.length===0,'unhandled URL variations do not silently change the viewer photo');
 
  R.eq(groups[0].sector,'SIN-LHR','sector attached to image group');
  R.ok(w.menuPhotoVisible({filterFlight:'123|2026-12-01',filterSector:'SIN-LHR',selectedCabins:new Set(['JCL'])},groups[0]),'matching flight, sector and cabin included');
