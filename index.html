@@ -3438,7 +3438,7 @@
             }
         }
 
-        var APP_VERSION = '1.67.2'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.67.3'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3460,6 +3460,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.67.3', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Insights bring work hours and hourly earnings forward.' }
+            ] },
             { v: '1.67.2', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Salary chart colours and spacing are clearer.' }
             ] },
@@ -19086,13 +19089,17 @@ SLOT|Special Lve others`;
                 const perHour = !missing && work.minutes > 0 && mEntries.length ? formatMoney(estimate / (work.minutes / 60)) + ' / hr' : '\u2014';
                 cards.hourly = card('calculator', 'Earnings per hour', perHour, 'Selected month \u00b7 estimate<br>Roster and saved earnings may differ');
             }
+            // Owner-approved curation: selected-month work and its hourly
+            // estimate lead together. The remaining cards group money,
+            // flying patterns, then streaks/breaks. Values and time periods
+            // are unchanged; Year and All share the same ordering.
             const order = (isSal && S)
                 ? ((archState.scope === 'month')
-                    ? ['share', 'perday', 'workhours', 'avg', 'midnight', 'top', 'cpf', 'yoy', 'weekday', 'busiest', 'nights', 'flydays', 'low', 'hourly']
-                    : ['top', 'avg', 'share', 'perday', 'cpf', 'yoy', 'midnight', 'busiest', 'nights', 'flydays', 'weekday', 'low'])
+                    ? ['workhours', 'hourly', 'avg', 'share', 'perday', 'cpf', 'yoy', 'midnight', 'top', 'low', 'busiest', 'weekday', 'nights', 'flydays']
+                    : ['top', 'avg', 'share', 'perday', 'cpf', 'yoy', 'midnight', 'low', 'busiest', 'weekday', 'nights', 'flydays'])
                 : ((archState.scope === 'month')
-                    ? ['streak', 'perday', 'workhours', 'avg', 'weekday', 'top', 'topflight', 'busiest', 'nights', 'flydays', 'flyrun', 'offrun', 'low', 'hourly']
-                    : ['top', 'avg', 'streak', 'topflight', 'perday', 'busiest', 'offrun', 'nights', 'flydays', 'flyrun', 'weekday', 'low']);
+                    ? ['workhours', 'hourly', 'avg', 'topflight', 'perday', 'top', 'low', 'busiest', 'weekday', 'nights', 'flydays', 'streak', 'flyrun', 'offrun']
+                    : ['top', 'avg', 'perday', 'topflight', 'low', 'busiest', 'weekday', 'nights', 'flydays', 'streak', 'flyrun', 'offrun']);
             let html = order.slice(0, 4).map((k) => cards[k]).join('');
             html += '<div class="ca-arch-insmore grid grid-cols-2 gap-2 col-span-2' + (archState.insightsAll ? '' : ' ca-arch-insmore-hide') + '">' + order.slice(4).map((k) => cards[k]).join('') + '</div>';
             html += '<button type="button" id="ca-arch-ins-mtoggle" class="col-span-2 w-full h-9 mt-1 flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider" style="color: var(--arch-muted)"><i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all ' + order.length) + '</span></button>';
