@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.68.3:** Focused earnings-history Chromium checks the year-summary action’s uppercase presentation and unchanged accessible name.
+
 **v1.68.2:** The work-hours suite checks every 2027 month and confirms 2028–2029 office hours remain unknown without holiday data; focused Chromium measures the history sheet’s title and vertical spacing at phone widths.
 
 **v1.68.1:** History checks cover sparse roster years, duty-only years, wraparound, nearest-year fallback, zero/one-year controls and the hourly coverage warning; phone Chromium checks the typography hierarchy.
