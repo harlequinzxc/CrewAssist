@@ -3101,6 +3101,9 @@
                     <button type="button" id="btn-menu-cycle" class="h-10 w-10 rounded-full flex items-center justify-center border border-black/10 dark:border-white/10 ca-inset shrink-0 hidden" aria-label="Next saved menu">
                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                     </button>
+                    <button type="button" id="btn-menu-to-images" class="h-10 w-10 rounded-full flex items-center justify-center border border-black/10 dark:border-white/10 ca-inset shrink-0" aria-label="Save Menu Images" aria-haspopup="dialog">
+                        <i data-lucide="image-down" class="w-4 h-4"></i>
+                    </button>
                     <button type="button" id="btn-menu-to-print" class="h-10 w-10 rounded-full flex items-center justify-center border border-black/10 dark:border-white/10 ca-inset shrink-0" aria-label="Print menu">
                         <i data-lucide="printer" class="w-4 h-4"></i>
                     </button>
@@ -3491,7 +3494,7 @@
             }
         }
 
-        var APP_VERSION = '1.69.0'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.69.1'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3513,6 +3516,10 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.69.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Menu image previews are quicker and easier to open.' },
+                { c: 'imp', t: 'Year summary notes are shorter.' }
+            ] },
             { v: '1.69.0', d: '2026-09-15', items: [
                 { c: 'new', t: 'Save menu photos and descriptions as plating references.' }
             ] },
@@ -11017,7 +11024,7 @@ SLOT|Special Lve others`;
                     ? '<span class="shrink-0 inline-flex items-center gap-1 ca-micro font-bold text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-2 py-1 mt-1"><i data-lucide="check" class="w-3 h-3"></i>Menus saved</span>'
                     : '<button type="button" id="ca-nf-save" class="shrink-0 h-9 px-3.5 rounded-full border border-sia-gold/70 text-sia-gold ca-micro font-bold uppercase tracking-wider inline-flex items-center gap-1.5 mt-0.5" aria-label="Save menus for this duty"><i data-lucide="download" class="w-3 h-3"></i>Save menu' + (legs.length > 1 ? 's' : '') + '</button>')
                 + '</div>'
-                + (allSaved ? '<button type="button" id="ca-nf-image" class="ca-mi-flight" aria-haspopup="dialog">Save menu images</button>' : '')
+                + (allSaved ? '<button type="button" id="ca-nf-image" class="ca-mi-flight" aria-haspopup="dialog">Save Menu Images</button>' : '')
                 + '</div>';
             nfInsertAtSlot(el, 1);
             refreshIcons();
@@ -18071,9 +18078,9 @@ SLOT|Special Lve others`;
                 + row('Gross salary', salary ? formatMoney(salary.gross) : noSalary)
                 + row('Estimated net salary', salary ? formatMoney(salary.net) : noSalary)
                 + row('Scheduled flying work', usable ? archWorkFmt(minutes) : '—') + '</div>'
-                + '<p class="text-sm"><strong>Coverage cannot be confirmed.</strong> Earnings include ' + mks.length + ' month' + (mks.length === 1 ? '' : 's') + ' with saved entries; scheduled hours include ' + usable + ' month' + (usable === 1 ? '' : 's') + ' with usable roster data. Missing or incomplete months are not included. Existing records do not prove a whole month is covered. Roster and earnings records may differ, and schedules may include future flights.</p>'
-                + '<p class="text-sm">COP is included in gross salary, not added on top. Salary uses your current basic salary for saved months and the existing COP selection; net is estimated after CPF and before overseas expenses. Work hours are estimates and do not affect allowances.</p>';
-            openArchSub(html, year + ' summary');
+                + '<p class="text-sm"><strong>Coverage cannot be confirmed.</strong> Earnings use ' + mks.length + ' saved month' + (mks.length === 1 ? '' : 's') + '; hours use ' + usable + ' month' + (usable === 1 ? '' : 's') + ' of usable roster data. Records may differ or include future flights.</p>'
+                + '<p class="text-sm">COP is included in gross salary. Salary uses your current basic salary; net is estimated after CPF, before overseas expenses. Work hours are estimates and do not affect allowances.</p>';
+            openArchSub(html, year + ' Summary');
         }
         function closeArchSub() {
             if (typeof window.menuPhotoCleanup === 'function') window.menuPhotoCleanup();
@@ -20191,7 +20198,7 @@ SLOT|Special Lve others`;
                                 <i data-lucide="book-open" class="w-4 h-4"></i> Fetch menu
                             </button>`}
                         </div>
-                        ${mode === 'print' ? '' : `<div class="opacity-50 pointer-events-none" id="fv-image-section-${id}"><button type="button" data-fv-act="images" data-fv-id="${id}" class="ca-mi-secondary" aria-haspopup="dialog">Save menu images</button></div>`}
+                        ${mode === 'print' ? '' : `<div class="opacity-50 pointer-events-none" id="fv-image-section-${id}"><button type="button" data-fv-act="images" data-fv-id="${id}" class="ca-mi-secondary" aria-haspopup="dialog">Save Menu Images</button></div>`}
                     `;
 
                     actionArea.innerHTML = contentHtml;
@@ -20933,6 +20940,12 @@ SLOT|Special Lve others`;
         document.getElementById('btn-close-menu').addEventListener('click', closeMenuViewer);
         const menuToPrint = document.getElementById('btn-menu-to-print');
         if (menuToPrint) menuToPrint.addEventListener('click', switchViewerToPrint);
+        const menuToImages = document.getElementById('btn-menu-to-images');
+        if (menuToImages) menuToImages.addEventListener('click', function () {
+            const cabin = currentMenuSearch.selectedCabin, sector = currentMenuSearch.selectedSector;
+            if (!currentMenuSearch.flightNumber || !currentMenuSearch.date || !cabin) return;
+            openMenuPhotoPicker([{fn:currentMenuSearch.flightNumber,ymd:currentMenuSearch.date,cabins:[cabin],sectors:sector ? [sector] : [],aircraft:currentMenuSearch.aircraftType || ''}]);
+        });
         // v1.45.5 (owner order, QOL 2): cycle through the saved menus of
         // upcoming roster flights — fresh open per tap, wrap at the end,
         // pure cache reads so it works offline.
@@ -22676,11 +22689,12 @@ SLOT|Special Lve others`;
                 const m = p.match(/^\/fabs\/IFE\/INFM\/(FCL|JCL|SCL|YCL)\/(HIGH|LOW)\/([A-Z]{2}\d{6}(?:-\d{3})?)_(FCL|JCL|SCL|YCL)\.png$/i);
                 if (m && m[1].toUpperCase() === cabin && m[4].toUpperCase() === cabin && !out.includes(p)) out.push(p);
             }
-            add(item.imagePathIfeHigh); add(item.imagePathIfeMedium); add(item.imagePathIfeLow); add(item.imagePathIfe);
+            add(item.imagePathIfeLow); add(item.imagePathIfeHigh); add(item.imagePathIfeMedium); add(item.imagePathIfe);
             const parsed = dishIdBase(item.id || item.itemId);
             if (parsed && (!parsed.cabin || parsed.cabin === cabin)) {
+                const low='/fabs/IFE/INFM/' + cabin + '/LOW/' + parsed.base + '_' + cabin + '.png';
+                if (!out.includes(low)) out.unshift(low);
                 add('/fabs/IFE/INFM/' + cabin + '/HIGH/' + parsed.base + '_' + cabin + '.png');
-                add('/fabs/IFE/INFM/' + cabin + '/LOW/' + parsed.base + '_' + cabin + '.png');
             }
             return out;
         }
@@ -22723,7 +22737,7 @@ SLOT|Special Lve others`;
         async function openMenuPhotoPicker(requests) {
             window.menuPhotoCleanup();
             const session = ++menuPhotoSession;
-            openArchSub('<p class="text-sm">Preparing saved menus…</p>', 'Save menu images');
+            openArchSub('<p class="text-sm">Preparing saved menus…</p>', 'Save Menu Images');
             try {
                 const jobs = [];
                 requests.forEach((r,i) => (r.cabins || []).forEach(cabin => jobs.push({requestIndex:i,cabin:cabin})));
@@ -22732,10 +22746,10 @@ SLOT|Special Lve others`;
                     catch (e) { return Object.assign({},j,{error:true}); }
                 }));
                 const body = archEl('ca-arch-sub-body');
-                if (session !== menuPhotoSession || !body || archEl('ca-arch-sub-title').textContent !== 'Save menu images') return;
+                if (session !== menuPhotoSession || !body || archEl('ca-arch-sub-title').textContent !== 'Save Menu Images') return;
                 const groups=menuPhotoGroups(requests,results.filter(x=>!x.error));
                 const failed=results.filter(x=>x.error).length, stale=results.some(x=>x.stale);
-                const state={groups:groups,failed:failed,stale:stale,outputs:[],filterFlight:'',filterSector:'',filterCabin:''};
+                const state={groups:groups,failed:failed,stale:stale,outputs:[],photoCache:new Map(),filterFlight:'',filterSector:'',filterCabin:''};
                 menuPhotoSelection(state,session);
             } catch(e) { const body=archEl('ca-arch-sub-body'); if (body && session === menuPhotoSession) body.textContent='Could not prepare the menus. Please try again.'; }
         }
@@ -22755,7 +22769,7 @@ SLOT|Special Lve others`;
                 + (state.groups.length && !state.groups.some(g=>menuPhotoVisible(state,g)) ? '<p class="ca-mi-note">No meal services match this selection.</p>' : '')
                 + (state.failed ? '<p class="ca-mi-note">Some menus could not be loaded. Only available menus are shown.</p>' : '')
                 + (state.stale ? '<p class="ca-mi-note">Some saved menu data may be out of date.</p>' : '')
-                + (state.groups.length ? state.groups.map((g,gi) => '<section class="ca-mi-group"><label class="ca-mi-service"><input type="checkbox" data-mi-group="'+gi+'" '+(g.selected?'checked':'')+'><span><strong>'+escape(g.service)+'</strong><small>SQ '+escape(g.flight)+' · '+escape(g.date)+' · '+escape(g.sector)+' · '+escape(g.cabinName)+'</small></span></label>'
+                + (state.groups.length ? state.groups.map((g,gi) => !menuPhotoVisible(state,g) ? '' : '<section class="ca-mi-group"><label class="ca-mi-service"><input type="checkbox" data-mi-group="'+gi+'" '+(g.selected?'checked':'')+'><span><strong>'+escape(g.service)+'</strong><small>SQ '+escape(g.flight)+' · '+escape(g.date)+' · '+escape(g.sector)+' · '+escape(g.cabinName)+'</small></span></label>'
                     + g.items.map((it,ii)=>'<label class="ca-mi-item"><input type="checkbox" data-mi-item="'+gi+':'+ii+'" '+(it.selected?'checked':'')+'><span>'+escape(it.name)+(it.course ? '<small>'+escape(it.course)+'</small>' : '')+'</span></label>').join('')+'</section>').join('') : '<p class="ca-mi-note">No meal services were found in the available menus.</p>')
                 + '<button type="button" class="ca-mi-primary" id="ca-mi-preview">Preview selected images</button>';
             function sync() { const b=body.querySelector('#ca-mi-preview'); b.disabled=!state.groups.some(g=>menuPhotoVisible(state,g) && g.selected && g.items.some(i=>i.selected)); }
@@ -22765,20 +22779,20 @@ SLOT|Special Lve others`;
             body.querySelectorAll('[data-mi-group]').forEach(el=>{const g=state.groups[Number(el.dataset.miGroup)];el.indeterminate=g.selected && g.items.some(i=>!i.selected);});
             body.querySelector('#ca-mi-preview').addEventListener('click',()=>menuPhotoMakePreviews(state,session)); sync();
         }
-        async function menuPhotoLoad(paths, deadline) {
+        async function menuPhotoLoad(paths, deadline, report) {
             if (!navigator.onLine) return null;
             for (const path of paths) {
-                const remaining=deadline-Date.now(); if (remaining <= 0) return null;
+                const remaining=deadline-Date.now(); if (remaining <= 0) { if (report) report.failed=true; return null; }
                 let obj='';
                 try {
                     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(8000,remaining));
                     let response; try { response=await fetch('/api/menu-photo?path='+encodeURIComponent(path),{signal:controller.signal}); } finally { clearTimeout(timer); }
-                    if (!response.ok || !(response.headers.get('content-type') || '').toLowerCase().startsWith('image/png')) continue;
+                    if (!response.ok || !(response.headers.get('content-type') || '').toLowerCase().startsWith('image/png')) { if (report && (response.status !== 404 || !(response.headers.get('content-type') || '').includes('application/json'))) report.failed=true; continue; }
                     const blob=await response.blob(); if (!blob.size || blob.size>4*1024*1024) continue;
                     obj=URL.createObjectURL(blob);
                     const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=obj;});
                     URL.revokeObjectURL(obj); if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 16000000) continue; return img;
-                } catch(e) { if (obj) URL.revokeObjectURL(obj); }
+                } catch(e) { if (obj) URL.revokeObjectURL(obj); if (report) report.failed=true; }
             }
             return null;
         }
@@ -22790,7 +22804,7 @@ SLOT|Special Lve others`;
         async function menuPhotoRender(group, items, images) {
             const width=1200, pad=44, gap=30, col=(width-2*pad-gap)/2, photoH=285, lineH=40, header=150, maxH=4500;
             const measure=document.createElement('canvas').getContext('2d');
-            const cards=items.map((it,i)=>{measure.font='700 34px "Plus Jakarta Sans", sans-serif';const title=menuPhotoWrap(measure,it.name,col-24);measure.font='400 28px "Plus Jakarta Sans", sans-serif';const desc=menuPhotoWrap(measure,it.desc,col-24);return {item:it,img:images[i],title:title,desc:desc,height:photoH+60+title.length*lineH+desc.length*36};});
+            const cards=items.map((it,i)=>{measure.font='700 34px "Plus Jakarta Sans", sans-serif';const title=menuPhotoWrap(measure,it.name,col-24);measure.font='400 28px "Plus Jakarta Sans", sans-serif';const desc=menuPhotoWrap(measure,it.desc,col-24);return {item:it,img:images[i],title:title,desc:desc,height:photoH+30+title.length*lineH+desc.length*36};});
             const rows=[]; for(let i=0;i<cards.length;i+=2){const pair=cards.slice(i,i+2);rows.push({cards:pair,height:Math.max(...pair.map(c=>c.height))+24});}
             const pages=[];let page=[],h=header;rows.forEach(row=>{if(row.height+header>maxH)throw new Error('A description is too long for one image.');if(page.length && h+row.height+50>maxH){pages.push(page);page=[];h=header;}page.push(row);h+=row.height;});if(page.length)pages.push(page);
             const output=[];
@@ -22799,7 +22813,7 @@ SLOT|Special Lve others`;
                 c.fillStyle='#fff';c.fillRect(0,0,width,height);c.fillStyle='#13243b';c.font='700 32px "Plus Jakarta Sans", sans-serif';c.fillText('SQ '+group.flight+'  ·  '+group.sector+'  ·  '+group.cabinName, pad,48,width-2*pad);c.font='700 28px "Plus Jakarta Sans", sans-serif';c.fillText(group.service+(pages.length>1?'  ·  '+(pi+1)+' / '+pages.length:''),pad,92,width-2*pad);c.fillStyle='#536174';c.font='400 20px "Plus Jakarta Sans", sans-serif';c.fillText(group.date+'  ·  Menu photos shown where available',pad,124,width-2*pad);
                 let y=header;
                 pages[pi].forEach(row=>{row.cards.forEach((card,j)=>{const x=pad+j*(col+gap);c.fillStyle='#f3f4f5';c.fillRect(x,y,col,photoH);if(card.img){const ratio=Math.min(col/card.img.width,photoH/card.img.height),w=card.img.width*ratio,h=card.img.height*ratio;c.drawImage(card.img,x+(col-w)/2,y+(photoH-h)/2,w,h);}else{c.fillStyle='#596678';c.font='400 22px "Plus Jakarta Sans", sans-serif';c.fillText('Photo unavailable',x+16,y+photoH/2);}
-                    let ty=y+photoH+30;c.fillStyle='#536174';c.font='400 20px "Plus Jakarta Sans", sans-serif';c.fillText(card.item.course,x+12,ty,col-24);ty+=30;c.fillStyle='#13243b';c.font='700 34px "Plus Jakarta Sans", sans-serif';card.title.forEach(t=>{c.fillText(t,x+12,ty);ty+=lineH;});c.fillStyle='#344257';c.font='400 28px "Plus Jakarta Sans", sans-serif';card.desc.forEach(t=>{c.fillText(t,x+12,ty);ty+=36;});});y+=row.height;});
+                    let ty=y+photoH+30;c.fillStyle='#13243b';c.font='700 34px "Plus Jakarta Sans", sans-serif';card.title.forEach(t=>{c.fillText(t,x+12,ty);ty+=lineH;});c.fillStyle='#344257';c.font='400 28px "Plus Jakarta Sans", sans-serif';card.desc.forEach(t=>{c.fillText(t,x+12,ty);ty+=36;});});y+=row.height;});
                 const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not create the image.');
                 output.push({blob:blob,name:('SQ'+group.flight+'_'+group.date+'_'+group.sector+'_'+group.cabin+'_'+group.service+'_'+(pi+1)+'.png').replace(/[^A-Za-z0-9_.-]+/g,'_'),label:group.service+(pages.length>1?' '+(pi+1)+' / '+pages.length:'')+' · '+group.cabinName+' · '+group.sector,missing:pages[pi].reduce((n,r)=>n+r.cards.filter(c=>!c.img).length,0)});
             }
@@ -22809,16 +22823,20 @@ SLOT|Special Lve others`;
             const body=archEl('ca-arch-sub-body');body.innerHTML='<p class="ca-mi-note" role="status">Preparing images. This can take a moment…</p>';
             try {
                 const chosen=state.groups.filter(g=>menuPhotoVisible(state,g) && g.selected && g.items.some(i=>i.selected));const outputs=[],deadline=Date.now()+30000;
-                for(const group of chosen){const items=group.items.filter(i=>i.selected),images=new Array(items.length);let next=0;await Promise.all(Array.from({length:Math.min(4,items.length)},async()=>{while(next<items.length){const i=next++;images[i]=await menuPhotoLoad(items[i].paths,deadline);}}));if(session!==menuPhotoSession || archEl('ca-arch-sub').classList.contains('hidden'))return;outputs.push(...await menuPhotoRender(group,items,images));}
+                const report={failed:!navigator.onLine}; const batches=chosen.map(group=>({group:group,items:group.items.filter(i=>i.selected),images:[]}));
+                const jobs=[]; batches.forEach(batch=>batch.items.forEach((item,i)=>jobs.push({batch:batch,item:item,index:i})));
+                let next=0;const inflight=new Map();
+                await Promise.all(Array.from({length:Math.min(6,jobs.length)},async()=>{while(next<jobs.length){const job=jobs[next++],key=job.item.paths.join('\n');let image=state.photoCache.get(key);if(!image && key){let promise=inflight.get(key);if(!promise){promise=menuPhotoLoad(job.item.paths,deadline,report);inflight.set(key,promise);}image=await promise;if(image)state.photoCache.set(key,image);}job.batch.images[job.index]=image || null;}}));
+                for(const batch of batches){if(session!==menuPhotoSession || archEl('ca-arch-sub').classList.contains('hidden'))return;outputs.push(...await menuPhotoRender(batch.group,batch.items,batch.images));}
                 const used=new Set(); outputs.forEach(o=>{let name=o.name,n=2;while(used.has(name))name=o.name.replace(/\.png$/, '-'+(n++)+'.png');o.name=name;used.add(name);});
-                state.outputs=outputs;menuPhotoPreview(state,session);
+                state.outputs=outputs;state.photoFetchFailed=report.failed;menuPhotoPreview(state,session);
             }catch(e){body.innerHTML='<p class="ca-mi-note">Could not prepare the images: '+rosterEsc(String(e.message || e))+'</p><button type="button" id="ca-mi-back" class="ca-mi-secondary">Back to selection</button>';body.querySelector('#ca-mi-back').onclick=()=>menuPhotoSelection(state,session);}
         }
         function menuPhotoPreview(state,session) {
             const body=archEl('ca-arch-sub-body');if(!body || session!==menuPhotoSession)return;
             menuPhotoUrls.forEach(u=>URL.revokeObjectURL(u));
             const urls=state.outputs.map(o=>URL.createObjectURL(o.blob)); menuPhotoUrls=urls;
-            body.innerHTML='<p class="ca-mi-note">Check the photos before saving. Some dishes may not have an available photo.</p>' + state.outputs.map((o,i)=>'<section class="ca-mi-group"><strong>'+rosterEsc(o.label)+'</strong>'+(o.missing?'<p class="ca-mi-note">'+o.missing+' photo'+(o.missing===1?'':'s')+' unavailable</p>':'')+'<img class="ca-mi-preview" src="'+urls[i]+'" alt="Preview of '+rosterEsc(o.label)+'"><button type="button" class="ca-mi-secondary" data-mi-save="'+i+'">Save image</button></section>').join('')
+            body.innerHTML='<p class="ca-mi-note">Check the photos before saving. Some dishes may not have an available photo.</p>' + (state.photoFetchFailed ? '<p class="ca-mi-note">Some photos could not be fetched. Check your connection and try again.</p>' : '') + state.outputs.map((o,i)=>'<section class="ca-mi-group"><strong>'+rosterEsc(o.label)+'</strong>'+(o.missing?'<p class="ca-mi-note">'+o.missing+' photo'+(o.missing===1?'':'s')+' unavailable</p>':'')+'<img class="ca-mi-preview" src="'+urls[i]+'" alt="Preview of '+rosterEsc(o.label)+'"><button type="button" class="ca-mi-secondary" data-mi-save="'+i+'">Save image</button></section>').join('')
                 + (state.outputs.length>1?'<button type="button" class="ca-mi-primary" id="ca-mi-save-all">Save all images</button>':'')+'<button type="button" class="ca-mi-secondary" id="ca-mi-edit">Change selection</button>';
             body.querySelectorAll('[data-mi-save]').forEach(b=>b.addEventListener('click',()=>{const o=state.outputs[Number(b.dataset.miSave)];exportFile(o.blob,o.name);}));
             const all=body.querySelector('#ca-mi-save-all');if(all)all.addEventListener('click',async()=>{const files=state.outputs.map(o=>new File([o.blob],o.name,{type:'image/png'}));if(navigator.share && navigator.canShare && navigator.canShare({files:files})){try{await navigator.share({files:files,title:'Menu images'});}catch(e){if(!e || e.name!=='AbortError')appAlert('Could not share all images. Save each image individually.');}}else appAlert('Your device cannot share these images together. Save each image individually.');});
