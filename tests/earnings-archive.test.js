@@ -1349,13 +1349,13 @@ function todayYmd() {
       R.ok(d.querySelectorAll('#ca-arch-list .ca-arch-yearhead').length === 2, 'All-time groups the months under year headers');
       d.querySelector('.ca-arch-seg[data-mode="salary"]').click(); await wait(150);
       R.ok(d.querySelectorAll('#ca-arch-chart .ca-arch-barsal').length >= 2, 'salary mode stacks a salary slice into each bar');
-      R.ok(d.querySelectorAll('#ca-arch-chart .ca-arch-barfly').length >= 2, 'the flying slice rides on top');
+      R.ok(d.querySelectorAll('#ca-arch-chart .ca-arch-barfly').length >= 2, 'the flying slice is present below salary');
       // v1.45.13: the Year-by-Year legend names the stacked golds (salary only)
       const legend = d.getElementById('ca-arch-legend');
-      R.ok(legend && !legend.classList.contains('hidden'), 'the legend rides under the Year-by-Year title in salary view');
-      R.ok(legend.textContent.indexOf('Basic Salary') !== -1 && legend.textContent.indexOf('Allowances') !== -1, 'the legend names both stacked segments');
+      R.ok(legend && legend.classList.contains('ca-on'), 'the legend rides under the Year-by-Year title in salary view');
+      R.ok(legend.textContent.indexOf('Salary + fixed') !== -1 && legend.textContent.indexOf('Flying allowances') !== -1, 'the legend names both stacked segments');
       d.querySelector('.ca-arch-seg[data-mode="cop"]').click(); await wait(150);
-      R.ok(legend.classList.contains('hidden'), 'the legend steps aside in COP view');
+      R.ok(!legend.classList.contains('ca-on'), 'the legend steps aside in COP view');
     }
 
     // D) the trash narrowing (the IFA-only counting row is gone as of
@@ -1458,13 +1458,13 @@ function todayYmd() {
     R.eq(copRow.querySelectorAll(':scope > div').length, 3, 'three stat cells - the context cell spans both bottom tracks');
     R.ok(copRow.querySelector('.ca-arch-metaspan2') === copRow.children[2], 'the context cell is the full-width spanner');
     R.eq(copRow.querySelectorAll('.ca-arch-metadot').length, 0, 'the old dot separators are gone from the stat row');
-    // the year window: empty future months take the 16px striped placeholder
+    // The year window distinguishes saved future data from unknown months.
     d.querySelector('.ca-arch-seg[data-scope=\"year\"]').click(); await wait(150);
     const novBar = d.querySelector('.ca-arch-barcol[data-mk=\"2026-11\"] .ca-arch-bar');
     const decBar = d.querySelector('.ca-arch-barcol[data-mk=\"2026-12\"] .ca-arch-bar');
     R.ok(!novBar.classList.contains('ca-arch-barfuture') && d.querySelector('.ca-arch-barcol[data-mk=\"2026-11\"] .ca-arch-barproj'), 'a future month WITH data stripes at its scheduled height (Nov carries the saved $200)');
-    R.ok(decBar.classList.contains('ca-arch-barfuture') && decBar.getAttribute('style').indexOf('height:16px') !== -1, 'v1.45.13: an EMPTY future month takes the 16px striped placeholder (Dec has nothing saved)');
-    R.ok(!d.querySelector('.ca-arch-barcol[data-mk=\"2026-12\"] .ca-arch-barproj'), 'the placeholder needs no projection div of its own');
+    R.ok(!decBar.classList.contains('ca-arch-barfuture') && decBar.style.height === '0px', 'a month beyond known data is flat');
+    R.ok(!d.querySelector('.ca-arch-barcol[data-mk=\"2026-12\"] .ca-arch-barproj'), 'the no-data month has no projection div');
     d.querySelector('.ca-arch-seg[data-scope=\"all\"]').click(); await wait(150);
     R.ok(d.getElementById('ca-arch-meta-cop').children[0].className.indexOf('ca-arch-msq-r') !== -1, 'All-time keeps the same quadrant architecture - no scope ever swaps the grid');
     d.querySelector('.ca-arch-seg[data-mode=\"salary\"]').click(); await wait(150);
@@ -1484,7 +1484,7 @@ function todayYmd() {
     R.ok(metIcos.join(',') === 'circle-dollar-sign,shirt,car-front,car-taxi-front,plane', 'the icon map: Basic circle-dollar-sign, Fixed shirt+car-front pair, After-hours car-taxi-front, COP plane');
     R.ok(salRow.querySelectorAll('.ca-arch-metalabel i.w-3\.h-3\.5, .ca-arch-metalabel i[class*="w-3.5"]').length === 5, 'every icon renders at the uniform 14px (w-3.5 h-3.5)');
     R.eq(salRow.querySelectorAll(':scope > div').length, 4, 'four stat cells - Basic, Fixed, Midnights, COP');
-    R.ok(!d.getElementById('ca-arch-legend').classList.contains('hidden'), 'the Year-by-Year legend shows in salary view');
+    R.ok(d.getElementById('ca-arch-legend').classList.contains('ca-on'), 'the Year-by-Year legend shows in salary view');
     // the list: month cards, solid pills, the money column (salary mode is
     // where the net/gross column earns its keep)
     const groups = d.querySelectorAll('.ca-arch-group');
@@ -1543,7 +1543,7 @@ function todayYmd() {
     R.ok(tokN.querySelector('.ca-arch-mgtip') && projBtn.getAttribute('aria-expanded') === 'false', 'the token tap stops propagation - the still-to-fly panel underneath does not open');
     tokN.click(); await wait(50);
     d.querySelector('.ca-arch-seg[data-mode=\"cop\"]').click(); await wait(150);
-    R.ok(d.getElementById('ca-arch-legend').classList.contains('hidden'), 'the legend steps aside in COP view');
+    R.ok(!d.getElementById('ca-arch-legend').classList.contains('ca-on'), 'the legend steps aside in COP view');
     void w; void d;
   }
 
