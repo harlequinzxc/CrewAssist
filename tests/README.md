@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.69.0:** `api-menu-photo.test.js` checks strict official-host path validation, refusal of redirects/HTML/bad signatures/oversized images and network errors; `menu-photo-export.test.js` checks image identity, service/sector/cabin selection and both entry points. `smoke/menu-photo-export.js` uses local controlled photo/menu fixtures to verify actual phone-sized PNG previews, selection, missing-photo labels, pagination and multi-file share. Live official photos and actual phone gallery delivery require owner verification.
+
 **v1.68.3:** Focused earnings-history Chromium checks the year-summary action’s uppercase presentation and unchanged accessible name.
 
 **v1.68.2:** The work-hours suite checks every 2027 month and confirms 2028–2029 office hours remain unknown without holiday data; focused Chromium measures the history sheet’s title and vertical spacing at phone widths.

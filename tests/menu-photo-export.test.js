@@ -1,0 +1,53 @@
+// Menu image selections preserve service, cabin and source-dish identity.
+const {R,boot,APP,wait}=require('./_harness');
+(async()=>{
+ const data={statusCode:200,legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR'},menu:{language:{EN_UK:{meals:[
+  {mealServiceName:'Lunch',selectionDetails:[{name:'International',mealCourses:[{category:'Main course',items:[{id:'DH021259-v3-JCL',name:'Chicken & rice',description:'Sauce and vegetables'},{id:'DH026749-001-JCL',name:'Fish',description:'With rice'}]}]}]},
+  {mealServiceName:'Dinner',selectionDetails:[{mealCourses:[{category:'Main course',items:[{id:'DH011111-v1-JCL',name:'Beef',description:'Potato'}]}]}]}
+ ]}}}},{flightDetails:{departureAirportCode:'LHR',arrivalAirportCode:'FRA'},menu:{language:{EN_UK:{meals:[{mealServiceName:'Breakfast',selectionDetails:[{mealCourses:[{category:'Main',items:[{id:'DH012345-v1-JCL',name:'Egg'}]}]}]}]}}}}]};
+ const {w,d}=await boot(APP,{now:'2026-11-30T08:00:00+08:00',seed:x=>{x.localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));x.localStorage.setItem('crewAssist.upcoming',JSON.stringify({'2026-12':[{fn:'123',dep:'SIN',arr:'LHR',ymd:'2026-12-01',std:'22:00',sta:'06:00',staYmd:'2026-12-02'}]}));x.localStorage.setItem('SQ123:2026-12-01:CABINS',JSON.stringify({timestamp:x.Date.now(),data:{statusCode:200,cabinClasses:['JCL'],aircraftType:'A350'}}));x.localStorage.setItem('SQ123:2026-12-01:JCL',JSON.stringify({timestamp:x.Date.now(),data}));}});
+ const paths=w.menuPhotoPaths({id:'DH021259-v3-JCL'},'JCL');
+ R.eq(paths[0],'/fabs/IFE/INFM/JCL/HIGH/DH021259_JCL.png','constructs from this dish ID and cabin');
+ R.eq(paths.length,2,'high and low alternatives');
+ R.eq(w.menuPhotoPaths({id:'DH021259-v3-FCL'},'JCL').length,0,'does not reuse another cabin ID');
+ R.eq(w.menuPhotoPaths({name:'Chicken',imagePathIfeHigh:'https://evil.test/a.png'},'JCL').length,0,'does not accept an external image host');
+ R.eq(w.menuPhotoPaths({name:'Chicken'},'JCL').length,0,'does not guess a same-name image');
+ let photoCalls=0;const originalFetch=w.fetch;w.fetch=async()=>{photoCalls++;throw Error('not expected')};
+ R.eq(await w.menuPhotoLoad(paths,w.Date.now()-1),null,'expired photo deadline returns unavailable');
+ R.eq(photoCalls,0,'deadline does not start extra network requests');
+ Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});R.eq(await w.menuPhotoLoad(paths,w.Date.now()+30000),null,'offline photo is honestly unavailable');R.eq(photoCalls,0,'offline skips photo requests');
+ Object.defineProperty(w.navigator,'onLine',{configurable:true,value:true});w.fetch=originalFetch;
+
+ const req=[{fn:'123',ymd:'2026-12-01',cabins:['JCL'],sectors:['SIN-LHR'],aircraft:'A350'}];
+ const groups=w.menuPhotoGroups(req,[{requestIndex:0,cabin:'JCL',data}]);
+ R.eq(groups.length,2,'selected sector produces separate lunch and dinner groups');
+ R.eq(groups[0].items.length,2,'lunch retains both dishes');
+ R.eq(groups[0].items[0].desc,'Sauce and vegetables','full description preserved');
+ R.eq(groups[0].sector,'SIN-LHR','sector attached to image group');
+ R.ok(w.menuPhotoVisible({filterFlight:'123|2026-12-01',filterSector:'SIN-LHR',filterCabin:'JCL'},groups[0]),'matching flight, sector and cabin included');
+ R.ok(!w.menuPhotoVisible({filterFlight:'',filterSector:'LHR-FRA',filterCabin:''},groups[0]),'filtered sectors are not exported');
+ R.eq(groups[0].cabinName,'Business Class','cabin attached to image group');
+ R.eq(w.menuPhotoGroups([{...req[0],sectors:['XXX-YYY']}],[{requestIndex:0,cabin:'JCL',data}]).length,0,'unmatched sector never silently exports another sector');
+ await w.openMenuPhotoPicker(req);
+ R.eq(d.getElementById('ca-arch-sub-title').textContent,'Save menu images','entry opens image selector');
+ R.eq(d.querySelectorAll('[data-mi-group]').length,2,'one selectable group per meal service');
+ R.eq(d.querySelectorAll('[data-mi-item]').length,3,'each dish selectable');
+ d.querySelector('[data-mi-item="0:0"]').click();R.ok(d.querySelector('[data-mi-group="0"]').indeterminate,'partial group visibly marked');
+ d.querySelector('[data-mi-group="1"]').click();R.ok(!d.querySelector('[data-mi-item="1:0"]').checked,'unticking service removes its dishes');
+ d.querySelector('[data-mi-group="0"]').click(); // clear the remaining selected dish
+ R.ok(d.getElementById('ca-mi-preview').disabled,'cannot preview an empty selection');
+ w.closeArchSub();
+ R.eq(JSON.parse(w.localStorage.getItem('SQ123:2026-12-01:JCL')).data.legs.length,2,'selection does not mutate cached menu');
+ w.renderNextFlightCard();
+ R.ok(!!d.getElementById('ca-nf-image'),'saved flight card offers menu image action');
+ if(d.getElementById('ca-nf-image')) d.getElementById('ca-nf-image').click(); await wait(50);
+ R.eq(d.querySelectorAll('[data-mi-group]').length,3,'flight card opens all saved sectors and services');
+ w.closeArchSub();
+ w.renderFlightVerificationCard('menu');
+ const field=d.querySelector('[id^="fv-flight-"]'), id=field.id.slice('fv-flight-'.length); field.value='123';d.getElementById('fv-selected-date-'+id).value='2026-12-01';
+ const area=d.getElementById('fv-action-area-'+id);area.innerHTML='<div id="fv-cabins-container-'+id+'"><button class="selected-cabin" data-cabin="JCL"></button></div><div id="fv-sectors-container-'+id+'"><button class="selected-sector" data-sector="SIN-LHR"></button></div><button data-fv-act="images" data-fv-id="'+id+'">Save menu images</button>';
+ area.querySelector('[data-fv-act="images"]').click();await wait(50);
+ R.eq(d.querySelectorAll('[data-mi-group]').length,2,'search card passes selected cabin and sector to the same picker');
+
+ process.exit(R.done()?1:0);
+})().catch(e=>{console.error(e);process.exit(1)});

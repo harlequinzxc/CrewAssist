@@ -396,3 +396,8 @@ derived from. They are listed for provenance; none of them ships in this repo.
 | `data/menus/*.json` | 840 raw API responses (41 MB) — every meal, beverage, amenity for 2026-09-11 |
 | `data/images_2026-09-11/` | `samples/` curated imagery (dish photos, amenities, badges) + `manifest.json` documenting all 173 working image URLs for the day |
 | `dashboard.html` | offline browser of the harvested day of data |
+
+
+### Menu-photo image transport
+
+`GET /api/menu-photo?path=…` accepts only official IFE PNG paths shaped `/fabs/IFE/INFM/<CABIN>/<HIGH|LOW>/<ID>_<CABIN>.png` for FCL/JCL/SCL/YCL, with matching cabin names. It fetches only the fixed official host, does not follow redirects, bounds bytes and decoded dimensions, validates PNG MIME/signature/IHDR, and rejects the SQ 200-HTML missing-image fallback. Responses are `no-store`; the service worker bypasses this endpoint to avoid accumulating photos. The export only uses an item’s own explicit IFE path or its own ID within the selected cabin, never a same-name cross-cabin guess. Photos need a connection for preparation; output PNGs are saved/shared separately by the user. Live official-host/device behaviour must still be verified on the owner’s phone.

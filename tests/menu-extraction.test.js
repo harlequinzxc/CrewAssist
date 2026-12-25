@@ -209,8 +209,8 @@ const EMDASH = '\u2014'; // —
     }
     R.ok(src.includes('id="print-protein-brackets"') && src.includes('id="print-protein-square"'), 'the brackets/square pill sits in the compact toolbar');
     R.ok(src.includes("proteinMode: 'brackets'"), 'brackets is the in-memory default');
-    R.ok(src.includes("var APP_VERSION = '1.68.3';"), 'APP_VERSION stamped 1.68.3');
-    R.ok(fs.readFileSync(path.resolve(__dirname, '..', 'sw.js'), 'utf8').includes("crewassist-v354"), 'service-worker cache name bumped to v354 (roster performance)');
+    R.ok(src.includes("var APP_VERSION = '1.69.0';"), 'APP_VERSION stamped 1.69.0');
+    R.ok(fs.readFileSync(path.resolve(__dirname, '..', 'sw.js'), 'utf8').includes("crewassist-v355"), 'service-worker cache name bumped to v355 (roster performance)');
     R.ok(!fs.readFileSync(path.resolve(__dirname, '..', 'sw.js'), 'utf8').includes('html2canvas'), 'v1.47.1: no painter is precached at all — the cameras hand-paint, so captures are offline by construction');
     R.ok(fs.readFileSync(path.resolve(__dirname, '..', 'sw.js'), 'utf8').includes("'./vendor/fonts/plus-jakarta-sans-700.woff2'"), 'v1.46.1: the house font\u2019s weights are precached — the painter\u2019s clone embeds them as data URLs, offline');
   }
@@ -221,10 +221,10 @@ const EMDASH = '\u2014'; // —
     // clicks, real bubbling — including a click on the submit button's
     // nested icon — reproducing the exact effects the inline handlers had. ----
     const srcFv = fs.readFileSync(APP, 'utf8');
-    R.ok((srcFv.match(/data-fv-act="/g) || []).length === 5
+    R.ok((srcFv.match(/data-fv-act="/g) || []).length === 6
         && srcFv.indexOf('onclick="setDateAndFetch') === -1
         && srcFv.indexOf('onclick="showDatePickerUI') === -1
-        && srcFv.indexOf('onclick="submitFlightVerification') === -1, 'the five fv controls carry data-fv-act and no inline fv JS remains in HTML');
+        && srcFv.indexOf('onclick="submitFlightVerification') === -1, 'the six fv controls carry data-fv-act and no inline fv JS remains in HTML');
     R.ok((srcFv.match(/document\.addEventListener\('click', function \(e\) \{\s*const btn = e\.target\.closest && e\.target\.closest\('\[data-fv-act\]'\)/g) || []).length === 1, 'exactly one delegated fv click listener is registered');
     const { w, d } = await boot(APP, { seed: (x) => {
       x.localStorage.setItem('crewAssist.profile', JSON.stringify({ name: 'FV', gender: 'Male', rank: 'FS' }));

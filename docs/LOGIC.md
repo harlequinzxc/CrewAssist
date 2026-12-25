@@ -4,6 +4,8 @@
 
 ---
 
+**Menu image export (v1.69.0):** This is a presentation/export feature only. It does not change earnings, duty, hours, flight or menu calculations, or the saved menus. See `docs/API_REFERENCE.md` for photo identity, transport and availability limits.
+
 ## 0. THE OFFICIAL BASIS
 
 Every formula in this file traces to **Clauses 34–36 of the Singapore Airlines Staff Members' Agreement 2025 (CA No.058/2025, ASCA N (120925))**, verified line-by-line against the official document on 7 October 2026 — the full Agreement is committed at `docs/CA_058_of_2025_Singapore_Airlines_Staff_Members_Agreement.pdf` (Clauses 34–36 are the ones this app implements):

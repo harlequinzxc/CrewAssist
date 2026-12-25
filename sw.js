@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crewassist-v354';
+const CACHE_NAME = 'crewassist-v355';
 const ASSETS = [
     './',
     './index.html',
@@ -86,6 +86,8 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
 
     const url = new URL(req.url);
+    // Photo references can be large; do not accumulate them in the app cache.
+    if (url.origin === self.location.origin && url.pathname === '/api/menu-photo') return;
     const isAppShell =
         req.mode === 'navigate' ||
         req.destination === 'document' ||

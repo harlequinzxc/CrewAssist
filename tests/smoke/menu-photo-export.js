@@ -1,0 +1,42 @@
+// Real-Chromium plating-reference workflow with controlled menu and photo fixtures.
+const {spawn}=require('child_process');const puppeteer=require('puppeteer-core');
+process.env.LD_LIBRARY_PATH=['/tmp/chr-libs/lib',process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
+const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const server=spawn('node',[require.resolve('./server.js')],{stdio:'ignore'});let browser;
+ try{
+  browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.setRequestInterception(true);page.on('request',r=>/^http:\/\/127\.0\.0\.1:8799\//.test(r.url())?r.continue():r.abort());
+  await page.evaluateOnNewDocument(()=>{const D=Date,f=D.parse('2026-11-30T08:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.69.0');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
+   const data={statusCode:200,legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR'},menu:{language:{EN_UK:{meals:[{mealServiceName:'Lunch',selectionDetails:[{mealCourses:[{category:'Main',items:[{id:'DH021259-v3-JCL',name:'Chicken rice',description:'Served with vegetables and sauce'},{id:'DH026749-001-JCL',name:'Fish',description:'Steamed rice'}]}]}]},{mealServiceName:'Dinner',selectionDetails:[{mealCourses:[{category:'Dessert',items:[{name:'Cake',description:'Chocolate'}]}]}]}]}}}}]};
+   localStorage.setItem('SQ123:2026-12-01:JCL',JSON.stringify({timestamp:Date.now(),data}));
+   localStorage.setItem('SQ123:2026-12-01:CABINS',JSON.stringify({timestamp:Date.now(),data:{statusCode:200,cabinClasses:['JCL'],aircraftType:'A350',legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR'}}]}}));
+   localStorage.setItem('crewAssist.upcoming',JSON.stringify({'2026-12':[{fn:'123',dep:'SIN',arr:'LHR',ymd:'2026-12-01',std:'22:00',sta:'06:00',staYmd:'2026-12-02'}]}));
+  });
+  await page.goto('http://127.0.0.1:8799/',{waitUntil:'domcontentloaded'});await sleep(800);
+  let n=0;const check=(v,s)=>{if(!v)throw Error(s);n++;console.log('ok '+s)};
+  await page.evaluate(()=>renderNextFlightCard());
+  check(await page.$('#ca-nf-image')!==null,'saved flight card exposes image action');
+  await page.evaluate(()=>document.getElementById('ca-nf-image').click());await page.waitForSelector('[data-mi-group="0"]');
+  check(await page.$$eval('[data-mi-group]',x=>x.length===2),'flight-card action opens saved services');
+  await page.evaluate(()=>closeArchSub());await sleep(400);
+  const id=await page.evaluate(async()=>{renderFlightVerificationCard('menu');const f=Array.from(document.querySelectorAll('[id^="fv-flight-"]')).pop(),id=f.id.slice('fv-flight-'.length);f.value='123';document.getElementById('fv-selected-date-'+id).value='2026-12-01';await executeFetchCabins(id,'123','2026-12-01','menu',true);return id;});
+  check(await page.$('[data-fv-act="images"][data-fv-id="'+id+'"]')!==null,'search card exposes image action');
+  await page.evaluate(id=>document.querySelector('#fv-cabins-container-'+id+' [data-cabin="JCL"]').click(),id);
+  await page.evaluate(id=>document.querySelector('[data-fv-act="images"][data-fv-id="'+id+'"]').click(),id);await page.waitForSelector('[data-mi-group="0"]');await sleep(450);
+  check(await page.$$eval('[data-mi-group]',x=>x.length===2),'search-card action opens selected cabin and sector');
+  check(await page.$$eval('[data-mi-group]',x=>x.length===2),'services shown separately');
+  for(const width of [320,390,430]){await page.setViewport({width,height:720,hasTouch:true});await sleep(100);check(await page.evaluate(()=>{const b=document.getElementById('ca-arch-sub-body');return b.scrollWidth<=b.clientWidth+1}),width+'px selection fits');}
+  await page.evaluate(()=>document.getElementById('ca-mi-preview').click());await page.waitForSelector('[data-mi-save="0"]',{timeout:30000});
+  check(await page.$$eval('[data-mi-save]',x=>x.length===2),'one image per service');
+  check(await page.evaluate(()=>document.getElementById('ca-arch-sub-body').textContent.includes('1 photo unavailable')),'missing photo identified');
+  check(await page.$$eval('.ca-mi-preview',x=>x.every(i=>i.complete&&i.naturalWidth===1200)),'actual PNG previews load at full width');
+  check(await page.evaluate(()=>!!document.getElementById('ca-mi-save-all')),'save all is offered for multiple images');
+  await page.evaluate(()=>{window.__saved=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{window.__saved=x.files.map(f=>f.name)}});document.getElementById('ca-mi-save-all').click()});await sleep(200);
+  check(await page.evaluate(()=>window.__saved.length===2&&window.__saved.some(n=>n.includes('Lunch'))&&window.__saved.some(n=>n.includes('Dinner'))),'save all shares distinct files');
+  await page.evaluate(()=>document.getElementById('ca-mi-edit').click());await page.evaluate(()=>document.querySelector('[data-mi-group="1"]').click());await page.evaluate(()=>document.getElementById('ca-mi-preview').click());await page.waitForSelector('[data-mi-save="0"]',{timeout:30000});
+  check(await page.$$eval('[data-mi-save]',x=>x.length===1),'omitted service is absent from output');
+  const pages=await page.evaluate(async()=>{const g={flight:'123',date:'2026-12-01',sector:'SIN-LHR',cabin:'JCL',cabinName:'Business',service:'Lunch'},items=Array.from({length:24},(_,i)=>({name:'Dish '+i,desc:'A generous description served with rice and vegetables.',course:'Main'}));const out=await menuPhotoRender(g,items,items.map(()=>null));return out.map(x=>({name:x.name,label:x.label,size:x.blob.size}))});
+  check(pages.length>1&&pages.every(x=>x.size>0)&&pages[0].label.includes('1 /'),'long services split into numbered nonempty image files');
+  check(errors.length===0,'no page errors '+errors.join('; '));console.log(n+' focused photo-export checks passed');
+ }finally{if(browser)await browser.close();server.kill()}
+})().catch(e=>{console.error(e);process.exit(1)});
