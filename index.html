@@ -1332,7 +1332,7 @@
         .ca-mi-secondary { border:1px solid var(--arch-surface-border); background:var(--arch-surface); }
         html.ca-reduced .ca-mi-group { animation:none; }
         .ca-mi-preview { display:block; width:100%; height:auto; margin:12px 0; }
-        .ca-mi-flight { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; margin-top:8px; padding:0 14px; border:1px solid var(--ca-hairline); border-radius:12px; font-size:12px; font-weight:700; }
+        .ca-mi-flight { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; margin-top:8px; width:100%; padding:0 14px; border:1px solid var(--ca-hairline); border-radius:12px; font-size:12px; font-weight:700; }
         .ca-arch-inscard { border-radius: 12px; padding: 12px; background: var(--arch-surface); border: 1px solid var(--arch-surface-border); }
         .ca-arch-inslabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--arch-muted); }
         .ca-arch-insval { font-size: 14px; font-weight: 700; color: var(--arch-fg); }
@@ -3494,7 +3494,7 @@
             }
         }
 
-        var APP_VERSION = '1.70.0'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.70.1'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3516,6 +3516,10 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.70.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Menu images show dish names above their photos.' },
+                { c: 'imp', t: 'Menu photo retrieval has an additional safe fallback.' }
+            ] },
             { v: '1.70.0', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Choose cabins together when saving menu images.' },
                 { c: 'fix', t: 'Closing the printer returns to the menu you were viewing.' }
@@ -22801,20 +22805,45 @@ SLOT|Special Lve others`;
             body.querySelector('#ca-mi-preview').addEventListener('click',()=>menuPhotoMakePreviews(state,session)); sync();
         }
         async function menuPhotoLoad(paths, deadline, report) {
-            if (!navigator.onLine) return null;
+            if (!navigator.onLine) { if (report) report.failed=true; return null; }
+            let transportFailed=false;
             for (const path of paths) {
-                const remaining=deadline-Date.now(); if (remaining <= 0) { if (report) report.failed=true; return null; }
-                let obj='';
-                try {
-                    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(8000,remaining));
-                    let response; try { response=await fetch('/api/menu-photo?path='+encodeURIComponent(path),{signal:controller.signal}); } finally { clearTimeout(timer); }
-                    if (!response.ok || !(response.headers.get('content-type') || '').toLowerCase().startsWith('image/png')) { if (report && (response.status !== 404 || !(response.headers.get('content-type') || '').includes('application/json'))) report.failed=true; continue; }
-                    const blob=await response.blob(); if (!blob.size || blob.size>4*1024*1024) continue;
-                    obj=URL.createObjectURL(blob);
-                    const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=obj;});
-                    URL.revokeObjectURL(obj); if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 16000000) continue; return img;
-                } catch(e) { if (obj) URL.revokeObjectURL(obj); if (report) report.failed=true; }
+                // Both transports are constrained to the same official PNG path.
+                const match=String(path).match(/^\/fabs\/IFE\/INFM\/(FCL|JCL|SCL|YCL)\/(HIGH|LOW)\/[A-Z]{2}\d{6}(?:-\d{3})?_(FCL|JCL|SCL|YCL)\.png$/i);
+                if (!match || match[1].toUpperCase() !== match[3].toUpperCase()) continue;
+                for (const direct of [false,true]) {
+                    const remaining=deadline-Date.now(); if (remaining <= 0) { if (report) report.failed=true; return null; }
+                    let obj='';
+                    try {
+                        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(direct ? 2500 : 8000,remaining));
+                        let response,blob;
+                        try {
+                            response=await fetch(direct ? 'https://inflightmenu.singaporeair.com'+path : '/api/menu-photo?path='+encodeURIComponent(path),{signal:controller.signal,credentials:'omit'});
+                            if (!response.ok || !(response.headers.get('content-type') || '').toLowerCase().startsWith('image/png')) {
+                                if (!direct && (response.status !== 404 || !(response.headers.get('content-type') || '').includes('application/json'))) transportFailed=true;
+                                continue;
+                            }
+                            const limit=4*1024*1024, declared=Number(response.headers.get('content-length') || 0);
+                            if (declared>limit) continue;
+                            if (response.body && response.body.getReader) {
+                                const reader=response.body.getReader(),chunks=[];let total=0,tooLarge=false;
+                                while (true) { const chunk=await reader.read();if(chunk.done)break;total+=chunk.value.byteLength;if(total>limit){tooLarge=true;await reader.cancel();break;}chunks.push(chunk.value); }
+                                if(tooLarge)continue; blob=new Blob(chunks,{type:'image/png'});
+                            } else {
+                                if (!declared || declared>limit) continue;
+                                blob=await response.blob();
+                            }
+                        } finally { clearTimeout(timer); }
+                        if (blob.size<24 || blob.size>4*1024*1024) continue;
+                        const head=new DataView(await blob.slice(0,24).arrayBuffer());
+                        if (head.getUint32(0)!==0x89504e47 || head.getUint32(4)!==0x0d0a1a0a || head.getUint32(12)!==0x49484452 || !head.getUint32(16) || !head.getUint32(20) || head.getUint32(16)*head.getUint32(20)>16000000) continue;
+                        obj=URL.createObjectURL(blob);
+                        const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=obj;});
+                        URL.revokeObjectURL(obj); obj=''; if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 16000000) continue; return img;
+                    } catch(e) { if (obj) URL.revokeObjectURL(obj); if (!direct) transportFailed=true; }
+                }
             }
+            if (report && transportFailed) report.failed=true;
             return null;
         }
         function menuPhotoWrap(ctx, text, width) {
@@ -22825,7 +22854,7 @@ SLOT|Special Lve others`;
         async function menuPhotoRender(group, items, images) {
             const width=1200, pad=44, gap=30, col=(width-2*pad-gap)/2, photoH=285, lineH=40, header=150, maxH=4500;
             const measure=document.createElement('canvas').getContext('2d');
-            const cards=items.map((it,i)=>{measure.font='700 34px "Plus Jakarta Sans", sans-serif';const title=menuPhotoWrap(measure,it.name,col-24);measure.font='400 28px "Plus Jakarta Sans", sans-serif';const desc=menuPhotoWrap(measure,it.desc,col-24);return {item:it,img:images[i],title:title,desc:desc,height:photoH+30+title.length*lineH+desc.length*36};});
+            const cards=items.map((it,i)=>{measure.font='700 34px "Plus Jakarta Sans", sans-serif';const title=menuPhotoWrap(measure,it.name,col-24);measure.font='400 28px "Plus Jakarta Sans", sans-serif';const desc=menuPhotoWrap(measure,it.desc,col-24);return {item:it,img:images[i],title:title,desc:desc,height:photoH+52+title.length*lineH+desc.length*36};});
             const rows=[]; for(let i=0;i<cards.length;i+=2){const pair=cards.slice(i,i+2);rows.push({cards:pair,height:Math.max(...pair.map(c=>c.height))+24});}
             const pages=[];let page=[],h=header;rows.forEach(row=>{if(row.height+header>maxH)throw new Error('A description is too long for one image.');if(page.length && h+row.height+50>maxH){pages.push(page);page=[];h=header;}page.push(row);h+=row.height;});if(page.length)pages.push(page);
             const output=[];
@@ -22833,8 +22862,9 @@ SLOT|Special Lve others`;
                 const height=header+pages[pi].reduce((n,r)=>n+r.height,0)+36,canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const c=canvas.getContext('2d');
                 c.fillStyle='#fff';c.fillRect(0,0,width,height);c.fillStyle='#13243b';c.font='700 32px "Plus Jakarta Sans", sans-serif';c.fillText('SQ '+group.flight+'  ·  '+group.sector+'  ·  '+group.cabinName, pad,48,width-2*pad);c.font='700 28px "Plus Jakarta Sans", sans-serif';c.fillText(group.service+(pages.length>1?'  ·  '+(pi+1)+' / '+pages.length:''),pad,92,width-2*pad);c.fillStyle='#536174';c.font='400 20px "Plus Jakarta Sans", sans-serif';c.fillText(group.date+'  ·  Menu photos shown where available',pad,124,width-2*pad);
                 let y=header;
-                pages[pi].forEach(row=>{row.cards.forEach((card,j)=>{const x=pad+j*(col+gap);c.fillStyle='#f3f4f5';c.fillRect(x,y,col,photoH);if(card.img){const ratio=Math.min(col/card.img.width,photoH/card.img.height),w=card.img.width*ratio,h=card.img.height*ratio;c.drawImage(card.img,x+(col-w)/2,y+(photoH-h)/2,w,h);}else{c.fillStyle='#596678';c.font='400 22px "Plus Jakarta Sans", sans-serif';c.fillText('Photo unavailable',x+16,y+photoH/2);}
-                    let ty=y+photoH+30;c.fillStyle='#13243b';c.font='700 34px "Plus Jakarta Sans", sans-serif';card.title.forEach(t=>{c.fillText(t,x+12,ty);ty+=lineH;});c.fillStyle='#344257';c.font='400 28px "Plus Jakarta Sans", sans-serif';card.desc.forEach(t=>{c.fillText(t,x+12,ty);ty+=36;});});y+=row.height;});
+                pages[pi].forEach(row=>{row.cards.forEach((card,j)=>{const x=pad+j*(col+gap);let ty=y+34;c.fillStyle='#13243b';c.font='700 34px "Plus Jakarta Sans", sans-serif';card.title.forEach(t=>{c.fillText(t,x+12,ty);ty+=lineH;});
+                    const photoY=y+card.title.length*lineH+12;c.fillStyle='#f3f4f5';c.fillRect(x,photoY,col,photoH);if(card.img){const ratio=Math.min(col/card.img.width,photoH/card.img.height),w=card.img.width*ratio,h=card.img.height*ratio;c.drawImage(card.img,x+(col-w)/2,photoY+(photoH-h)/2,w,h);}else{c.fillStyle='#596678';c.font='400 22px "Plus Jakarta Sans", sans-serif';c.fillText('Photo unavailable',x+16,photoY+photoH/2);}
+                    ty=photoY+photoH+32;c.fillStyle='#344257';c.font='400 28px "Plus Jakarta Sans", sans-serif';card.desc.forEach(t=>{c.fillText(t,x+12,ty);ty+=36;});});y+=row.height;});
                 const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not create the image.');
                 output.push({blob:blob,name:('SQ'+group.flight+'_'+group.date+'_'+group.sector+'_'+group.cabin+'_'+group.service+'_'+(pi+1)+'.png').replace(/[^A-Za-z0-9_.-]+/g,'_'),label:group.service+(pages.length>1?' '+(pi+1)+' / '+pages.length:'')+' · '+group.cabinName+' · '+group.sector,missing:pages[pi].reduce((n,r)=>n+r.cards.filter(c=>!c.img).length,0)});
             }
