@@ -2,6 +2,25 @@
 // Never proxy arbitrary URLs or HTML fallbacks returned for missing images.
 const HOST = 'https://inflightmenu.singaporeair.com';
 const MAX_BYTES = 4 * 1024 * 1024;
+// These are fixed categories only: never expose response bytes or URLs.
+function invalidPngDetail(bytes, signature) {
+    let format = 'other';
+    if (bytes.length === 0) format = 'empty';
+    else if (bytes.length < 8 && bytes.equals(signature.subarray(0, bytes.length))) format = 'png-prefix';
+    else if (bytes.length >= 8 && bytes.subarray(0, 8).equals(signature)) format = 'png-header';
+    else if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) format = 'jpeg';
+    else if (bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') format = 'webp';
+    else if (bytes.length >= 6 && /^GIF8[79]a$/.test(bytes.toString('ascii', 0, 6))) format = 'gif';
+    else if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) format = 'gzip';
+    else if (/^\s*(?:<!doctype\s+html|<html|<\?xml)/i.test(bytes.subarray(0, 128).toString('utf8'))) format = 'markup';
+    const size = bytes.length === 0 ? 'empty' : bytes.length < 24 ? 'under-24b' : bytes.length < 1024 ? 'under-1k' : bytes.length < 65536 ? 'under-64k' : bytes.length < 1048576 ? 'under-1m' : 'at-least-1m';
+    return format + '-' + size;
+}
+function nonPngMimeDetail(type) {
+    type = String(type || '').split(';', 1)[0].trim().toLowerCase();
+    const categories = {'image/jpeg':'jpeg','image/webp':'webp','image/gif':'gif','text/html':'html','application/json':'json','image/avif':'avif'};
+    return 'mime-' + (categories[type] || (type ? 'other' : 'missing'));
+}
 export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     const fail = (status, code, error) => { res.setHeader('X-Menu-Photo-Result', code); return res.status(status).json({ error }); };
@@ -13,7 +32,10 @@ export default async function handler(req, res) {
     try {
         const response = await fetch(HOST + path, { signal: controller.signal, redirect: 'manual', headers: { 'Accept': 'image/png,image/*;q=0.8', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' } });
         if (!response.ok) return fail(response.status === 404 ? 404 : 502, 'upstream-http-' + response.status, response.status === 404 ? 'Photo unavailable' : 'Photo source could not be reached');
-        if (!/^image\/png(?:\s*;|$)/i.test(response.headers.get('content-type') || '')) return fail(404, 'upstream-not-png', 'Photo unavailable');
+        if (!/^image\/png(?:\s*;|$)/i.test(response.headers.get('content-type') || '')) {
+            res.setHeader('X-Menu-Photo-Detail', nonPngMimeDetail(response.headers.get('content-type')));
+            return fail(404, 'upstream-not-png', 'Photo unavailable');
+        }
         const declared = Number(response.headers.get('content-length') || 0);
         if (declared > MAX_BYTES) return fail(413, 'too-large', 'Photo too large');
         const reader = response.body && response.body.getReader();
@@ -27,7 +49,10 @@ export default async function handler(req, res) {
         }
         const bytes = Buffer.concat(chunks.map(c => Buffer.from(c)), size);
         const signature = Buffer.from([137,80,78,71,13,10,26,10]);
-        if (bytes.length < 24 || !bytes.subarray(0, 8).equals(signature) || bytes.toString('ascii',12,16) !== 'IHDR') return fail(404, 'invalid-png', 'Photo unavailable');
+        if (bytes.length < 24 || !bytes.subarray(0, 8).equals(signature) || bytes.toString('ascii',12,16) !== 'IHDR') {
+            res.setHeader('X-Menu-Photo-Detail', invalidPngDetail(bytes, signature));
+            return fail(404, 'invalid-png', 'Photo unavailable');
+        }
         const width = bytes.readUInt32BE(16), height = bytes.readUInt32BE(20);
         if (!width || !height || width * height > 16000000) return fail(413, 'invalid-dimensions', 'Photo dimensions too large');
         res.setHeader('X-Menu-Photo-Result', 'ok');
