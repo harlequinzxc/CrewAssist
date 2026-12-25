@@ -23,6 +23,15 @@ http.createServer((req, res) => {
     // upstream does — a clean 200 carrying an error payload. The app's own
     // saved-schedule fallback handles it (the seeded cabin cache renders
     // the card), and no resource-failure noise hits the console watchdog.
+    // Fixture only: one known photo and one missing photo for the export rig.
+    if (url === '/api/menu-photo') {
+        const p = new URL(req.url, 'http://localhost').searchParams.get('path') || '';
+        if (p.includes('DH021259_JCL.png')) {
+            res.writeHead(200, { 'Content-Type':'image/png' });
+            res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64'));
+        } else { res.writeHead(404, {'Content-Type':'application/json'}); res.end('{"error":"Photo unavailable"}'); }
+        return;
+    }
     if (url === '/api/sq') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'offline in the smoke rig' })); return; }
     if (!file || !fs.existsSync(file)) { res.writeHead(404).end('nope'); return; }
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'text/plain' });

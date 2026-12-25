@@ -1317,6 +1317,22 @@
         .ca-year-row strong { text-align:right; overflow-wrap:anywhere; }
         html.ca-reduced .ca-year-action, html.ca-reduced .ca-history-bar { transition:none; }
         html.ca-reduced .ca-history-graph, html.ca-reduced .ca-history-values { animation:none; }
+        .ca-mi-note { font-size:12px; line-height:1.5; color:var(--arch-muted); }
+        @keyframes caMiAppear { from { opacity:0; } to { opacity:1; } }
+        .ca-mi-group { animation:caMiAppear .2s ease; border:1px solid var(--arch-surface-border); border-radius:12px; padding:12px; background:var(--arch-surface); }
+        .ca-mi-filters { display:flex; flex-wrap:wrap; gap:8px; }
+        .ca-mi-filters label { display:flex; flex:1 1 130px; flex-direction:column; gap:4px; font-size:12px; font-weight:700; }
+        .ca-mi-filters select { min-width:0; min-height:44px; border:1px solid var(--arch-surface-border); border-radius:10px; padding:8px; color:inherit; background:var(--arch-surface); font-size:14px; }
+        .ca-mi-service, .ca-mi-item { display:flex; align-items:flex-start; gap:10px; padding:8px 0; font-size:14px; line-height:1.4; }
+        .ca-mi-service input, .ca-mi-item input { width:20px; height:20px; flex:none; accent-color:#b18936; }
+        .ca-mi-service small, .ca-mi-item small { display:block; font-size:12px; line-height:1.4; color:var(--arch-muted); }
+        .ca-mi-item { padding-left:30px; border-top:1px solid var(--arch-surface-border); }
+        .ca-mi-primary, .ca-mi-secondary { width:100%; min-height:44px; border-radius:12px; font-size:14px; font-weight:700; padding:10px; }
+        .ca-mi-primary { color:#1a1300; background:#d4af37; } .ca-mi-primary:disabled { opacity:.45; }
+        .ca-mi-secondary { border:1px solid var(--arch-surface-border); background:var(--arch-surface); }
+        html.ca-reduced .ca-mi-group { animation:none; }
+        .ca-mi-preview { display:block; width:100%; height:auto; margin:12px 0; }
+        .ca-mi-flight { min-height:44px; margin-top:8px; width:100%; border:1px solid var(--ca-hairline); border-radius:12px; font-size:12px; font-weight:700; }
         .ca-arch-inscard { border-radius: 12px; padding: 12px; background: var(--arch-surface); border: 1px solid var(--arch-surface-border); }
         .ca-arch-inslabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--arch-muted); }
         .ca-arch-insval { font-size: 14px; font-weight: 700; color: var(--arch-fg); }
@@ -3475,7 +3491,7 @@
             }
         }
 
-        var APP_VERSION = '1.68.3'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.69.0'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3497,6 +3513,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.69.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'Save menu photos and descriptions as plating references.' }
+            ] },
             { v: '1.68.3', d: '2026-09-15', items: [
                 { c: 'imp', t: 'The year summary button matches the earnings card.' }
             ] },
@@ -10998,6 +11017,7 @@ SLOT|Special Lve others`;
                     ? '<span class="shrink-0 inline-flex items-center gap-1 ca-micro font-bold text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-2 py-1 mt-1"><i data-lucide="check" class="w-3 h-3"></i>Menus saved</span>'
                     : '<button type="button" id="ca-nf-save" class="shrink-0 h-9 px-3.5 rounded-full border border-sia-gold/70 text-sia-gold ca-micro font-bold uppercase tracking-wider inline-flex items-center gap-1.5 mt-0.5" aria-label="Save menus for this duty"><i data-lucide="download" class="w-3 h-3"></i>Save menu' + (legs.length > 1 ? 's' : '') + '</button>')
                 + '</div>'
+                + (allSaved ? '<button type="button" id="ca-nf-image" class="ca-mi-flight" aria-haspopup="dialog">Save menu images</button>' : '')
                 + '</div>';
             nfInsertAtSlot(el, 1);
             refreshIcons();
@@ -11018,6 +11038,14 @@ SLOT|Special Lve others`;
                     openNextFlightMenus(fn, ymd, setBusy);
                 });
             }
+            const photoBtn = el.querySelector('#ca-nf-image');
+            if (photoBtn) photoBtn.addEventListener('click', () => {
+                const requests = legs.map(f => {
+                    const saved = readSavedCabinSchedule(f.fn, f.ymd) || {};
+                    return {fn:f.fn, ymd:f.ymd, cabins:saved.cabinClasses || [], sectors:[], aircraft:saved.aircraftType || saved.aircraft || ''};
+                });
+                openMenuPhotoPicker(requests);
+            });
             const saveBtn = el.querySelector('#ca-nf-save');
             if (saveBtn) saveBtn.addEventListener('click', async () => {
                 // hotfix 2 follow-up (2026-10-15): the nudge now arrives in
@@ -18048,6 +18076,7 @@ SLOT|Special Lve others`;
             openArchSub(html, year + ' summary');
         }
         function closeArchSub() {
+            if (typeof window.menuPhotoCleanup === 'function') window.menuPhotoCleanup();
             caSheetFocusOut(archEl('ca-arch-sub-sheet')); // v1.32.0 (M3): back to the archive sheet
             const wrap = archEl('ca-arch-sub');
             const shade = wrap.querySelector('.ca-arch-sub-shade');
@@ -19898,7 +19927,7 @@ SLOT|Special Lve others`;
             if (!id) return;
             if (act === 'today' || act === 'tomorrow') setDateAndFetch(id, btn.getAttribute('data-fv-date'), act);
             else if (act === 'pick') showDatePickerUI(id);
-            else if (act === 'print' || act === 'menu') submitFlightVerification(id, act);
+            else if (act === 'print' || act === 'menu' || act === 'images') submitFlightVerification(id, act);
         });
 
         function showDatePickerUI(id) {
@@ -20162,6 +20191,7 @@ SLOT|Special Lve others`;
                                 <i data-lucide="book-open" class="w-4 h-4"></i> Fetch menu
                             </button>`}
                         </div>
+                        ${mode === 'print' ? '' : `<div class="opacity-50 pointer-events-none" id="fv-image-section-${id}"><button type="button" data-fv-act="images" data-fv-id="${id}" class="ca-mi-secondary" aria-haspopup="dialog">Save menu images</button></div>`}
                     `;
 
                     actionArea.innerHTML = contentHtml;
@@ -20218,6 +20248,8 @@ SLOT|Special Lve others`;
             const actions = document.getElementById(`fv-actions-section-${id}`);
             if (!actions) return;
             const ready = selectedCabins.length > 0 && (!needSector || selectedSectors.length > 0);
+            const imageActions = document.getElementById(`fv-image-section-${id}`);
+            if (imageActions) { imageActions.classList.toggle('opacity-50', !ready); imageActions.classList.toggle('pointer-events-none', !ready); const btn=imageActions.querySelector('button'); if(btn) btn.disabled=!ready; }
             if (ready) {
                 const wasGrey = actions.classList.contains('opacity-50');
                 actions.classList.remove('hidden', 'opacity-50', 'pointer-events-none');
@@ -20266,6 +20298,7 @@ SLOT|Special Lve others`;
             // chips clear the flag.
             currentMenuSearch.fromSearch = true;
 
+            if (actionType === 'images') { openMenuPhotoPicker([{fn:flightNumber,ymd:date,cabins:selectedCabins,sectors:selectedSectors,aircraft:currentMenuSearch.aircraftType || ''}]); return; }
             addBotMessage('Fetching menu from seat pocket.');
             enqueueBot(() => {
                 if (actionType === 'menu') {
@@ -22627,6 +22660,170 @@ SLOT|Special Lve others`;
                 stale: lastPrintStale,
                 sectors: sectors
             };
+        }
+
+        // Photo export uses only the item's own official IFE ID/path. Never
+        // borrow a same-name photo from another cabin or a different dish.
+        function menuPhotoPaths(item, cabin) {
+            if (!item || typeof item !== 'object') return [];
+            cabin = String(cabin || '').toUpperCase();
+            const out = [];
+            function add(raw) {
+                if (typeof raw !== 'string' || !raw.trim()) return;
+                let p = raw.trim();
+                if (/^https?:/i.test(p)) { try { const u = new URL(p); if (u.origin !== 'https://inflightmenu.singaporeair.com') return; p = u.pathname; } catch (e) { return; } }
+                if (p[0] !== '/') p = '/' + p;
+                const m = p.match(/^\/fabs\/IFE\/INFM\/(FCL|JCL|SCL|YCL)\/(HIGH|LOW)\/([A-Z]{2}\d{6}(?:-\d{3})?)_(FCL|JCL|SCL|YCL)\.png$/i);
+                if (m && m[1].toUpperCase() === cabin && m[4].toUpperCase() === cabin && !out.includes(p)) out.push(p);
+            }
+            add(item.imagePathIfeHigh); add(item.imagePathIfeMedium); add(item.imagePathIfeLow); add(item.imagePathIfe);
+            const parsed = dishIdBase(item.id || item.itemId);
+            if (parsed && (!parsed.cabin || parsed.cabin === cabin)) {
+                add('/fabs/IFE/INFM/' + cabin + '/HIGH/' + parsed.base + '_' + cabin + '.png');
+                add('/fabs/IFE/INFM/' + cabin + '/LOW/' + parsed.base + '_' + cabin + '.png');
+            }
+            return out;
+        }
+        function menuPhotoCabinName(cabin, aircraft) {
+            if (cabin === 'FCL' && !aircraft) return 'First / Suites';
+            const label=menuCabinLabel(cabin,aircraft);
+            return label === 'Suites' || label === cabin ? label : label + ' Class';
+        }
+        function menuPhotoGroups(requests, bundles) {
+            const groups = [];
+            bundles.forEach(bundle => {
+                const request = requests[bundle.requestIndex], cabin = bundle.cabin;
+                ((bundle.data && bundle.data.legs) || []).forEach(leg => {
+                    const fd = leg.flightDetails || {}, sector = (fd.departureAirportCode || '') + '-' + (fd.arrivalAirportCode || '');
+                    if (request.sectors.length && !request.sectors.includes(sector)) return;
+                    const en = extractEnUkBlock(leg, 'menu');
+                    ((en && en.meals) || []).forEach(meal => {
+                        const items = [];
+                        function take(raw, course) {
+                            const row = printItemFromRaw(raw); if (!row) return;
+                            items.push({name:row.name, desc:row.desc, course:cleanMenuText(course || ''), paths:menuPhotoPaths(raw,cabin), selected:true});
+                        }
+                        (meal.selectionDetails || []).forEach((sel,i) => {
+                            (sel.mealCourses || []).forEach(course => (course.items || []).forEach(item => take(item, course.category)));
+                            const bread = Array.isArray(sel.breadDetails) && sel.breadDetails.length ? sel.breadDetails : (i === 0 ? meal.breadDetails || [] : []);
+                            bread.forEach(item => take(item,'Bread'));
+                        });
+                        if (items.length) groups.push({flight:request.fn,date:request.ymd,sector:sector,cabin:cabin,cabinName:menuPhotoCabinName(cabin,request.aircraft),service:cleanMenuText(meal.mealServiceName || 'Meal'),items:items,selected:true});
+                    });
+                    const snacks = [];
+                    const subs = leg.drySnack && leg.drySnack.category && leg.drySnack.category.subcategories;
+                    (subs || []).forEach(sub => (sub.items || []).forEach(raw => { const row=printItemFromRaw(raw); if (row) snacks.push({name:row.name,desc:row.desc,course:cleanMenuText(sub.name || 'Snacks'),paths:menuPhotoPaths(raw,cabin),selected:true}); }));
+                    if (snacks.length) groups.push({flight:request.fn,date:request.ymd,sector:sector,cabin:cabin,cabinName:menuPhotoCabinName(cabin,request.aircraft),service:'Snacks',items:snacks,selected:true});
+                });
+            });
+            return groups;
+        }
+        let menuPhotoSession = 0, menuPhotoUrls = [];
+        window.menuPhotoCleanup = function () { menuPhotoSession++; menuPhotoUrls.forEach(u => URL.revokeObjectURL(u)); menuPhotoUrls = []; };
+        async function openMenuPhotoPicker(requests) {
+            window.menuPhotoCleanup();
+            const session = ++menuPhotoSession;
+            openArchSub('<p class="text-sm">Preparing saved menus…</p>', 'Save menu images');
+            try {
+                const jobs = [];
+                requests.forEach((r,i) => (r.cabins || []).forEach(cabin => jobs.push({requestIndex:i,cabin:cabin})));
+                const results = await Promise.all(jobs.map(async j => {
+                    try { const v=await fetchMenuForPrinter(requests[j.requestIndex].fn,requests[j.requestIndex].ymd,j.cabin); return Object.assign({},j,{data:v.data,stale:v.isStale}); }
+                    catch (e) { return Object.assign({},j,{error:true}); }
+                }));
+                const body = archEl('ca-arch-sub-body');
+                if (session !== menuPhotoSession || !body || archEl('ca-arch-sub-title').textContent !== 'Save menu images') return;
+                const groups=menuPhotoGroups(requests,results.filter(x=>!x.error));
+                const failed=results.filter(x=>x.error).length, stale=results.some(x=>x.stale);
+                const state={groups:groups,failed:failed,stale:stale,outputs:[],filterFlight:'',filterSector:'',filterCabin:''};
+                menuPhotoSelection(state,session);
+            } catch(e) { const body=archEl('ca-arch-sub-body'); if (body && session === menuPhotoSession) body.textContent='Could not prepare the menus. Please try again.'; }
+        }
+        function menuPhotoVisible(state,g) {
+            return (!state.filterFlight || state.filterFlight === g.flight+'|'+g.date) && (!state.filterSector || state.filterSector === g.sector) && (!state.filterCabin || state.filterCabin === g.cabin);
+        }
+        function menuPhotoSelection(state,session) {
+            const body=archEl('ca-arch-sub-body');
+            if (!body || session !== menuPhotoSession) return;
+            const escape = rosterEsc;
+            function options(values, selected, allLabel) { return '<option value="">'+allLabel+'</option>'+values.map(v=>'<option value="'+escape(v[0])+'"'+(selected===v[0]?' selected':'')+'>'+escape(v[1])+'</option>').join(''); }
+            const flights=Array.from(new Set(state.groups.map(g=>g.flight+'|'+g.date))).map(k=>[k,'SQ '+k.replace('|',' · ')]);
+            const sectors=Array.from(new Set(state.groups.map(g=>g.sector))).map(k=>[k,k]);
+            const cabins=Array.from(new Map(state.groups.map(g=>[g.cabin,g.cabinName])).entries());
+            body.innerHTML = '<p class="ca-mi-note">Choose services and dishes. Preparing photos needs an internet connection. Unavailable photos are labelled.</p>'
+                + '<div class="ca-mi-filters"><label>Flight<select id="ca-mi-filter-flight">'+options(flights,state.filterFlight,'All flights')+'</select></label><label>Sector<select id="ca-mi-filter-sector">'+options(sectors,state.filterSector,'All sectors')+'</select></label><label>Cabin<select id="ca-mi-filter-cabin">'+options(cabins,state.filterCabin,'All cabins')+'</select></label></div>'
+                + (state.groups.length && !state.groups.some(g=>menuPhotoVisible(state,g)) ? '<p class="ca-mi-note">No meal services match this selection.</p>' : '')
+                + (state.failed ? '<p class="ca-mi-note">Some menus could not be loaded. Only available menus are shown.</p>' : '')
+                + (state.stale ? '<p class="ca-mi-note">Some saved menu data may be out of date.</p>' : '')
+                + (state.groups.length ? state.groups.map((g,gi) => '<section class="ca-mi-group"><label class="ca-mi-service"><input type="checkbox" data-mi-group="'+gi+'" '+(g.selected?'checked':'')+'><span><strong>'+escape(g.service)+'</strong><small>SQ '+escape(g.flight)+' · '+escape(g.date)+' · '+escape(g.sector)+' · '+escape(g.cabinName)+'</small></span></label>'
+                    + g.items.map((it,ii)=>'<label class="ca-mi-item"><input type="checkbox" data-mi-item="'+gi+':'+ii+'" '+(it.selected?'checked':'')+'><span>'+escape(it.name)+(it.course ? '<small>'+escape(it.course)+'</small>' : '')+'</span></label>').join('')+'</section>').join('') : '<p class="ca-mi-note">No meal services were found in the available menus.</p>')
+                + '<button type="button" class="ca-mi-primary" id="ca-mi-preview">Preview selected images</button>';
+            function sync() { const b=body.querySelector('#ca-mi-preview'); b.disabled=!state.groups.some(g=>menuPhotoVisible(state,g) && g.selected && g.items.some(i=>i.selected)); }
+            [['flight','filterFlight'],['sector','filterSector'],['cabin','filterCabin']].forEach(([id,key])=>body.querySelector('#ca-mi-filter-'+id).addEventListener('change',e=>{state[key]=e.target.value;menuPhotoSelection(state,session);body.querySelector('#ca-mi-filter-'+id).focus();}));
+            body.querySelectorAll('[data-mi-group]').forEach(el=>el.addEventListener('change',()=>{const gi=Number(el.dataset.miGroup),g=state.groups[gi];g.selected=el.checked;g.items.forEach(i=>i.selected=el.checked);body.querySelectorAll('[data-mi-item^="'+gi+':"]').forEach(item=>{item.checked=el.checked;});el.indeterminate=false;sync();}));
+            body.querySelectorAll('[data-mi-item]').forEach(el=>el.addEventListener('change',()=>{const p=el.dataset.miItem.split(':').map(Number),g=state.groups[p[0]];g.items[p[1]].selected=el.checked;g.selected=g.items.some(i=>i.selected);const check=body.querySelector('[data-mi-group="'+p[0]+'"]');check.checked=g.selected;check.indeterminate=g.selected && g.items.some(i=>!i.selected);sync();}));
+            body.querySelectorAll('[data-mi-group]').forEach(el=>{const g=state.groups[Number(el.dataset.miGroup)];el.indeterminate=g.selected && g.items.some(i=>!i.selected);});
+            body.querySelector('#ca-mi-preview').addEventListener('click',()=>menuPhotoMakePreviews(state,session)); sync();
+        }
+        async function menuPhotoLoad(paths, deadline) {
+            if (!navigator.onLine) return null;
+            for (const path of paths) {
+                const remaining=deadline-Date.now(); if (remaining <= 0) return null;
+                let obj='';
+                try {
+                    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(8000,remaining));
+                    let response; try { response=await fetch('/api/menu-photo?path='+encodeURIComponent(path),{signal:controller.signal}); } finally { clearTimeout(timer); }
+                    if (!response.ok || !(response.headers.get('content-type') || '').toLowerCase().startsWith('image/png')) continue;
+                    const blob=await response.blob(); if (!blob.size || blob.size>4*1024*1024) continue;
+                    obj=URL.createObjectURL(blob);
+                    const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=obj;});
+                    URL.revokeObjectURL(obj); if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 16000000) continue; return img;
+                } catch(e) { if (obj) URL.revokeObjectURL(obj); }
+            }
+            return null;
+        }
+        function menuPhotoWrap(ctx, text, width) {
+            const words=String(text || '').split(/\s+/).filter(Boolean), lines=[]; let line='';
+            words.forEach(word=>{ let pending=word; while (ctx.measureText(pending).width>width && pending.length>1) { let i=1; while(i<pending.length && ctx.measureText(pending.slice(0,i+1)).width<=width)i++; if(line){lines.push(line);line='';} lines.push(pending.slice(0,i));pending=pending.slice(i); } const next=line ? line+' '+pending : pending; if(ctx.measureText(next).width>width && line){lines.push(line);line=pending;}else line=next; });
+            if(line)lines.push(line); return lines;
+        }
+        async function menuPhotoRender(group, items, images) {
+            const width=1200, pad=44, gap=30, col=(width-2*pad-gap)/2, photoH=285, lineH=40, header=150, maxH=4500;
+            const measure=document.createElement('canvas').getContext('2d');
+            const cards=items.map((it,i)=>{measure.font='700 34px "Plus Jakarta Sans", sans-serif';const title=menuPhotoWrap(measure,it.name,col-24);measure.font='400 28px "Plus Jakarta Sans", sans-serif';const desc=menuPhotoWrap(measure,it.desc,col-24);return {item:it,img:images[i],title:title,desc:desc,height:photoH+60+title.length*lineH+desc.length*36};});
+            const rows=[]; for(let i=0;i<cards.length;i+=2){const pair=cards.slice(i,i+2);rows.push({cards:pair,height:Math.max(...pair.map(c=>c.height))+24});}
+            const pages=[];let page=[],h=header;rows.forEach(row=>{if(row.height+header>maxH)throw new Error('A description is too long for one image.');if(page.length && h+row.height+50>maxH){pages.push(page);page=[];h=header;}page.push(row);h+=row.height;});if(page.length)pages.push(page);
+            const output=[];
+            for(let pi=0;pi<pages.length;pi++) {
+                const height=header+pages[pi].reduce((n,r)=>n+r.height,0)+36,canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const c=canvas.getContext('2d');
+                c.fillStyle='#fff';c.fillRect(0,0,width,height);c.fillStyle='#13243b';c.font='700 32px "Plus Jakarta Sans", sans-serif';c.fillText('SQ '+group.flight+'  ·  '+group.sector+'  ·  '+group.cabinName, pad,48,width-2*pad);c.font='700 28px "Plus Jakarta Sans", sans-serif';c.fillText(group.service+(pages.length>1?'  ·  '+(pi+1)+' / '+pages.length:''),pad,92,width-2*pad);c.fillStyle='#536174';c.font='400 20px "Plus Jakarta Sans", sans-serif';c.fillText(group.date+'  ·  Menu photos shown where available',pad,124,width-2*pad);
+                let y=header;
+                pages[pi].forEach(row=>{row.cards.forEach((card,j)=>{const x=pad+j*(col+gap);c.fillStyle='#f3f4f5';c.fillRect(x,y,col,photoH);if(card.img){const ratio=Math.min(col/card.img.width,photoH/card.img.height),w=card.img.width*ratio,h=card.img.height*ratio;c.drawImage(card.img,x+(col-w)/2,y+(photoH-h)/2,w,h);}else{c.fillStyle='#596678';c.font='400 22px "Plus Jakarta Sans", sans-serif';c.fillText('Photo unavailable',x+16,y+photoH/2);}
+                    let ty=y+photoH+30;c.fillStyle='#536174';c.font='400 20px "Plus Jakarta Sans", sans-serif';c.fillText(card.item.course,x+12,ty,col-24);ty+=30;c.fillStyle='#13243b';c.font='700 34px "Plus Jakarta Sans", sans-serif';card.title.forEach(t=>{c.fillText(t,x+12,ty);ty+=lineH;});c.fillStyle='#344257';c.font='400 28px "Plus Jakarta Sans", sans-serif';card.desc.forEach(t=>{c.fillText(t,x+12,ty);ty+=36;});});y+=row.height;});
+                const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not create the image.');
+                output.push({blob:blob,name:('SQ'+group.flight+'_'+group.date+'_'+group.sector+'_'+group.cabin+'_'+group.service+'_'+(pi+1)+'.png').replace(/[^A-Za-z0-9_.-]+/g,'_'),label:group.service+(pages.length>1?' '+(pi+1)+' / '+pages.length:'')+' · '+group.cabinName+' · '+group.sector,missing:pages[pi].reduce((n,r)=>n+r.cards.filter(c=>!c.img).length,0)});
+            }
+            return output;
+        }
+        async function menuPhotoMakePreviews(state,session) {
+            const body=archEl('ca-arch-sub-body');body.innerHTML='<p class="ca-mi-note" role="status">Preparing images. This can take a moment…</p>';
+            try {
+                const chosen=state.groups.filter(g=>menuPhotoVisible(state,g) && g.selected && g.items.some(i=>i.selected));const outputs=[],deadline=Date.now()+30000;
+                for(const group of chosen){const items=group.items.filter(i=>i.selected),images=new Array(items.length);let next=0;await Promise.all(Array.from({length:Math.min(4,items.length)},async()=>{while(next<items.length){const i=next++;images[i]=await menuPhotoLoad(items[i].paths,deadline);}}));if(session!==menuPhotoSession || archEl('ca-arch-sub').classList.contains('hidden'))return;outputs.push(...await menuPhotoRender(group,items,images));}
+                const used=new Set(); outputs.forEach(o=>{let name=o.name,n=2;while(used.has(name))name=o.name.replace(/\.png$/, '-'+(n++)+'.png');o.name=name;used.add(name);});
+                state.outputs=outputs;menuPhotoPreview(state,session);
+            }catch(e){body.innerHTML='<p class="ca-mi-note">Could not prepare the images: '+rosterEsc(String(e.message || e))+'</p><button type="button" id="ca-mi-back" class="ca-mi-secondary">Back to selection</button>';body.querySelector('#ca-mi-back').onclick=()=>menuPhotoSelection(state,session);}
+        }
+        function menuPhotoPreview(state,session) {
+            const body=archEl('ca-arch-sub-body');if(!body || session!==menuPhotoSession)return;
+            menuPhotoUrls.forEach(u=>URL.revokeObjectURL(u));
+            const urls=state.outputs.map(o=>URL.createObjectURL(o.blob)); menuPhotoUrls=urls;
+            body.innerHTML='<p class="ca-mi-note">Check the photos before saving. Some dishes may not have an available photo.</p>' + state.outputs.map((o,i)=>'<section class="ca-mi-group"><strong>'+rosterEsc(o.label)+'</strong>'+(o.missing?'<p class="ca-mi-note">'+o.missing+' photo'+(o.missing===1?'':'s')+' unavailable</p>':'')+'<img class="ca-mi-preview" src="'+urls[i]+'" alt="Preview of '+rosterEsc(o.label)+'"><button type="button" class="ca-mi-secondary" data-mi-save="'+i+'">Save image</button></section>').join('')
+                + (state.outputs.length>1?'<button type="button" class="ca-mi-primary" id="ca-mi-save-all">Save all images</button>':'')+'<button type="button" class="ca-mi-secondary" id="ca-mi-edit">Change selection</button>';
+            body.querySelectorAll('[data-mi-save]').forEach(b=>b.addEventListener('click',()=>{const o=state.outputs[Number(b.dataset.miSave)];exportFile(o.blob,o.name);}));
+            const all=body.querySelector('#ca-mi-save-all');if(all)all.addEventListener('click',async()=>{const files=state.outputs.map(o=>new File([o.blob],o.name,{type:'image/png'}));if(navigator.share && navigator.canShare && navigator.canShare({files:files})){try{await navigator.share({files:files,title:'Menu images'});}catch(e){if(!e || e.name!=='AbortError')appAlert('Could not share all images. Save each image individually.');}}else appAlert('Your device cannot share these images together. Save each image individually.');});
+            body.querySelector('#ca-mi-edit').addEventListener('click',()=>{urls.forEach(u=>URL.revokeObjectURL(u));menuPhotoUrls=[];menuPhotoSelection(state,session);});
+            const first=body.querySelector('[data-mi-save]'); if(first) { try { first.focus({preventScroll:true}); } catch(e) { first.focus(); } }
         }
 
         function printHighlightProteins(name) {
