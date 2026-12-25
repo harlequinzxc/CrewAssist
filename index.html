@@ -3008,14 +3008,11 @@
             </div>
         </div>
 
+        <!-- The backdrop is outside the fading photo layer so blur appears at once. -->
+        <div id="menu-lightbox-dim" class="fixed inset-0 z-[79] pointer-events-none hidden" aria-hidden="true"></div>
         <!-- Menu image lightbox -->
         <div id="menu-lightbox" class="fixed inset-0 z-[80] hidden opacity-0 transition-opacity duration-300 flex items-center justify-center p-6" role="dialog" aria-modal="true">
             <button type="button" id="menu-lightbox-dismiss" class="absolute inset-0 w-full h-full cursor-zoom-out" aria-label="Close image"></button>
-            <!-- v1.60.0 (owner order): the dim layer - the veil paint moved
-                 off the box onto its own layer so the vertical drag can peel
-                 it away without fighting the box's own close fade; clicks
-                 pass straight through to the veil button beneath it -->
-            <div id="menu-lightbox-dim" class="absolute inset-0 pointer-events-none" aria-hidden="true"></div>
             <img id="menu-lightbox-img" alt="" class="relative z-10 max-w-[90vw] max-h-[78vh] object-contain rounded-2xl bg-black/20">
             <!-- v1.60.0 (owner order): the dish's name rides above the photo -
                  shown on open and on every sideways flip, hidden the moment a
@@ -3501,7 +3498,7 @@
             }
         }
 
-        var APP_VERSION = '1.71.2'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.71.3'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3523,6 +3520,10 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.71.3', d: '2026-09-15', items: [
+                { c: 'fix', t: 'The photo viewer background blurs immediately.' },
+                { c: 'imp', t: 'Copy a private photo diagnostic when images are unavailable.' }
+            ] },
             { v: '1.71.2', d: '2026-09-15', items: [
                 { c: 'fix', t: 'Menu images follow the viewer’s photo search more closely.' }
             ] },
@@ -20686,6 +20687,7 @@ SLOT|Special Lve others`;
         let lbDishes = null;      // the sector's photo-bearing dishes in display order (null: a bare open, nothing to flip)
         let lbDishIdx = -1;       // which dish is on stage
         let lbFlipT = null;       // the two-phase flip's pending timer
+        let lbCloseT = null;      // cancel an earlier close when the view reopens
         const LB_TAP_SLOP_PX = 10;    // under this a touch is a tap, not a swipe
         const LB_CLOSE_PX = 80;       // vertical release past this dismisses (owner order)
         const LB_DRAG_SCALE = 0.95;   // the photo detaches while it follows the finger
@@ -20903,7 +20905,14 @@ SLOT|Special Lve others`;
             lbDishes = Array.isArray(dishes) && dishes.length ? dishes : null;
             lbDishIdx = lbDishes ? lbDishes.findIndex(function (en) { return en && en.src === url; }) : -1;
             if (lbDishIdx < 0) lbDishes = null;
-            lbDimRestore();   // every open starts with the backdrop fully in
+            clearTimeout(lbCloseT); lbCloseT = null;
+            const dim = document.getElementById('menu-lightbox-dim');
+            if (dim) {
+                dim.style.transition = 'none'; dim.style.opacity = '';
+                dim.classList.remove('hidden');
+                void dim.offsetWidth; // the backdrop lands before drag transitions are restored
+                dim.style.transition = '';
+            }
             box.classList.remove('hidden');
             // v1.45.33: the hint mounts visible instantly (no fade-in eats
             // into its three seconds), then fades smoothly to nothing
@@ -20938,11 +20947,14 @@ SLOT|Special Lve others`;
             // pose is cleared later, under the hidden view, where nobody sees it
             if (img) { img.style.transition = ''; img.classList.remove('ca-lb-snap'); img.classList.remove('ca-lb-flip'); img.classList.remove('ca-lb-live'); if (!fromDrag) img.style.transform = ''; }
             box.classList.add('opacity-0');
-            setTimeout(() => {
+            const dimEl = document.getElementById('menu-lightbox-dim');
+            if (dimEl && !fromDrag) { dimEl.style.transition = 'opacity 280ms ease'; dimEl.style.opacity = '0'; }
+            clearTimeout(lbCloseT);
+            lbCloseT = setTimeout(() => {
                 box.classList.add('hidden');
                 if (img) { img.removeAttribute('src'); img.style.transform = ''; }
-                const dimEl = document.getElementById('menu-lightbox-dim');   // v1.60.0: the dim rests back at full for the next open - INSTANTLY, under the hidden view, or a drag-dismissed close would glow back up mid-fade
-                if (dimEl) { dimEl.style.transition = 'none'; dimEl.style.opacity = ''; void dimEl.offsetWidth; dimEl.style.transition = ''; }
+                if (dimEl) { dimEl.classList.add('hidden'); dimEl.style.transition = 'none'; dimEl.style.opacity = ''; void dimEl.offsetWidth; dimEl.style.transition = ''; }
+                lbCloseT = null;
             }, 280);
         }
 
@@ -22864,6 +22876,14 @@ SLOT|Special Lve others`;
             } catch(e) {}
             return '';
         }
+        function menuPhotoUnsupportedReason(url) {
+            try {
+                const u=new URL(url);
+                if(u.origin!=='https://inflightmenu.singaporeair.com') return 'host';
+                if(u.search || u.hash) return 'query-or-fragment';
+                return 'path';
+            } catch(e) { return 'invalid-url'; }
+        }
         function menuPhotoObserved(item) {
             const url=item.viewKey && menuViewedPhotoUrls.get(item.viewKey);
             if (!url) return {paths:item.viewerPaths || item.paths,shown:false,verified:false};
@@ -22871,17 +22891,19 @@ SLOT|Special Lve others`;
             const match=path && item.paths.some(p=>p.toLowerCase()===path.toLowerCase());
             // Once a photo has actually appeared for this exact viewer row, only
             // that source is used; an unverified match is labelled in the PNG.
-            return {paths:path ? [path] : [],shown:true,verified:!!match};
+            return {paths:path ? [path] : [],shown:true,verified:!!match,unsupported:path ? '' : menuPhotoUnsupportedReason(url)};
         }
-        async function menuPhotoLoad(paths, deadline, report) {
-            if (!navigator.onLine) { if (report) report.failed=true; return null; }
+        async function menuPhotoLoad(paths, deadline, report, trace) {
+            const note = text => { if (trace && trace.length < 24) trace.push(text); };
+            if (!navigator.onLine) { note('offline'); if (report) report.failed=true; return null; }
             let transportFailed=false;
             for (const path of paths) {
                 // Both transports are constrained to the same official PNG path.
                 const match=String(path).match(/^\/fabs\/IFE\/INFM\/(FCL|JCL|SCL|YCL)\/(HIGH|LOW)\/[A-Z]{2}\d{6}(?:-\d{3})?_(FCL|JCL|SCL|YCL)\.png$/i);
-                if (!match || match[1].toUpperCase() !== match[3].toUpperCase()) continue;
+                if (!match || match[1].toUpperCase() !== match[3].toUpperCase()) { note('invalid-path'); continue; }
                 for (const direct of [false,true]) {
-                    const remaining=deadline-Date.now(); if (remaining <= 0) { if (report) report.failed=true; return null; }
+                    const mode=direct ? 'direct' : 'proxy';
+                    const remaining=deadline-Date.now(); if (remaining <= 0) { note('overall-timeout'); if (report) report.failed=true; return null; }
                     let obj='';
                     try {
                         const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(direct ? 2500 : 8000,remaining));
@@ -22889,27 +22911,29 @@ SLOT|Special Lve others`;
                         try {
                             response=await fetch(direct ? 'https://inflightmenu.singaporeair.com'+path : '/api/menu-photo?path='+encodeURIComponent(path),{signal:controller.signal,credentials:'omit'});
                             if (!response.ok || !(response.headers.get('content-type') || '').toLowerCase().startsWith('image/png')) {
+                                const reason=!direct && response.headers.get('x-menu-photo-result');
+                                note(mode+'-http-'+response.status+(reason && /^(?:upstream-http-\d{3}|upstream-not-png|too-large|no-body|invalid-png|invalid-dimensions|upstream-timeout|upstream-network-error)$/.test(reason) ? '-'+reason : '')+(response.ok ? '-not-png' : ''));
                                 if (!direct && (response.status !== 404 || !(response.headers.get('content-type') || '').includes('application/json'))) transportFailed=true;
                                 continue;
                             }
                             const limit=4*1024*1024, declared=Number(response.headers.get('content-length') || 0);
-                            if (declared>limit) continue;
+                            if (declared>limit) { note(mode+'-too-large'); continue; }
                             if (response.body && response.body.getReader) {
                                 const reader=response.body.getReader(),chunks=[];let total=0,tooLarge=false;
                                 while (true) { const chunk=await reader.read();if(chunk.done)break;total+=chunk.value.byteLength;if(total>limit){tooLarge=true;await reader.cancel();break;}chunks.push(chunk.value); }
-                                if(tooLarge)continue; blob=new Blob(chunks,{type:'image/png'});
+                                if(tooLarge){note(mode+'-too-large');continue;} blob=new Blob(chunks,{type:'image/png'});
                             } else {
-                                if (!declared || declared>limit) continue;
+                                if (!declared || declared>limit) { note(mode+'-no-readable-body'); continue; }
                                 blob=await response.blob();
                             }
                         } finally { clearTimeout(timer); }
-                        if (blob.size<24 || blob.size>4*1024*1024) continue;
+                        if (blob.size<24 || blob.size>4*1024*1024) { note(mode+'-invalid-size'); continue; }
                         const head=new DataView(await blob.slice(0,24).arrayBuffer());
-                        if (head.getUint32(0)!==0x89504e47 || head.getUint32(4)!==0x0d0a1a0a || head.getUint32(12)!==0x49484452 || !head.getUint32(16) || !head.getUint32(20) || head.getUint32(16)*head.getUint32(20)>16000000) continue;
+                        if (head.getUint32(0)!==0x89504e47 || head.getUint32(4)!==0x0d0a1a0a || head.getUint32(12)!==0x49484452 || !head.getUint32(16) || !head.getUint32(20) || head.getUint32(16)*head.getUint32(20)>16000000) { note(mode+'-invalid-png'); continue; }
                         obj=URL.createObjectURL(blob);
                         const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=obj;});
-                        URL.revokeObjectURL(obj); obj=''; if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 16000000) continue; return img;
-                    } catch(e) { if (obj) URL.revokeObjectURL(obj); if (!direct) transportFailed=true; }
+                        URL.revokeObjectURL(obj); obj=''; if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 16000000) { note(mode+'-invalid-dimensions'); continue; } note(mode+'-ok'); return img;
+                    } catch(e) { if (obj) URL.revokeObjectURL(obj); note(mode+(e && e.name==='AbortError'?'-timeout':'-network-or-decode-error')); if (!direct) transportFailed=true; }
                 }
             }
             if (report && transportFailed) report.failed=true;
@@ -22946,10 +22970,27 @@ SLOT|Special Lve others`;
                 const chosen=state.groups.filter(g=>menuPhotoVisible(state,g) && g.selected && g.items.some(i=>i.selected));const outputs=[],deadline=Date.now()+30000;
                 const report={failed:!navigator.onLine}; const batches=chosen.map(group=>({group:group,items:group.items.filter(i=>i.selected),images:[],unverified:[]}));
                 const jobs=[]; batches.forEach(batch=>batch.items.forEach((item,i)=>jobs.push({batch:batch,item:item,index:i})));
-                let next=0;const inflight=new Map();
-                await Promise.all(Array.from({length:Math.min(6,jobs.length)},async()=>{while(next<jobs.length){const job=jobs[next++],observed=menuPhotoObserved(job.item),key=observed.paths.join('\n');let image=state.photoCache.get(key);if(!image && key){let promise=inflight.get(key);if(!promise){promise=menuPhotoLoad(observed.paths,deadline,report);inflight.set(key,promise);}image=await promise;if(image)state.photoCache.set(key,image);}if(!image && observed.shown)report.viewerBlocked=true;if(!image && !observed.shown && job.item.viewerPaths != null)report.viewerMissing=true;job.batch.images[job.index]=image || null;job.batch.unverified[job.index]=!!(image && (observed.shown ? !observed.verified : job.item.viewerPaths !== null && job.item.viewerPaths !== undefined));}}));
+                let next=0;const inflight=new Map(),diagnostics=new Array(jobs.length);
+                await Promise.all(Array.from({length:Math.min(6,jobs.length)},async()=>{while(next<jobs.length){
+                    const n=next++,job=jobs[n],observed=menuPhotoObserved(job.item),key=observed.paths.join('\n');
+                    let image=state.photoCache.get(key), trace=image ? ['session-cache-ok'] : [];
+                    if(!image && key){
+                        let promise=inflight.get(key);
+                        if(!promise){ const attempts=[]; promise=menuPhotoLoad(observed.paths,deadline,report,attempts).then(image=>({image,attempts})); inflight.set(key,promise); }
+                        const result=await promise; image=result.image; trace=result.attempts;
+                        if(image)state.photoCache.set(key,image);
+                    }
+                    const source=observed.shown ? (key ? 'viewer-photo' : 'viewer-url-unsupported-'+observed.unsupported) : (job.item.viewerPaths != null ? 'viewer-candidates' : 'item-candidates');
+                    diagnostics[n]={source:source,result:image ? 'ok' : 'unavailable',attempts:trace.slice()};
+                    if(!image && observed.shown)report.viewerBlocked=true;
+                    if(!image && !observed.shown && job.item.viewerPaths != null)report.viewerMissing=true;
+                    job.batch.images[job.index]=image || null;
+                    job.batch.unverified[job.index]=!!(image && (observed.shown ? !observed.verified : job.item.viewerPaths != null));
+                }}));
                 for(const batch of batches){if(session!==menuPhotoSession || archEl('ca-arch-sub').classList.contains('hidden'))return;outputs.push(...await menuPhotoRender(batch.group,batch.items,batch.images,batch.unverified));}
                 const used=new Set(); outputs.forEach(o=>{let name=o.name,n=2;while(used.has(name))name=o.name.replace(/\.png$/, '-'+(n++)+'.png');o.name=name;used.add(name);});
+                const missing=diagnostics.filter(d=>d && d.result==='unavailable');
+                state.photoDiagnostic=['CrewAssist Menu Images diagnostic v'+APP_VERSION,'Only unavailable photos; no flight, dish or photo URL included.','Unavailable: '+missing.length].concat(missing.slice(0,60).map((d,i)=>(i+1)+'. '+d.source+'; '+(d.attempts.length ? d.attempts.join(', ') : 'no-copyable-candidates')),missing.length>60 ? ['Additional photos omitted.'] : []).join('\n');
                 state.outputs=outputs;state.photoFetchFailed=report.failed;state.viewerBlocked=report.viewerBlocked;state.viewerMissing=report.viewerMissing;menuPhotoPreview(state,session);
             }catch(e){body.innerHTML='<p class="ca-mi-note">Could not prepare the images: '+rosterEsc(String(e.message || e))+'</p><button type="button" id="ca-mi-back" class="ca-mi-secondary">Back to selection</button>';body.querySelector('#ca-mi-back').onclick=()=>menuPhotoSelection(state,session);}
         }
@@ -22957,8 +22998,22 @@ SLOT|Special Lve others`;
             const body=archEl('ca-arch-sub-body');if(!body || session!==menuPhotoSession)return;
             menuPhotoUrls.forEach(u=>URL.revokeObjectURL(u));
             const urls=state.outputs.map(o=>URL.createObjectURL(o.blob)); menuPhotoUrls=urls;
-            body.innerHTML='<p class="ca-mi-note">Check the photos before saving. Some dishes may not have an available photo.</p>' + (state.photoFetchFailed ? '<p class="ca-mi-note">Some photos could not be fetched. Check your connection and try again.</p>' : '') + (state.viewerBlocked ? '<p class="ca-mi-note">Some photos visible in Inflight Menu could not be copied into the images.</p>' : '') + (state.viewerMissing ? '<p class="ca-mi-note">Some dishes have no copyable photo. If one appears in Inflight Menu, open that meal there and try again.</p>' : '') + state.outputs.map((o,i)=>'<section class="ca-mi-group"><strong>'+rosterEsc(o.label)+'</strong>'+(o.missing?'<p class="ca-mi-note">'+o.missing+' photo'+(o.missing===1?'':'s')+' unavailable</p>':'')+(o.unverified?'<p class="ca-mi-note">'+o.unverified+' photo'+(o.unverified===1?'':'s')+' not verified against the viewer, dish or cabin; labelled in the image.</p>':'')+'<img class="ca-mi-preview" src="'+urls[i]+'" alt="Preview of '+rosterEsc(o.label)+'"><button type="button" class="ca-mi-secondary" data-mi-save="'+i+'">Save image</button></section>').join('')
+            body.innerHTML='<p class="ca-mi-note">Check the photos before saving. Some dishes may not have an available photo.</p>' + (state.photoFetchFailed ? '<p class="ca-mi-note">Some photos could not be fetched. Check your connection and try again.</p>' : '') + (state.viewerBlocked ? '<p class="ca-mi-note">Some photos visible in Inflight Menu could not be copied into the images.</p>' : '') + (state.viewerMissing ? '<p class="ca-mi-note">Some dishes have no copyable photo. If one appears in Inflight Menu, open that meal there and try again.</p>' : '') + (state.outputs.some(o=>o.missing) ? '<button type="button" class="ca-mi-secondary" id="ca-mi-diagnostic">Copy photo diagnostic</button><p class="ca-mi-note">No flight details, dish names or photo URLs are included.</p><div id="ca-mi-diagnostic-result" aria-live="polite"></div>' : '') + state.outputs.map((o,i)=>'<section class="ca-mi-group"><strong>'+rosterEsc(o.label)+'</strong>'+(o.missing?'<p class="ca-mi-note">'+o.missing+' photo'+(o.missing===1?'':'s')+' unavailable</p>':'')+(o.unverified?'<p class="ca-mi-note">'+o.unverified+' photo'+(o.unverified===1?'':'s')+' not verified against the viewer, dish or cabin; labelled in the image.</p>':'')+'<img class="ca-mi-preview" src="'+urls[i]+'" alt="Preview of '+rosterEsc(o.label)+'"><button type="button" class="ca-mi-secondary" data-mi-save="'+i+'">Save image</button></section>').join('')
                 + (state.outputs.length>1?'<button type="button" class="ca-mi-primary" id="ca-mi-save-all">Save all images</button>':'')+'<button type="button" class="ca-mi-secondary" id="ca-mi-edit">Change selection</button>';
+            const diagnostic=body.querySelector('#ca-mi-diagnostic');
+            if(diagnostic) diagnostic.addEventListener('click',async()=>{
+                const result=body.querySelector('#ca-mi-diagnostic-result');
+                result.textContent='';
+                const text=document.createElement('textarea');
+                text.readOnly=true; text.value=state.photoDiagnostic || ''; text.setAttribute('aria-label','Photo diagnostic');
+                text.style.cssText='width:100%;min-height:7rem;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:8px';
+                result.appendChild(text);
+                const note=document.createElement('p'); note.className='ca-mi-note'; result.appendChild(note);
+                try {
+                    if(!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('clipboard unavailable');
+                    await navigator.clipboard.writeText(text.value); note.textContent='Copied. Paste it into your reply.';
+                } catch(e) { note.textContent='Select and copy the text above, then paste it into your reply.'; text.focus(); text.select(); }
+            });
             body.querySelectorAll('[data-mi-save]').forEach(b=>b.addEventListener('click',()=>{const o=state.outputs[Number(b.dataset.miSave)];exportFile(o.blob,o.name);}));
             const all=body.querySelector('#ca-mi-save-all');if(all)all.addEventListener('click',async()=>{const files=state.outputs.map(o=>new File([o.blob],o.name,{type:'image/png'}));if(navigator.share && navigator.canShare && navigator.canShare({files:files})){try{await navigator.share({files:files,title:'Menu images'});}catch(e){if(!e || e.name!=='AbortError')appAlert('Could not share all images. Save each image individually.');}}else appAlert('Your device cannot share these images together. Save each image individually.');});
             body.querySelector('#ca-mi-edit').addEventListener('click',()=>{urls.forEach(u=>URL.revokeObjectURL(u));menuPhotoUrls=[];menuPhotoSelection(state,session);});

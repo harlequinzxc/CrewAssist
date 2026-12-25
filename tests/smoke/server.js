@@ -30,7 +30,7 @@ http.createServer((req, res) => {
         else if (p.includes('DH021259_JCL.png') || p.includes('DH026749-001_FCL.png')) {
             res.writeHead(200, { 'Content-Type':'image/png' });
             res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64'));
-        } else { res.writeHead(404, {'Content-Type':'application/json'}); res.end('{"error":"Photo unavailable"}'); }
+        } else { res.writeHead(404, {'Content-Type':'application/json','X-Menu-Photo-Result':'upstream-not-png'}); res.end('{"error":"Photo unavailable"}'); }
         return;
     }
     if (url === '/api/sq') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'offline in the smoke rig' })); return; }
