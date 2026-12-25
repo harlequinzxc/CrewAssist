@@ -14,6 +14,12 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.71.1:** Menu image tests verify that a loaded viewer photo is reused for
+the exact row, unverified dish/cabin matches are labelled in the preview and
+PNG, other sources are not silently substituted, and transport boundaries stay
+constrained. The focused Chromium fixture exercises a cross-cabin viewer
+fallback; live SQ photos and phone save/share remain owner checks.
+
 **v1.71.0:** Menu export tests verify displayed-image provenance is scoped to flight/date/sector/cabin and exact item, same-name/cross-cabin images are not substituted, and a verified image is prioritised. Focused Chromium checks real loaded viewer thumbnails, diagnostic notices, cabin title containment at phone widths and CSS heading/body wrapping, plus image export and printer return. Live SQ data and phone rendering remain owner checks.
 
 **v1.70.1:** The photo proxy and model tests cover safe path boundaries; `smoke/menu-photo-export.js` tests CORS-permitted direct fallback using controlled fixtures, title/photo/description order, and the full-width chat action. Live SQ/CORS results and the reported menu remain for device verification.

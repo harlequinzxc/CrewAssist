@@ -27,7 +27,7 @@ http.createServer((req, res) => {
     if (url === '/api/menu-photo') {
         const p = new URL(req.url, 'http://localhost').searchParams.get('path') || '';
         if (p.includes('DH099999_JCL.png')) { res.writeHead(502, {'Content-Type':'application/json'}); res.end('{"error":"source failed"}'); }
-        else if (p.includes('DH021259_JCL.png')) {
+        else if (p.includes('DH021259_JCL.png') || p.includes('DH026749-001_FCL.png')) {
             res.writeHead(200, { 'Content-Type':'image/png' });
             res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64'));
         } else { res.writeHead(404, {'Content-Type':'application/json'}); res.end('{"error":"Photo unavailable"}'); }

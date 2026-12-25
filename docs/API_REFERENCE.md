@@ -398,15 +398,30 @@ derived from. They are listed for provenance; none of them ships in this repo.
 | `dashboard.html` | offline browser of the harvested day of data |
 
 
-### Menu-photo image transport
+### Menu-photo image transport and viewer matching
 
-`GET /api/menu-photo?path=…` accepts only official IFE PNG paths shaped `/fabs/IFE/INFM/<CABIN>/<HIGH|LOW>/<ID>_<CABIN>.png` for FCL/JCL/SCL/YCL, with matching cabin names. It fetches only the fixed official host, does not follow redirects, bounds bytes and decoded dimensions, validates PNG MIME/signature/IHDR, and rejects the SQ 200-HTML missing-image fallback. Responses are `no-store`; the service worker bypasses this endpoint to avoid accumulating photos. The export only uses an item’s own explicit IFE path or its own ID within the selected cabin, never a same-name cross-cabin guess. Photos need a connection for preparation; output PNGs are saved/shared separately by the user. Live official-host/device behaviour must still be verified on the owner’s phone.
+`GET /api/menu-photo?path=…` accepts only official IFE PNG paths shaped
+`/fabs/IFE/INFM/<CABIN>/<HIGH|LOW>/<ID>_<CABIN>.png`, with matching path and
+filename cabins. It uses the fixed official host, never follows redirects,
+limits bytes and decoded dimensions, validates PNG MIME/signature/IHDR, and
+rejects SQ's 200-HTML missing-image fallback. Responses are `no-store`, and
+the service worker bypasses this endpoint.
 
+When a meal or bread thumbnail actually loads, the viewer remembers its source
+in memory for that exact flight, date, sector, cabin, service, selection, item
+position, ID, name and description. If that row is exported, Menu Images tries
+**that exact displayed official path only**. If it differs from the selected
+item's own verified photo candidates, the preview and the generated PNG both
+flag the photo as unverified for the dish/cabin (owner-approved v1.71.1). No
+other image is silently substituted when that source fails. Unsupported hosts,
+paths and URL variants cannot be exported and are reported unavailable.
 
-The plating exporter tries the selected dish’s LOW image first (then HIGH), runs up to six photo requests at once across services, and keeps successful images only for the current picker session. It does not cache failures, so a retry can recover. Upstream refusals, timeouts and transport errors are distinguished from a normal missing-image response in the preview. The viewer can also use name-based and cross-cabin fallbacks; the exporter does not, because these cannot establish the correct cabin plating. A visible viewer photo therefore does not guarantee an export photo. Live official-host/proxy behaviour remains unverified in the restricted sandbox.
-
-
-The exporter now makes a bounded direct browser request for the **same validated official cabin/path** if the proxy cannot supply that image. This is only usable when the official site explicitly permits cross-origin access; a viewer thumbnail loading does not establish this. Responses still need a valid PNG signature, IHDR, byte and dimension bounds before decoding; a failure stays labelled unavailable. The exporter does not borrow cross-cabin or same-name images. The exact reported SQ616 2027-01-05 JCL photo paths and official server/CORS behaviour cannot be checked in the sandbox; historical 2024–2026 samples are not the reported flight data.
-
-
-Viewer-to-export photo matching: when an actual meal or bread thumbnail finishes loading, the app remembers its displayed official URL in memory against the exact flight, date, sector, cabin, service/selection/course/item position, ID, name and description. On preview it prioritises that URL only if it is also a validated candidate for the selected item/cabin; this never turns a same-name or cross-cabin inference into a silently trusted export. If the verified displayed photo cannot be fetched as exportable bytes, or the viewer photo cannot be verified against that item/cabin, the preview explains why. Lazy/unloaded thumbnails and other entry points still use the item’s own candidates. A viewer can load an image without the browser permitting its pixels to be exported; the same picture cannot be promised without upstream CORS or a functioning proxy. The SQ616 example remains unverified in this restricted environment.
+If no viewer thumbnail has loaded for a row, the exporter still uses the
+selected item's own official candidates, LOW then HIGH. It runs up to six
+requests at once and retains successful images only for the picker session;
+failures are retryable. A bounded direct browser request for the same path is
+tried if the proxy fails, and works only if SQ permits cross-origin access.
+Both routes enforce PNG, byte and dimension limits before decoding. A viewer
+can display a photo even when neither route can obtain exportable bytes, so
+photo delivery is not guaranteed. The reported SQ616 2027-01-05 JCL menu and
+live SQ proxy/CORS behaviour remain unverified in this restricted sandbox.
