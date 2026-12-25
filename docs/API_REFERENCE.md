@@ -402,17 +402,21 @@ derived from. They are listed for provenance; none of them ships in this repo.
 
 `GET /api/menu-photo?path=…` accepts only official IFE PNG paths shaped
 `/fabs/IFE/INFM/<CABIN>/<HIGH|LOW>/<ID>_<CABIN>.png`, with matching path and
-filename cabins. It uses the fixed official host, never follows redirects,
-limits bytes and decoded dimensions, validates PNG MIME/signature/IHDR, and
-rejects SQ's 200-HTML missing-image fallback. Responses are `no-store`, and
-the service worker bypasses this endpoint. Responses also include a fixed
-`X-Menu-Photo-Result` category for upstream HTTP failures, non-PNG responses,
-size/dimension validation, network failures and timeouts; no URL or upstream
-error text is included. Error responses are `no-store` as well. For a PNG
-validation failure, `X-Menu-Photo-Detail` reports a fixed signature category
-and a coarse size bucket; for a rejected non-PNG content type it reports only
-a fixed MIME category. No response bytes or arbitrary header values are exposed.
-This diagnostic does not make any previously rejected response acceptable.
+filename cabins. It uses the fixed official host and never follows redirects.
+It accepts upstream PNG or JPEG MIME and sniffs the bytes: valid PNGs require
+signature/IHDR and valid JPEGs require a bounded marker/size scan, a scan header
+and an end marker. It caps the body at 4 MiB and dimensions at 16 million pixels,
+returns the recognised format's MIME and rejects SQ's 200-HTML fallback. SQ may
+send JPEG bytes despite the .png path or PNG MIME. The browser repeats format
+and dimension checks before decoding and verifies decoded dimensions afterwards.
+The parser does not itself prove the entire compressed image is decodable; the
+browser's image decoder must also succeed. Responses are `no-store` and the
+service worker bypasses this endpoint.
+
+`X-Menu-Photo-Result` gives a fixed failure category. For a rejected image,
+`X-Menu-Photo-Detail` can report a fixed signature category and coarse size
+bucket, or a fixed MIME category for an unsupported content type. No response
+bytes, URL, arbitrary header value or upstream error text are exposed.
 
 When a meal or bread thumbnail actually loads, the viewer remembers its source
 in memory for that exact flight, date, sector, cabin, service, selection, item
@@ -432,7 +436,7 @@ selected item's own official candidates, LOW then HIGH. It runs up to six
 requests at once and retains successful images only for the picker session;
 failures are retryable. A bounded direct browser request for the same path is
 tried if the proxy fails, and works only if SQ permits cross-origin access.
-Both routes enforce PNG, byte and dimension limits before decoding. A viewer
+Both routes enforce PNG/JPEG, byte and dimension limits before decoding. A viewer
 can display a photo even when neither route can obtain exportable bytes, so
 photo delivery is not guaranteed. The reported SQ616 2027-01-05 JCL menu and
 live SQ proxy/CORS behaviour remain unverified in this restricted sandbox.
@@ -441,5 +445,5 @@ When a preview has unavailable photos, the user can copy a diagnostic. It
 lists only anonymous row numbers, source categories and bounded proxy/direct
 outcome codes, never flight details, dish names, photo URLs or exception text.
 It is generated locally and shared only if the user pastes it. Clipboard
-failure leaves the text selectable. The SQ616 report remains unresolved until
-its real diagnostic or equivalent evidence identifies the failure.
+failure leaves the text selectable. The owner's diagnostic identified JPEG
+bytes behind two PNG paths; live retrieval and phone saving still need testing.

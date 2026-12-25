@@ -28,7 +28,11 @@ http.createServer((req, res) => {
         const p = new URL(req.url, 'http://localhost').searchParams.get('path') || '';
         if (p.includes('DH099999_JCL.png')) { res.writeHead(502, {'Content-Type':'application/json'}); res.end('{"error":"source failed"}'); }
         else if (p.includes('DH088888_JCL.png')) { res.writeHead(404, {'Content-Type':'application/json','X-Menu-Photo-Result':'invalid-png','X-Menu-Photo-Detail':'jpeg-under-1k'}); res.end('{"error":"Photo unavailable"}'); }
-        else if (p.includes('DH021259_JCL.png') || p.includes('DH026749-001_FCL.png')) {
+        else if (p.includes('DH026749-001_FCL.png')) {
+            // Real proxy normalises a JPEG served by SQ under a .png URL.
+            res.writeHead(200, { 'Content-Type':'image/jpeg' });
+            res.end(fs.readFileSync(path.join(repo,'tests/fixtures/menu-photo-jpeg.jpg')));
+        } else if (p.includes('DH021259_JCL.png')) {
             res.writeHead(200, { 'Content-Type':'image/png' });
             res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64'));
         } else { res.writeHead(404, {'Content-Type':'application/json','X-Menu-Photo-Result':'upstream-not-png','X-Menu-Photo-Detail':'mime-html'}); res.end('{"error":"Photo unavailable"}'); }

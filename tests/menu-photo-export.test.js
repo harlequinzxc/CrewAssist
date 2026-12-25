@@ -6,6 +6,11 @@ const {R,boot,APP,wait}=require('./_harness');
   {mealServiceName:'Dinner',selectionDetails:[{mealCourses:[{category:'Main course',items:[{id:'DH011111-v1-JCL',name:'Beef',description:'Potato'}]}]}]}
  ]}}}},{flightDetails:{departureAirportCode:'LHR',arrivalAirportCode:'FRA'},menu:{language:{EN_UK:{meals:[{mealServiceName:'Breakfast',selectionDetails:[{mealCourses:[{category:'Main',items:[{id:'DH012345-v1-JCL',name:'Egg'}]}]}]}]}}}}]};
  const {w,d}=await boot(APP,{now:'2026-11-30T08:00:00+08:00',seed:x=>{x.localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));x.localStorage.setItem('crewAssist.upcoming',JSON.stringify({'2026-12':[{fn:'123',dep:'SIN',arr:'LHR',ymd:'2026-12-01',std:'22:00',sta:'06:00',staYmd:'2026-12-02'}]}));x.localStorage.setItem('SQ123:2026-12-01:CABINS',JSON.stringify({timestamp:x.Date.now(),data:{statusCode:200,cabinClasses:['JCL'],aircraftType:'A350'}}));x.localStorage.setItem('SQ123:2026-12-01:JCL',JSON.stringify({timestamp:x.Date.now(),data}));}});
+ const fs=require('fs'),path=require('path');
+ const jpeg=fs.readFileSync(path.join(__dirname,'fixtures/menu-photo-jpeg.jpg')),progressive=fs.readFileSync(path.join(__dirname,'fixtures/menu-photo-progressive.jpg'));
+ for (const fixture of [jpeg,progressive]) { const size=w.menuPhotoJpegSize(fixture); R.ok(size && size.width===8 && size.height===6,'bounded JPEG parser reads genuine baseline and progressive fixture dimensions'); }
+ R.eq(w.menuPhotoJpegSize(jpeg.subarray(0,jpeg.length-2)),null,'JPEG parser rejects a missing end marker');
+ R.eq(w.menuPhotoJpegSize(Buffer.from('<html>not an image</html>')),null,'JPEG parser rejects HTML');
  const paths=w.menuPhotoPaths({id:'DH021259-v3-JCL'},'JCL');
  R.eq(paths[0],'/fabs/IFE/INFM/JCL/LOW/DH021259_JCL.png','constructs from this dish ID and cabin');
  R.eq(paths.length,2,'high and low alternatives');
