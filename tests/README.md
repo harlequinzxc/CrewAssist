@@ -14,6 +14,14 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.71.3:** Proxy tests cover safe result-category headers and no-store
+errors. The focused Chromium test exercises anonymous diagnostic copying and
+manual-selection fallback, verifies no fixture flight, dish or URL is copied,
+and checks the blur layer is visible at full opacity on opening, independent of
+the photo fade. It also checks rapid reopening. The main smoke covers zoom,
+swipes and backdrop drag. These tests do not establish real-phone rendering
+speed or live SQ photo delivery.
+
 **v1.71.2:** The focused real-Chromium viewer fixture also clears the
 observation after a cross-cabin photo loads, checking that the original viewer
 candidate sequence is used and that its unverified flag is painted into the

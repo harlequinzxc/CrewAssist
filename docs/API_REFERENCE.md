@@ -405,7 +405,10 @@ derived from. They are listed for provenance; none of them ships in this repo.
 filename cabins. It uses the fixed official host, never follows redirects,
 limits bytes and decoded dimensions, validates PNG MIME/signature/IHDR, and
 rejects SQ's 200-HTML missing-image fallback. Responses are `no-store`, and
-the service worker bypasses this endpoint.
+the service worker bypasses this endpoint. Responses also include a fixed
+`X-Menu-Photo-Result` category for upstream HTTP failures, non-PNG responses,
+size/dimension validation, network failures and timeouts; no URL or upstream
+error text is included. Error responses are `no-store` as well.
 
 When a meal or bread thumbnail actually loads, the viewer remembers its source
 in memory for that exact flight, date, sector, cabin, service, selection, item
@@ -429,3 +432,10 @@ Both routes enforce PNG, byte and dimension limits before decoding. A viewer
 can display a photo even when neither route can obtain exportable bytes, so
 photo delivery is not guaranteed. The reported SQ616 2027-01-05 JCL menu and
 live SQ proxy/CORS behaviour remain unverified in this restricted sandbox.
+
+When a preview has unavailable photos, the user can copy a diagnostic. It
+lists only anonymous row numbers, source categories and bounded proxy/direct
+outcome codes, never flight details, dish names, photo URLs or exception text.
+It is generated locally and shared only if the user pastes it. Clipboard
+failure leaves the text selectable. The SQ616 report remains unresolved until
+its real diagnostic or equivalent evidence identifies the failure.

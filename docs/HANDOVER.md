@@ -42,6 +42,26 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.71.3 — Immediate photo-viewer backdrop and copyable diagnostic:** Owner
+reported that v1.71.2 still could not copy viewer-visible photos and supplied
+the displayed-photo copy warning. This confirms at least one recognised photo
+could not be copied, not the underlying reason. The preview now offers a
+copyable diagnostic with anonymous unavailable-row source and bounded transport
+outcome codes. It includes no flight details, dish names, photo URLs or raw
+exceptions; it is local until the owner shares it. A selectable fallback works
+without clipboard access. The fixed-host proxy returns safe result categories
+in a header, including upstream HTTP status, with no-store error responses.
+No transport restrictions are relaxed and the live photo issue is not claimed
+fixed. For the viewer, the 16px backdrop blur is a separate layer outside the
+fading photo; it becomes visible on open while photo fade, gestures and
+close animations remain. Cancel a pending close on reopen. Real phone rendering
+speed and the reported SQ616 photos remain unverified. Cache v362. Tests:
+27/27 regression suites, 57/57 focused photo-export Chromium checks. The full
+browser smoke ran 599/601: the unrelated chip-rail settling check and the
+last-dish resisted-drag timing check failed in that run; both subsequently
+passed focused Chromium checks (the chip rail settled at 1.6 seconds). Do not
+represent that full run as a clean pass.
+
 **v1.71.2 — Follow the viewer's photo search:** Owner reported that v1.71.1
 still showed Photo unavailable without the displayed-photo copy warning, and
 approved following the viewer's candidate search. The current viewer's exact
