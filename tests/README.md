@@ -14,6 +14,12 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.71.4:** Proxy tests cover fixed signature and coarse-size categories
+for rejected PNGs, non-PNG MIME categories, size boundaries, and no arbitrary
+MIME disclosure; the rejected formats remain rejected. The photo-export
+Chromium fixture checks safe details reach the clipboard and unrecognised
+header values are filtered. Live SQ content still requires the owner's report.
+
 **v1.71.3:** Proxy tests cover safe result-category headers and no-store
 errors. The focused Chromium test exercises anonymous diagnostic copying and
 manual-selection fallback, verifies no fixture flight, dish or URL is copied,

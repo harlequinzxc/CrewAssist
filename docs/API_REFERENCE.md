@@ -408,7 +408,11 @@ rejects SQ's 200-HTML missing-image fallback. Responses are `no-store`, and
 the service worker bypasses this endpoint. Responses also include a fixed
 `X-Menu-Photo-Result` category for upstream HTTP failures, non-PNG responses,
 size/dimension validation, network failures and timeouts; no URL or upstream
-error text is included. Error responses are `no-store` as well.
+error text is included. Error responses are `no-store` as well. For a PNG
+validation failure, `X-Menu-Photo-Detail` reports a fixed signature category
+and a coarse size bucket; for a rejected non-PNG content type it reports only
+a fixed MIME category. No response bytes or arbitrary header values are exposed.
+This diagnostic does not make any previously rejected response acceptable.
 
 When a meal or bread thumbnail actually loads, the viewer remembers its source
 in memory for that exact flight, date, sector, cabin, service, selection, item

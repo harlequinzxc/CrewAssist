@@ -42,6 +42,23 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.71.4 — More specific photo diagnostics:** Owner confirmed the blur is
+correct and shared the v1.71.3 report: two observed photos produced
+`proxy-http-404-invalid-png` and direct network/decode errors; a third item
+produced non-PNG proxy responses. The proxy's 404 is its own validation result,
+not proof that SQ returned 404. Owner approved adding safe data-format and size
+categories. For a rejected PNG, the proxy reports fixed magic-byte categories
+and coarse byte ranges; non-PNG MIME types are reduced to fixed categories
+without reading the body. The app only includes allowlisted categories. No
+flight, dish, URL, raw bytes, upstream exception or arbitrary MIME value enters
+the diagnostic, and accepted formats, request boundaries and size limits do
+not change. Real SQ616 photo content and phone saving remain unverified.
+Cache v363. Verification: 27/27 regression suites, 48 proxy checks, and
+59/59 focused Chromium checks. Full browser smoke was 600/601: the unrelated
+chart-focus positioning check failed there but passed a separate focused run.
+The focused photo fixture also needed its cabin checkbox scrolled into view
+before a real click; it now explicitly does so.
+
 **v1.71.3 — Immediate photo-viewer backdrop and copyable diagnostic:** Owner
 reported that v1.71.2 still could not copy viewer-visible photos and supplied
 the displayed-photo copy warning. This confirms at least one recognised photo

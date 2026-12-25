@@ -3498,7 +3498,7 @@
             }
         }
 
-        var APP_VERSION = '1.71.3'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.71.4'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3520,6 +3520,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.71.4', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Photo diagnostics give clearer safe failure details.' }
+            ] },
             { v: '1.71.3', d: '2026-09-15', items: [
                 { c: 'fix', t: 'The photo viewer background blurs immediately.' },
                 { c: 'imp', t: 'Copy a private photo diagnostic when images are unavailable.' }
@@ -22912,7 +22915,9 @@ SLOT|Special Lve others`;
                             response=await fetch(direct ? 'https://inflightmenu.singaporeair.com'+path : '/api/menu-photo?path='+encodeURIComponent(path),{signal:controller.signal,credentials:'omit'});
                             if (!response.ok || !(response.headers.get('content-type') || '').toLowerCase().startsWith('image/png')) {
                                 const reason=!direct && response.headers.get('x-menu-photo-result');
-                                note(mode+'-http-'+response.status+(reason && /^(?:upstream-http-\d{3}|upstream-not-png|too-large|no-body|invalid-png|invalid-dimensions|upstream-timeout|upstream-network-error)$/.test(reason) ? '-'+reason : '')+(response.ok ? '-not-png' : ''));
+                                const detail=!direct && response.headers.get('x-menu-photo-detail');
+                                const safeDetail=detail && /^(?:mime-(?:jpeg|webp|gif|html|json|avif|other|missing)|(?:empty|png-prefix|png-header|jpeg|webp|gif|gzip|markup|other)-(?:empty|under-24b|under-1k|under-64k|under-1m|at-least-1m))$/.test(detail);
+                                note(mode+'-http-'+response.status+(reason && /^(?:upstream-http-\d{3}|upstream-not-png|too-large|no-body|invalid-png|invalid-dimensions|upstream-timeout|upstream-network-error)$/.test(reason) ? '-'+reason : '')+(safeDetail ? '-'+detail : '')+(response.ok ? '-not-png' : ''));
                                 if (!direct && (response.status !== 404 || !(response.headers.get('content-type') || '').includes('application/json'))) transportFailed=true;
                                 continue;
                             }
