@@ -601,3 +601,8 @@ Same NRT layover (arrive 21:55 Mon); the lunch window starts 12:30:
   past 12:30), so it paid $668.00 for both. Clause 36(3) closes the day at
   report time, which is what makes these two cases differ.
 ```
+
+
+### On-demand yearly views (v1.68.0)
+
+The Work hours insight opens a monthly history using the existing `archWorkHours` and `archPreviousJobMinutes` calculations. Missing or ambiguous roster data is not shown as zero; stored records do not prove full-month coverage. The Year summary uses the same selected-year saved COP and `archSalaryAgg` month set as the existing summary, and totals only usable monthly roster estimates. It states the number of available months and warns that coverage cannot be confirmed; COP is included in salary and the estimate may contain future scheduled flights. No allowance, salary, CPF, holiday or work-hours formulas change.

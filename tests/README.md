@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.68.0:** `earnings-history-summary.test.js` checks the on-demand work-hours history, year navigation, incomplete/no-data states, existing calculations and year-summary coverage; `smoke/earnings-history.js` checks both sheets on phone-sized Chromium viewports.
+
 **v1.67.3:** `earnings-insights-order.test.js` pins all four approved lead cards and the complete hidden order for COP and Salary in Month, Year and All, plus disclosure, hourly warnings and chart-basis independence. Work-hours fixture and Chromium smoke retain their calculation, visibility and two-column checks.
 
 **v1.67.2:** The isolated salary-chart browser check measures equal title/switch/peak gaps in each scope and pixel-compares both legend swatches to the unselected bar slices in light and dark themes. It also checks narrow-screen fit and the existing touch and capture behaviours. The offline-menu fixture pins its page clock before the December duty dates and uses the same clock for cache timestamps; this avoids calendar-dependent false failures.
