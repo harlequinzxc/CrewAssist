@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.70.0:** `menu-photo-export.test.js` verifies independent cabin checkboxes, empty-selection gating and preserved dish choices. `smoke/menu-photo-export.js` tests the viewer entry with two cabin fixtures, selection and export, plus both X/outside printer returns and direct-printer close behaviour.
+
 **v1.69.1:** Photo tests cover LOW-first candidates, scoped sector filtering, failed request reporting and both viewer/header and search entry points. The focused photo Chromium test checks the viewer overlay, course-label removal, successful session reuse and device-sized previews. Live SQ photos and real phone share/save remain owner checks.
 
 **v1.69.0:** `api-menu-photo.test.js` checks strict official-host path validation, refusal of redirects/HTML/bad signatures/oversized images and network errors; `menu-photo-export.test.js` checks image identity, service/sector/cabin selection and both entry points. `smoke/menu-photo-export.js` uses local controlled photo/menu fixtures to verify actual phone-sized PNG previews, selection, missing-photo labels, pagination and multi-file share. Live official photos and actual phone gallery delivery require owner verification.

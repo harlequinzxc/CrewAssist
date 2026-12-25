@@ -6,7 +6,7 @@ const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promis
  try{
   browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});const page=await browser.newPage(),errors=[];let photoRequests=0;page.on('pageerror',e=>errors.push(e.stack));
   await page.setRequestInterception(true);page.on('request',r=>{if(r.url().includes('/api/menu-photo?'))photoRequests++;return /^http:\/\/127\.0\.0\.1:8799\//.test(r.url())?r.continue():r.abort()});
-  await page.evaluateOnNewDocument(()=>{const D=Date,f=D.parse('2026-11-30T08:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.69.1');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
+  await page.evaluateOnNewDocument(()=>{const D=Date,f=D.parse('2026-11-30T08:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.70.0');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
    const data={statusCode:200,legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR',departureLocalDate:'2026-12-01 22:00:00',arrivalLocalDate:'2026-12-02 06:00:00'},menu:{language:{EN_UK:{meals:[{mealServiceName:'Lunch',selectionDetails:[{mealCourses:[{category:'Main',items:[{id:'DH021259-v3-JCL',name:'Chicken rice',description:'Served with vegetables and sauce'},{id:'DH026749-001-JCL',name:'Fish',description:'Steamed rice'}]}]}]},{mealServiceName:'Dinner',selectionDetails:[{mealCourses:[{category:'Dessert',items:[{name:'Cake',description:'Chocolate'}]}]}]}]}}}}]};
    localStorage.setItem('SQ123:2026-12-01:JCL',JSON.stringify({timestamp:Date.now(),data}));
    localStorage.setItem('SQ123:2026-12-01:CABINS',JSON.stringify({timestamp:Date.now(),data:{statusCode:200,cabinClasses:['JCL'],aircraftType:'A350',legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR'}}]}}));
@@ -18,7 +18,7 @@ const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promis
   check(await page.$('#ca-nf-image')!==null,'saved flight card exposes image action');
   await page.evaluate(()=>document.getElementById('ca-nf-image').click());await page.waitForSelector('[data-mi-group="0"]');
   check(await page.$$eval('[data-mi-group]',x=>x.length===2),'flight-card action opens saved services');
-  check(await page.$eval('#ca-arch-sub-title',e=>e.textContent==='Save Menu Images'),'image overlay title uses requested capitalization');
+  check(await page.$eval('#ca-arch-sub-title',e=>e.textContent==='Menu Images'),'image overlay title uses requested capitalization');
 
   await page.evaluate(()=>closeArchSub());await sleep(400);
   const id=await page.evaluate(async()=>{renderFlightVerificationCard('menu');const f=Array.from(document.querySelectorAll('[id^="fv-flight-"]')).pop(),id=f.id.slice('fv-flight-'.length);f.value='123';document.getElementById('fv-selected-date-'+id).value='2026-12-01';await executeFetchCabins(id,'123','2026-12-01','menu',true);return id;});
@@ -44,12 +44,27 @@ const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promis
   const pages=await page.evaluate(async()=>{const g={flight:'123',date:'2026-12-01',sector:'SIN-LHR',cabin:'JCL',cabinName:'Business',service:'Lunch'},items=Array.from({length:24},(_,i)=>({name:'Dish '+i,desc:'A generous description served with rice and vegetables.',course:'Main'}));const out=await menuPhotoRender(g,items,items.map(()=>null));return out.map(x=>({name:x.name,label:x.label,size:x.blob.size}))});
   check(pages.length>1&&pages.every(x=>x.size>0)&&pages[0].label.includes('1 /'),'long services split into numbered nonempty image files');
   await page.evaluate(()=>closeArchSub());await sleep(400);
-  await page.evaluate(()=>{currentMenuSearch.flightNumber='123';currentMenuSearch.date='2026-12-01';currentMenuSearch.fromSearch=true;currentMenuSearch.selectedSectors=['SIN-LHR'];openMenuViewerForCabins('123','2026-12-01',['JCL']);});await sleep(500);
+  await page.evaluate(()=>{const c=JSON.parse(localStorage.getItem('SQ123:2026-12-01:CABINS'));c.data.cabinClasses=['FCL','JCL'];localStorage.setItem('SQ123:2026-12-01:CABINS',JSON.stringify(c));const f=JSON.parse(localStorage.getItem('SQ123:2026-12-01:JCL'));f.data.legs[0].menu.language.EN_UK.meals[0].selectionDetails[0].mealCourses[0].items[0].name='First class dish';localStorage.setItem('SQ123:2026-12-01:FCL',JSON.stringify(f));currentMenuSearch.flightNumber='123';currentMenuSearch.date='2026-12-01';currentMenuSearch.fromSearch=true;currentMenuSearch.selectedSectors=['SIN-LHR'];openMenuViewerForCabins('123','2026-12-01',['JCL']);});await sleep(500);
   check(await page.$eval('#btn-menu-to-images',e=>e.getAttribute('aria-label')==='Save Menu Images'),'viewer has labelled image button beside print');
   for(const width of [320,390,430]){await page.setViewport({width,height:720,hasTouch:true});check(await page.evaluate(()=>{const h=document.querySelector('#btn-menu-to-images').parentElement.parentElement,r=h.getBoundingClientRect();return h.scrollWidth<=h.clientWidth+1&&r.right<=innerWidth+1;}),width+'px viewer header fits');}
 
-  await page.click('#btn-menu-to-images');await page.waitForSelector('[data-mi-group="0"]');
-  check(await page.evaluate(()=>document.querySelector('#ca-arch-sub-title').textContent==='Save Menu Images' && document.querySelectorAll('[data-mi-group]').length===2),'viewer button opens the selected flight, cabin and sector');
+  await page.click('#btn-menu-to-images');await page.waitForSelector('[data-mi-group="0"]');await sleep(400);
+  check(await page.evaluate(()=>document.querySelector('#ca-arch-sub-title').textContent==='Menu Images' && document.querySelectorAll('[data-mi-group]').length===4),'viewer button opens all available cabins for the current flight and sector');
+  check(await page.evaluate(()=>Array.from(document.querySelectorAll('[data-mi-cabin]')).length===2 && Array.from(document.querySelectorAll('[data-mi-cabin]')).every(x=>x.checked)),'both cabin choices start selected');
+  await page.click('[data-mi-cabin="FCL"]');
+  check(await page.evaluate(()=>document.querySelectorAll('[data-mi-group]').length===2 && !document.getElementById('ca-arch-sub-body').textContent.includes('First class dish')),'unticking First removes only First services');
+  await page.click('[data-mi-cabin="JCL"]');check(await page.$eval('#ca-mi-preview',e=>e.disabled),'no selected cabins disables preview');
+  await page.click('[data-mi-cabin="FCL"]');check(await page.evaluate(()=>document.getElementById('ca-arch-sub-body').textContent.includes('First class dish')),'First can be selected without leaving the overlay');
+  await page.click('#ca-mi-preview');await page.waitForSelector('[data-mi-save="0"]',{timeout:30000});
+  check(await page.$$eval('.ca-mi-group strong',els=>els.length===2 && els.every(e=>e.textContent.includes('First'))),'only selected cabin produces separate image previews');
+
+  await page.evaluate(()=>closeArchSub());await sleep(400);
+  await page.click('#btn-menu-to-print');await sleep(500);await page.click('#btn-close-print');await sleep(500);
+  check(await page.evaluate(()=>!document.getElementById('menu-sheet').classList.contains('translate-y-full') && currentMenuSearch.flightNumber==='123' && currentMenuSearch.selectedCabin==='JCL' && currentMenuSearch.selectedSector==='SIN-LHR'),'printer X returns to the same viewer flight, cabin and sector');
+  await page.click('#btn-menu-to-print');await sleep(500);await page.mouse.click(8,10);await sleep(500);
+  check(await page.evaluate(()=>!document.getElementById('menu-sheet').classList.contains('translate-y-full') && currentMenuSearch.flightNumber==='123'),'outside printer tap returns to the same viewer');
+  await page.evaluate(()=>closeMenuViewer(true));await sleep(450);await page.evaluate(()=>openMenuPrinter('123','2026-12-01',['JCL']));await sleep(500);await page.click('#btn-close-print');await sleep(500);
+  check(await page.evaluate(()=>document.getElementById('menu-sheet').classList.contains('translate-y-full')),'printer opened directly still closes to chat');
   check(errors.length===0,'no page errors '+errors.join('; '));console.log(n+' focused photo-export checks passed');
  }finally{if(browser)await browser.close();server.kill()}
 })().catch(e=>{console.error(e);process.exit(1)});
