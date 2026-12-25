@@ -1281,6 +1281,33 @@
            so a motion-sensitive crew still sees which month is live */
         @keyframes caArchLive { to { transform: rotate(1turn); } }
         .ca-arch-liveico { animation: caArchLive 6s linear infinite; }
+
+        .ca-year-action { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .25s ease, opacity .25s ease; }
+        .ca-year-action.ca-on { grid-template-rows:1fr; opacity:1; }
+        .ca-year-action > div { min-height:0; overflow:hidden; }
+        .ca-year-action button { margin-top:12px; min-height:44px; width:100%; border:1px solid rgba(26,19,0,.25); border-radius:12px; color:#1a1300; font-weight:700; font-size:12px; }
+        .ca-work-card { position:relative; }
+        .ca-work-open { position:absolute; inset:0; width:100%; border:0; background:transparent; border-radius:12px; cursor:pointer; }
+        .ca-arch-worktoggle { position:relative; z-index:1; }
+        @keyframes ca-history-appear { from { opacity:0; } to { opacity:1; } }
+        .ca-history-graph, .ca-history-values { animation:ca-history-appear .2s ease; }
+        .ca-work-card:focus-visible, .ca-history-month:focus-visible { outline:2px solid var(--ca-gold-bright, #d4af37); outline-offset:2px; }
+        .ca-history-nav { display:flex; justify-content:center; align-items:center; gap:18px; }
+        .ca-history-nav button { min-width:44px; min-height:44px; }
+        .ca-history-graph { display:grid; grid-template-columns:repeat(12,minmax(44px,1fr)); gap:2px; height:170px; align-items:end; overflow-x:auto; overscroll-behavior-x:contain; }
+        .ca-history-month { display:flex; flex-direction:column; align-items:center; justify-content:end; height:100%; min-width:0; border:0; padding:0; background:transparent; color:var(--arch-fg); }
+        .ca-history-bars { height:132px; width:100%; display:flex; align-items:end; justify-content:center; gap:2px; border-bottom:1px solid var(--arch-muted); }
+        .ca-history-bar { width:38%; max-width:12px; min-height:2px; border-radius:3px 3px 0 0; transition:height .3s ease; }
+        .ca-history-fly { background:#b18936; } .ca-history-office { background:#5b91a4; }
+        .ca-history-month[aria-pressed="true"] .ca-history-label { font-weight:800; text-decoration:underline; }
+        .ca-history-label { font-size:10px; line-height:22px; } .ca-history-mark { font-size:10px; line-height:14px; height:14px; }
+        .ca-history-legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--arch-muted); }
+        .ca-history-legend i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; }
+        .ca-history-values, .ca-year-values { border:1px solid var(--arch-surface-border); border-radius:12px; padding:12px; background:var(--arch-surface); }
+        .ca-year-row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:6px 0; }
+        .ca-year-row strong { text-align:right; overflow-wrap:anywhere; }
+        html.ca-reduced .ca-year-action, html.ca-reduced .ca-history-bar { transition:none; }
+        html.ca-reduced .ca-history-graph, html.ca-reduced .ca-history-values { animation:none; }
         .ca-arch-inscard { border-radius: 12px; padding: 12px; background: var(--arch-surface); border: 1px solid var(--arch-surface-border); }
         .ca-arch-inslabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--arch-muted); }
         .ca-arch-insval { font-size: 14px; font-weight: 700; color: var(--arch-fg); }
@@ -2684,6 +2711,7 @@
                             </div>
                         </div>
                     </div>
+                    <div class="ca-year-action" id="ca-arch-year-action" aria-hidden="true"><div><button type="button" id="ca-arch-year-summary" disabled>Year summary</button></div></div>
                 </div>
                 <!-- 2. 12-month trend -->
                 <div class="ca-arch-surface rounded-xl p-4 mt-3" id="ca-arch-trend">
@@ -3438,7 +3466,7 @@
             }
         }
 
-        var APP_VERSION = '1.67.3'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.68.0'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3460,6 +3488,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.68.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'Explore work-hours history and a yearly earnings summary.' }
+            ] },
             { v: '1.67.3', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Insights bring work hours and hourly earnings forward.' }
             ] },
@@ -17934,6 +17965,65 @@ SLOT|Special Lve others`;
             // Let the hidden->visible flip land first, then ease the sheet up.
             caSheetGlideArm(archEl('ca-arch-sub-sheet'), wrap.querySelector('.ca-arch-sub-shade'), () => { archEl('ca-arch-sub-body').scrollTop = 0; });
         }
+        // On-demand views reuse the same salary and work-hour engines as the
+        // existing page. A roster entry is not proof of full month coverage.
+        function openArchWorkHistory(initialMk) {
+            const start = /^\d{4}-\d{2}$/.test(String(initialMk || '')) ? initialMk : archCurrentMk();
+            let year = Number(start.slice(0, 4)), selected = Number(start.slice(5, 7));
+            const roster = loadAllFlights();
+            openArchSub('<div id="ca-work-history"></div>', 'Work hours history');
+            function paint() {
+                const months = Array.from({length:12}, (_,i) => {
+                    const mk = year + '-' + String(i+1).padStart(2,'0');
+                    const work = archWorkHours(mk, roster), office = archPreviousJobMinutes(mk);
+                    return {mk:mk, work:work, office:office};
+                });
+                const max = Math.max(1, ...months.map(m => Math.max(m.work.incomplete ? 0 : (m.work.minutes || 0), m.office || 0)));
+                const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                const bars = months.map((m,i) => {
+                    const ok = !m.work.incomplete && m.work.minutes !== null;
+                    const fly = ok ? '<span class="ca-history-bar ca-history-fly" style="height:' + (100*m.work.minutes/max).toFixed(1) + '%"></span>' : '';
+                    const office = m.office === null ? '' : '<span class="ca-history-bar ca-history-office" style="height:' + (100*m.office/max).toFixed(1) + '%"></span>';
+                    const status = !ok ? (m.mk > archCurrentMk() && m.work.minutes === null ? 'No data yet' : 'Incomplete') : 'Roster coverage unverified';
+                    return '<button type="button" class="ca-history-month" data-month="' + (i+1) + '" aria-pressed="' + (selected === i+1) + '" aria-label="' + names[i] + ' ' + year + ': ' + status + '"><span class="ca-history-bars">' + fly + office + '</span><span class="ca-history-label">' + names[i] + '</span><span class="ca-history-mark">' + (!ok || m.office === null ? '·' : '') + '</span></button>';
+                }).join('');
+                const m = months[selected-1], ok = !m.work.incomplete && m.work.minutes !== null;
+                const status = !ok ? (m.mk > archCurrentMk() && m.work.minutes === null ? 'No data yet' : 'Incomplete') : 'Roster coverage cannot be confirmed';
+                const body = archEl('ca-work-history');
+                const oldGraph = body.querySelector('.ca-history-graph');
+                const scrollLeft = oldGraph ? oldGraph.scrollLeft : Math.max(0, (selected - 3) * 46);
+                body.innerHTML = '<div class="ca-history-nav"><button type="button" data-year="-1" aria-label="Previous year">Previous</button><strong>' + year + '</strong><button type="button" data-year="1" aria-label="Next year">Next</button></div>'
+                    + '<div class="ca-history-graph" aria-label="Monthly work hours">' + bars + '</div>'
+                    + '<p class="text-sm">Swipe sideways to see all months.</p><p class="ca-history-legend"><span><i class="ca-history-fly"></i>Flying work</span><span><i class="ca-history-office"></i>Office job</span><span>· Incomplete / no data</span></p>'
+                    + '<div class="ca-history-values" aria-live="polite"><strong>' + names[selected-1] + ' ' + year + '</strong><div class="ca-year-row"><span>Flying work</span><strong>' + (ok ? archWorkFmt(m.work.minutes) : '—') + '</strong></div><div class="ca-year-row"><span>Office job</span><strong>' + (m.office === null ? '—' : archWorkFmt(m.office)) + '</strong></div><p>' + status + (m.office === null ? ' · Holiday data unavailable' : '') + '</p></div>'
+                    + '<p class="text-sm">Estimates from imported schedules. Office hours use 8½ hours per weekday after lunch, excluding Singapore holidays and the agreed day off in lieu. Flying work starts one hour before departure and ends 30 minutes after arrival; turnaround time is included, while layover rest and positioning are excluded. A new report or station stop over six hours separates duties. These rules do not affect allowances.</p>';
+                body.querySelector('.ca-history-graph').scrollLeft = scrollLeft;
+                body.querySelectorAll('[data-month]').forEach(b => b.addEventListener('click', () => { selected = Number(b.dataset.month); paint(); body.querySelector('[data-month="' + selected + '"]').focus(); }));
+                body.querySelectorAll('[data-year]').forEach(b => b.addEventListener('click', () => { year = Math.max(1900, Math.min(2100, year + Number(b.dataset.year))); paint(); body.querySelector('[data-year="' + b.dataset.year + '"]').focus(); }));
+            }
+            paint();
+        }
+        function openArchYearSummary() {
+            const year = archSelYr(), all = archReadArchive(), map = archMonthsMap(all);
+            const mks = Object.keys(map).filter(k => /^\d{4}-\d{2}$/.test(k) && k.slice(0,4) === year).sort();
+            const entries = all.filter(e => String(e.monthKey || '').slice(0,4) === year);
+            const salary = salaryBasic() > 0 && mks.length ? archSalaryAgg(mks, all) : null;
+            const roster = loadAllFlights(); let minutes = 0, usable = 0;
+            for (let i=1; i<=12; i++) {
+                const w = archWorkHours(year + '-' + String(i).padStart(2,'0'), roster);
+                if (!w.incomplete && w.minutes !== null) { minutes += w.minutes; usable++; }
+            }
+            const row = (label, value) => '<div class="ca-year-row"><span>' + label + '</span><strong>' + value + '</strong></div>';
+            const noSalary = salaryBasic() > 0 ? '—' : 'Set up salary';
+            const html = '<div class="ca-year-values">'
+                + row('COP allowance', mks.length ? formatMoney(archCopTotal(entries)) : '—')
+                + row('Gross salary', salary ? formatMoney(salary.gross) : noSalary)
+                + row('Estimated net salary', salary ? formatMoney(salary.net) : noSalary)
+                + row('Scheduled flying work', usable ? archWorkFmt(minutes) : '—') + '</div>'
+                + '<p class="text-sm"><strong>Coverage cannot be confirmed.</strong> Earnings include ' + mks.length + ' month' + (mks.length === 1 ? '' : 's') + ' with saved entries; scheduled hours include ' + usable + ' month' + (usable === 1 ? '' : 's') + ' with usable roster data. Missing or incomplete months are not included. Existing records do not prove a whole month is covered. Roster and earnings records may differ, and schedules may include future flights.</p>'
+                + '<p class="text-sm">COP is included in gross salary, not added on top. Salary uses your current basic salary for saved months and the existing COP selection; net is estimated after CPF and before overseas expenses. Work hours are estimates and do not affect allowances.</p>';
+            openArchSub(html, year + ' summary');
+        }
         function closeArchSub() {
             caSheetFocusOut(archEl('ca-arch-sub-sheet')); // v1.32.0 (M3): back to the archive sheet
             const wrap = archEl('ca-arch-sub');
@@ -18509,6 +18599,10 @@ SLOT|Special Lve others`;
             document.querySelectorAll('#ca-arch-summary .ca-arch-seg[data-mode]').forEach((b) => {
                 b.classList.toggle('ca-arch-segon', b.getAttribute('data-mode') === archState.mode);
             });
+            const yearAction = archEl('ca-arch-year-action'), yearSummary = archEl('ca-arch-year-summary');
+            yearAction.classList.toggle('ca-on', archState.scope === 'year');
+            yearAction.setAttribute('aria-hidden', String(archState.scope !== 'year'));
+            yearSummary.disabled = archState.scope !== 'year';
             const yrBtn = archEl('ca-arch-seg-year');
             if (yrBtn) yrBtn.textContent = (archState.scope === 'year') ? archSelYr() : 'Year';
             document.querySelectorAll('#ca-arch-summary .ca-arch-seg[data-scope]').forEach((b) => {
@@ -19081,11 +19175,11 @@ SLOT|Special Lve others`;
                 const hours = missing ? '\u2014' : archWorkFmt(work.minutes);
                 const previousText = previous === null ? '\u2014' : archWorkFmt(previous);
                 const incomplete = missing || previous === null;
-                cards.workhours = '<div class="ca-arch-inscard"><div class="flex items-center gap-1.5 mb-1.5"><span class="ca-arch-inslabel flex-1">Work hours \u00b7 ' + archiveMonthLabel(mk) + '</span>'
+                cards.workhours = '<div class="ca-arch-inscard ca-work-card"><div class="flex items-center gap-1.5 mb-1.5"><span class="ca-arch-inslabel flex-1">Work hours \u00b7 ' + archiveMonthLabel(mk) + '</span>'
                     + '<button type="button" class="ca-arch-worktoggle ca-hit shrink-0" aria-label="How work hours are calculated" aria-haspopup="dialog" style="color:' + MUTED + '"><i data-lucide="info" class="w-4 h-4" aria-hidden="true"></i></button></div>'
                     + '<div class="flex items-center gap-1.5 ca-arch-insval ca-amt"><i data-lucide="plane" class="w-4 h-4 shrink-0" style="color:' + GOLD + '" aria-hidden="true"></i><span>' + hours + '</span></div>'
                     + '<div class="flex items-center gap-1.5 ca-arch-insval ca-amt"><i data-lucide="briefcase" class="w-4 h-4 shrink-0" style="color:' + GOLD + '" aria-hidden="true"></i><span>' + previousText + ' office job</span></div>'
-                    + (incomplete && archState.insightsOpen ? '<div class="ca-arch-inssub" style="color:' + MUTED + '">Incomplete</div>' : '') + '</div>';
+                    + (incomplete && archState.insightsOpen ? '<div class="ca-arch-inssub" style="color:' + MUTED + '">Incomplete</div>' : '') + '<span class="ca-arch-inssub">View history</span><button type="button" class="ca-work-open" aria-label="Open work-hours history" aria-haspopup="dialog"></button></div>';
                 const perHour = !missing && work.minutes > 0 && mEntries.length ? formatMoney(estimate / (work.minutes / 60)) + ' / hr' : '\u2014';
                 cards.hourly = card('calculator', 'Earnings per hour', perHour, 'Selected month \u00b7 estimate<br>Roster and saved earnings may differ');
             }
@@ -19104,8 +19198,11 @@ SLOT|Special Lve others`;
             html += '<div class="ca-arch-insmore grid grid-cols-2 gap-2 col-span-2' + (archState.insightsAll ? '' : ' ca-arch-insmore-hide') + '">' + order.slice(4).map((k) => cards[k]).join('') + '</div>';
             html += '<button type="button" id="ca-arch-ins-mtoggle" class="col-span-2 w-full h-9 mt-1 flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider" style="color: var(--arch-muted)"><i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all ' + order.length) + '</span></button>';
             box.innerHTML = html;
+            const workCard = box.querySelector('.ca-work-open');
+            if (workCard) workCard.addEventListener('click', () => openArchWorkHistory(archSelMk()));
             const workToggle = box.querySelector('.ca-arch-worktoggle');
-            if (workToggle) workToggle.addEventListener('click', () => {
+            if (workToggle) workToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
                 openArchSub('<p class="text-sm mb-3"><strong>Flying schedule:</strong> Scheduled work starts one hour before departure and ends 30 minutes after arrival. Turnaround connections are included; layover rest and positioning flights are excluded. A new report or a station stop over six hours marks a separate duty. Hours are assigned to months in Singapore time.</p>'
                     + '<p class="text-sm mb-3"><strong>Office job:</strong> 8\u00bd working hours per weekday after a one-hour lunch break, excluding Singapore public holidays and the agreed Monday off in lieu.</p>'
                     + '<p class="text-sm">These are estimates from imported schedules. Missing roster or holiday information can make the comparison incomplete. The work-hours rules do not affect allowances.</p>', 'Work hours');
@@ -19555,6 +19652,7 @@ SLOT|Special Lve others`;
                 archState.mode = m;
                 renderArch();
             }));
+            archEl('ca-arch-year-summary').addEventListener('click', openArchYearSummary);
             archEl('ca-arch-chartbasis').addEventListener('click', () => {
                 archState.chartBasis = archState.chartBasis === 'gross' ? 'net' : 'gross';
                 renderArch();
