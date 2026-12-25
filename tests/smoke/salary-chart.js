@@ -19,7 +19,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
             const RealDate = Date, fixed = RealDate.parse('2026-10-20T04:00:00Z');
             window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [fixed])); } static now() { return fixed; } };
             localStorage.setItem('crewAssist.profile', JSON.stringify({ name:'Chart Test', gender:'Male', rank:'FS', basicSalary:4000 }));
-            localStorage.setItem('crewAssist.wnSeen', '1.67.2');
+            localStorage.setItem('crewAssist.wnSeen', '1.67.3');
             localStorage.setItem('crewAssist.spotMainDone', '1');
             localStorage.setItem('crewAssist.installHintDone', '1');
             localStorage.setItem('crewAssist.archive', JSON.stringify([
@@ -111,6 +111,23 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         await page.evaluate(() => document.querySelector('[data-mode="cop"]').click());
         nov=await column('2026-11');
         check(nov.height==='0px' && nov.label.includes('No data yet'), 'COP: unknown month remains flat');
+        // The four leading insights are visible; Show all retains the rest.
+        await page.evaluate(() => { document.querySelector('[data-scope="month"]').click(); document.getElementById('ca-arch-ins-toggle').click(); });
+        await sleep(400);
+        const leads=()=>page.evaluate(() => [...document.getElementById('ca-arch-insights').children].filter(n=>n.classList.contains('ca-arch-inscard')).map(n=>n.querySelector('.ca-arch-inslabel').textContent.trim().replace(/^Work hours.*/, 'Work hours')).join('|'));
+        check(await leads()==='Work hours|Earnings per hour|Monthly average|Highest single flight','COP Month shows the approved first four');
+        await page.evaluate(() => document.querySelector('[data-mode="salary"]').click());
+        await sleep(300);
+        check(await leads()==='Work hours|Earnings per hour|Average monthly net|Flying share','Salary Month shows the approved first four');
+        await page.evaluate(() => document.getElementById('ca-arch-ins-mtoggle').click());
+        await sleep(350);
+        check(await page.evaluate(() => !document.querySelector('.ca-arch-insmore').classList.contains('ca-arch-insmore-hide') && document.querySelectorAll('.ca-arch-insmore .ca-arch-inscard').length===10),'Show all reveals the remaining ten salary cards');
+        await page.evaluate(() => document.querySelector('[data-scope="year"]').click());
+        await sleep(300);
+        check(await leads()==='Best month (net)|Average monthly net|Flying share|Net per flying day','Salary Year shows the approved first four');
+        await page.evaluate(() => document.querySelector('[data-mode="cop"]').click());
+        await sleep(300);
+        check(await leads()==='Top earning month|Monthly average|Per flying day|Highest single flight','COP Year shows the approved first four');
         check(!errors.length, 'zero page errors: '+errors.join('; '));
         console.log('\n'+count+' passed, 0 failed');
     } finally {

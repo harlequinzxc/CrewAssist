@@ -341,7 +341,7 @@ const fs = require('fs');
     R.eq(d.getElementById('ca-arch-ins-mtoggle-label').textContent, 'Show less', 'the disclosure flips to Show less');
     segOf('month').click();
     await wait(80);
-    R.ok(d.querySelector('#ca-arch-insights .ca-arch-inscard .ca-arch-inslabel').textContent === 'Current streak', 'month scope re-curates: the streak leads');
+    R.ok(d.querySelector('#ca-arch-insights .ca-arch-inscard .ca-arch-inslabel').textContent.startsWith('Work hours'), 'month scope re-curates: work hours lead');
     segOf('all').click();
     await wait(80);
     R.ok(d.querySelector('#ca-arch-insights .ca-arch-inscard .ca-arch-inslabel').textContent === 'Top earning month', 'all-time leads with the records again');
