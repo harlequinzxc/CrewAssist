@@ -37,7 +37,7 @@ const { R, boot, APP } = require('./_harness');
  d.querySelector('[data-scope="year"]').click();verify(sa,'Salary Year');
  d.querySelector('[data-scope="month"]').click();verify(sm,'Salary Month');
  const hourly=d.querySelectorAll('#ca-arch-insights .ca-arch-inscard')[1].textContent;
- R.ok(hourly.includes('Selected month')&&hourly.includes('estimate')&&hourly.includes('Roster and saved earnings may differ'),'visible hourly card keeps both estimate and coverage warnings');
+ R.ok(!hourly.includes('Selected month')&&!hourly.includes('estimate')&&hourly.includes('Roster and saved earnings may differ'),'hourly card removes helper tags but keeps coverage warning');
  d.getElementById('ca-arch-chartbasis').click();
  verify(sm,'Salary Month net chart');
  R.eq(d.querySelectorAll('#ca-arch-insights .ca-arch-inscard')[1].textContent,hourly,'graph basis does not change hourly net estimate');

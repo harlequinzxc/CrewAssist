@@ -14,6 +14,8 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.68.1:** History checks cover sparse roster years, duty-only years, wraparound, nearest-year fallback, zero/one-year controls and the hourly coverage warning; phone Chromium checks the typography hierarchy.
+
 **v1.68.0:** `earnings-history-summary.test.js` checks the on-demand work-hours history, year navigation, incomplete/no-data states, existing calculations and year-summary coverage; `smoke/earnings-history.js` checks both sheets on phone-sized Chromium viewports.
 
 **v1.67.3:** `earnings-insights-order.test.js` pins all four approved lead cards and the complete hidden order for COP and Salary in Month, Year and All, plus disclosure, hourly warnings and chart-basis independence. Work-hours fixture and Chromium smoke retain their calculation, visibility and two-column checks.
