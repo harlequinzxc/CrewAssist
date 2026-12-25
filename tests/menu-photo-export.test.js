@@ -25,6 +25,19 @@ const {R,boot,APP,wait}=require('./_harness');
  R.eq(groups.length,2,'selected sector produces separate lunch and dinner groups');
  R.eq(groups[0].items.length,2,'lunch retains both dishes');
  R.eq(groups[0].items[0].desc,'Sauce and vegetables','full description preserved');
+ const viewed=d.createElement('img');viewed.setAttribute('data-photo-key',encodeURIComponent(groups[0].items[0].viewKey));viewed.setAttribute('data-dish','Chicken & rice');viewed.src='https://inflightmenu.singaporeair.com/fabs/IFE/INFM/JCL/HIGH/DH021259_JCL.png';w.menuThumbRemember(viewed);
+ let observed=w.menuPhotoObserved(groups[0].items[0]);R.ok(observed.shown && observed.verified,'exact viewer row is recognised as the same dish and cabin');
+ R.eq(observed.paths[0],'/fabs/IFE/INFM/JCL/HIGH/DH021259_JCL.png','verified displayed image is tried before alternatives');
+ const anotherDate=w.menuPhotoGroups([{...req[0],ymd:'2026-12-02'}],[{requestIndex:0,cabin:'JCL',data}]);R.ok(!w.menuPhotoObserved(anotherDate[0].items[0]).shown,'photo identity never leaks across flight dates');
+ const altered=JSON.parse(JSON.stringify(data));altered.legs[0].menu.language.EN_UK.meals[0].selectionDetails[0].mealCourses[0].items[0].id='DH099999-v1-JCL';
+ const changed=w.menuPhotoGroups(req,[{requestIndex:0,cabin:'JCL',data:altered}]);R.ok(!w.menuPhotoObserved(changed[0].items[0]).shown,'changed dish ID cannot inherit an older row photo');
+
+ const otherSector=w.menuPhotoGroups([{...req[0],sectors:[]}],[{requestIndex:0,cabin:'JCL',data}])[2];R.ok(!w.menuPhotoObserved(otherSector.items[0]).shown,'viewer photo is scoped to the exact flight and sector and item');
+ viewed.setAttribute('data-photo-key',encodeURIComponent(groups[0].items[1].viewKey));viewed.src='https://inflightmenu.singaporeair.com/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png';w.menuThumbRemember(viewed);
+ observed=w.menuPhotoObserved(groups[0].items[1]);R.ok(observed.shown && !observed.verified && observed.paths.length===1 && observed.paths[0].includes('/FCL/'),'exact viewed cross-cabin photo is chosen and marked unverified');
+ viewed.src='https://evil.test/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png';w.menuThumbRemember(viewed);observed=w.menuPhotoObserved(groups[0].items[1]);R.ok(observed.shown && !observed.verified && observed.paths.length===0,'untrusted viewer host never enters export transport');
+ viewed.src='https://inflightmenu.singaporeair.com/fabs/IFE/INFM/FCL/HIGH/DH026749-001_FCL.png?variant=1';w.menuThumbRemember(viewed);observed=w.menuPhotoObserved(groups[0].items[1]);R.ok(observed.paths.length===0,'unhandled URL variations do not silently change the viewer photo');
+
  R.eq(groups[0].sector,'SIN-LHR','sector attached to image group');
  R.ok(w.menuPhotoVisible({filterFlight:'123|2026-12-01',filterSector:'SIN-LHR',selectedCabins:new Set(['JCL'])},groups[0]),'matching flight, sector and cabin included');
  R.ok(!w.menuPhotoVisible({filterFlight:'',filterSector:'LHR-FRA',filterCabin:''},groups[0]),'filtered sectors are not exported');
