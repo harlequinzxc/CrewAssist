@@ -42,6 +42,18 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.71.6 — Simpler Menu Images preview:** Owner confirmed photos are
+working and asked to remove the temporary diagnostic and replace the text above
+the previews with one short line. The preview now says “Check photos before
+saving.” above the service images. The temporary client diagnostics, proxy
+diagnostic headers and detailed notices are removed; image validation and
+JPEG/PNG support are unchanged. Missing and unverified photos stay labelled
+inside the preview/saved PNG and are included in the preview's accessible
+image description. Menu selection, photo matching, saving and the approved
+viewer blur remain unchanged. Cache v365. Verification: 27/27 regression
+suites, 60 API checks, 56 focused photo-export checks and 601/601 browser
+smoke checks.
+
 **v1.71.5 — JPEG photo support:** Owner supplied the v1.71.4 diagnostic:
 two item candidates returned JPEG signatures behind .png paths and another
 returned HTML. Owner approved adding JPEG support without relaxing host, path,

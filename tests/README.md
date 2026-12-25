@@ -14,6 +14,12 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.71.6:** The temporary diagnostic was removed after the owner confirmed
+the photo fix. The focused photo workflow checks the single short preview note,
+absence of diagnostic UI, accessible unavailable/unverified descriptions,
+labels in the PNG, and continued JPEG, selection and save behaviour. Proxy
+validation tests still cover malformed, oversized and unexpected-host inputs.
+
 **v1.71.5:** Generated baseline and progressive JPEG fixtures cover the
 proxy's sniffing and MIME normalisation when SQ labels JPEG as PNG; malformed,
 truncated, oversized, unexpected-host and non-image responses remain rejected.

@@ -413,11 +413,6 @@ The parser does not itself prove the entire compressed image is decodable; the
 browser's image decoder must also succeed. Responses are `no-store` and the
 service worker bypasses this endpoint.
 
-`X-Menu-Photo-Result` gives a fixed failure category. For a rejected image,
-`X-Menu-Photo-Detail` can report a fixed signature category and coarse size
-bucket, or a fixed MIME category for an unsupported content type. No response
-bytes, URL, arbitrary header value or upstream error text are exposed.
-
 When a meal or bread thumbnail actually loads, the viewer remembers its source
 in memory for that exact flight, date, sector, cabin, service, selection, item
 position, ID, name and description. If that row is exported, Menu Images tries
@@ -441,9 +436,7 @@ can display a photo even when neither route can obtain exportable bytes, so
 photo delivery is not guaranteed. The reported SQ616 2027-01-05 JCL menu and
 live SQ proxy/CORS behaviour remain unverified in this restricted sandbox.
 
-When a preview has unavailable photos, the user can copy a diagnostic. It
-lists only anonymous row numbers, source categories and bounded proxy/direct
-outcome codes, never flight details, dish names, photo URLs or exception text.
-It is generated locally and shared only if the user pastes it. Clipboard
-failure leaves the text selectable. The owner's diagnostic identified JPEG
-bytes behind two PNG paths; live retrieval and phone saving still need testing.
+Unavailable and unverified photos are labelled in the generated PNG and its
+preview; preview image descriptions also announce these states. The owner
+confirmed that the JPEG support works on the reported menu. Phone save/share
+was not separately verified in the sandbox.
