@@ -14,6 +14,12 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.71.2:** The focused real-Chromium viewer fixture also clears the
+observation after a cross-cabin photo loads, checking that the original viewer
+candidate sequence is used and that its unverified flag is painted into the
+PNG. Model tests cover sequence ordering, other entry points and rejected hosts.
+These controlled tests do not verify live SQ delivery or phone saving.
+
 **v1.71.1:** Menu image tests verify that a loaded viewer photo is reused for
 the exact row, unverified dish/cabin matches are labelled in the preview and
 PNG, other sources are not silently substituted, and transport boundaries stay

@@ -416,7 +416,11 @@ flag the photo as unverified for the dish/cabin (owner-approved v1.71.1). No
 other image is silently substituted when that source fails. Unsupported hosts,
 paths and URL variants cannot be exported and are reported unavailable.
 
-If no viewer thumbnail has loaded for a row, the exporter still uses the
+When opened from the current viewer, if no thumbnail observation is available,
+the exporter uses that exact row's recorded viewer candidate sequence, subject
+to the same fixed-host and path rules. It stops at an unsupported source rather
+than skipping it. These photos are marked unverified because their equivalence
+to a displayed photo is unknown. Other cabins and entry points still use the
 selected item's own official candidates, LOW then HIGH. It runs up to six
 requests at once and retains successful images only for the picker session;
 failures are retryable. A bounded direct browser request for the same path is
