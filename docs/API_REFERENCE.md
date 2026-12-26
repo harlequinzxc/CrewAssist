@@ -396,3 +396,47 @@ derived from. They are listed for provenance; none of them ships in this repo.
 | `data/menus/*.json` | 840 raw API responses (41 MB) — every meal, beverage, amenity for 2026-09-11 |
 | `data/images_2026-09-11/` | `samples/` curated imagery (dish photos, amenities, badges) + `manifest.json` documenting all 173 working image URLs for the day |
 | `dashboard.html` | offline browser of the harvested day of data |
+
+
+### Menu-photo image transport and viewer matching
+
+`GET /api/menu-photo?path=…` accepts only official IFE PNG paths shaped
+`/fabs/IFE/INFM/<CABIN>/<HIGH|LOW>/<ID>_<CABIN>.png`, with matching path and
+filename cabins. It uses the fixed official host and never follows redirects.
+It accepts upstream PNG or JPEG MIME and sniffs the bytes: valid PNGs require
+signature/IHDR and valid JPEGs require a bounded marker/size scan, a scan header
+and an end marker. It caps the body at 4 MiB and dimensions at 16 million pixels,
+returns the recognised format's MIME and rejects SQ's 200-HTML fallback. SQ may
+send JPEG bytes despite the .png path or PNG MIME. The browser repeats format
+and dimension checks before decoding and verifies decoded dimensions afterwards.
+The parser does not itself prove the entire compressed image is decodable; the
+browser's image decoder must also succeed. Responses are `no-store` and the
+service worker bypasses this endpoint.
+
+When a meal or bread thumbnail actually loads, the viewer remembers its source
+in memory for that exact flight, date, sector, cabin, service, selection, item
+position, ID, name and description. If that row is exported, Menu Images tries
+**that exact displayed official path only**. If it differs from the selected
+item's own verified photo candidates, the preview and the generated PNG both
+flag the photo as unverified for the dish/cabin (owner-approved v1.71.1). No
+other image is silently substituted when that source fails. Unsupported hosts,
+paths and URL variants cannot be exported and are reported unavailable.
+
+When opened from the current viewer, if no thumbnail observation is available,
+the exporter uses that exact row's recorded viewer candidate sequence, subject
+to the same fixed-host and path rules. It stops at an unsupported source rather
+than skipping it. These photos are marked unverified because their equivalence
+to a displayed photo is unknown. Other cabins and entry points still use the
+selected item's own official candidates, LOW then HIGH. It runs up to six
+requests at once and retains successful images only for the picker session;
+failures are retryable. A bounded direct browser request for the same path is
+tried if the proxy fails, and works only if SQ permits cross-origin access.
+Both routes enforce PNG/JPEG, byte and dimension limits before decoding. A viewer
+can display a photo even when neither route can obtain exportable bytes, so
+photo delivery is not guaranteed. The reported SQ616 2027-01-05 JCL menu and
+live SQ proxy/CORS behaviour remain unverified in this restricted sandbox.
+
+Unavailable and unverified photos are labelled in the generated PNG and its
+preview; preview image descriptions also announce these states. The owner
+confirmed that the JPEG support works on the reported menu. Phone save/share
+was not separately verified in the sandbox.

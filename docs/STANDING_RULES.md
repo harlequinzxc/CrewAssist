@@ -100,6 +100,16 @@
 
 - **Respect the design system.** Use established tokens, typography, colours, spacing, shapes, elevation, icons and component variants instead of inventing local alternatives.
 
+- **Prevent typographic widows across the UI (owner standing rule).**
+  Owner wording: “Prevent typographic widows across our UI headings and body text.
+  Apply text-wrap: balance(or Tailwind text-balance) to headings and short UI titles,
+  and text-wrap: pretty (or Tailwind text-pretty) to paragraphs and descriptions so
+  no single word is left dangling on the final line.”
+  Apply this to new and changed UI as well as existing surfaces. Preserve explicit
+  no-wrap contracts and test responsive layouts; browser support and the wrapping
+  algorithms do not guarantee that every widow can be eliminated.
+  See `UI_UX_DISCIPLINE.md` → Typography.
+
 - **Keep visual behaviour consistent.** Equivalent components should behave consistently across screens, states, themes and supported input methods.
 
 - **Use motion intentionally.** Animate meaningful state changes when motion improves continuity or communicates cause and effect. Use suitable properties and durations, respect reduced-motion preferences, and never make essential feedback or task completion depend on animation.

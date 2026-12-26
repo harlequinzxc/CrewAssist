@@ -350,6 +350,7 @@
             color: var(--text-main);
             transition: background-color 0.3s ease, color 0.3s ease;
             overflow: hidden;
+            text-wrap: pretty;
             -webkit-tap-highlight-color: transparent;
             /* v1.48.2 (owner order): no text highlighting anywhere in the
                app - a press-and-hold (mobile) or a drag (desktop) selects
@@ -361,6 +362,11 @@
             user-select: none;
             -webkit-touch-callout: none;
         }
+        /* Balance short titles; descriptive copy inherits pretty wrapping from body. */
+        h1, h2, h3, h4, h5, h6, [role="heading"], button, legend, [id$="-title"], [class*="-title"], [class*="-heading"], .ca-mi-service strong, .menu-dish > div > .font-bold {
+            text-wrap: balance;
+        }
+        p, .menu-desc-text, .ca-mi-note { text-wrap: pretty; }
         input, textarea, select {
             -webkit-user-select: text;
             user-select: text;
@@ -1055,7 +1061,31 @@
         /* v1.45.56: the big number's numflip cross-fade is RETIRED — the
            departure-board roll (see .ca-rollc above) owns the figure
            change now */
-        /* stacked salary bars: salary slice below, flying above */
+        /* Compact G/N salary switch in the chart heading. One 44px-high
+           touch target; its visible pill stays within the heading's height. */
+        .ca-arch-trend-head { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 26px; }
+        .ca-arch-trend-heading { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; }
+        .ca-arch-charttools { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns .25s ease, opacity .25s ease; }
+        .ca-arch-charttools.ca-on { grid-template-columns: 1fr; opacity: 1; flex: 0 0 auto; }
+        @media (max-width: 360px) {
+            .ca-arch-trend-head { gap: 2px; }
+            .ca-arch-trend-heading { gap: 0; }
+            .ca-arch-trend-heading > i, .ca-arch-trend-heading > svg { display: none; }
+        }
+        .ca-arch-charttools-inner { min-width: 0; overflow: hidden; }
+        .ca-arch-charttools.ca-on .ca-arch-charttools-inner { overflow: visible; }
+        .ca-arch-chartlens { position: relative; display: flex; align-items: center; width: 64px; height: 44px; margin: -9px 0; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        /* Real elements, not pseudo-elements: the earnings capture paints them. */
+        .ca-arch-chartlens .ca-chart-track { position: absolute; inset: 9px 0; border-radius: 999px; background: var(--ca-arch-segtrack); pointer-events: none; }
+        .ca-arch-chartlens .ca-chart-thumb { position: absolute; left: 3px; top: 12px; width: 29px; height: 20px; border-radius: 999px; background: var(--ca-gold-bright, #d4af37); transition: transform .2s ease; pointer-events: none; }
+        .ca-arch-chartlens[aria-checked="true"] .ca-chart-thumb { transform: translateX(29px); }
+        .ca-arch-chartlens .ca-chart-g, .ca-arch-chartlens .ca-chart-n { position: relative; z-index: 1; width: 50%; text-align: center; color: var(--arch-muted); font-size: 11px; font-weight: 800; transition: color .2s ease; }
+        .ca-arch-chartlens[aria-checked="false"] .ca-chart-g, .ca-arch-chartlens[aria-checked="true"] .ca-chart-n { color: #1A1300; }
+        .ca-arch-chartwarning { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .2s ease, opacity .2s ease; }
+        .ca-arch-chartwarning.ca-on { grid-template-rows: 1fr; opacity: 1; }
+        .ca-arch-chartwarning > p { min-height: 0; overflow: hidden; margin: 0; font-size: 11px; color: var(--arch-muted); }
+        html.ca-reduced .ca-arch-charttools, html.ca-reduced .ca-arch-chartlens .ca-chart-thumb, html.ca-reduced .ca-arch-chartlens span, html.ca-reduced .ca-arch-chartwarning { transition: none; }
+        /* stacked salary bars: bronze salary above, gold flying below */
         .ca-arch-barsal { width: 100%; background: rgba(146, 94, 14, 0.45); border-radius: 3px 3px 0 0; }
         .ca-arch-barfly { width: 100%; background: var(--ca-arch-bar); }
         .ca-arch-baron .ca-arch-barfly { background: linear-gradient(180deg, var(--sia-goldlt, #e7c860), var(--sia-gold, var(--ca-gold))); }
@@ -1225,12 +1255,18 @@
         /* v1.45.13: the diagonal stripe belongs to the FUTURE alone - an
            empty month ahead renders as a striped placeholder slot */
         .ca-arch-bar.ca-arch-barfuture { background: repeating-linear-gradient(45deg, var(--ca-arch-proj) 0 4px, var(--ca-arch-proj-fade) 4px 8px); }
-        /* v1.45.13: the Year-by-Year legend - dark gold = Basic Salary,
-           light gold = Allowances (the stacked bar's two segments) */
-        .ca-arch-legend { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
-        .ca-arch-legsw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+        /* Bronze is salary plus fixed items; gold is flying allowances. */
+        .ca-arch-legend { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .25s ease, opacity .25s ease; }
+        .ca-arch-legend.ca-on { grid-template-rows: 1fr; opacity: 1; }
+        .ca-arch-legend-inner { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 0; overflow: hidden; }
+        html.ca-reduced .ca-arch-legend { transition: none; }
+        .ca-arch-legend.ca-on ~ .relative { margin-top: 4px; }
+        /* Each swatch repeats the same two layers as an unselected bar.
+           Real elements keep the colours correct in hand-painted captures. */
+        .ca-arch-legsw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; overflow: hidden; background: var(--ca-arch-bar); }
+        .ca-arch-legsw-sal, .ca-arch-legsw-fly { display: block; width: 100%; height: 100%; }
         .ca-arch-legsw-sal { background: rgba(146, 94, 14, 0.45); }
-        .ca-arch-legsw-fly { background: rgba(212, 175, 55, 0.65); }
+        .ca-arch-legsw-fly { background: var(--ca-arch-bar); }
         .ca-arch-leglab { font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--arch-muted); }
         .ca-arch-barlab { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--arch-muted); margin-top: 6px; }
         .ca-arch-barlab.ca-arch-baron { color: var(--sia-gold-ink, #7d650f); }
@@ -1251,6 +1287,59 @@
            so a motion-sensitive crew still sees which month is live */
         @keyframes caArchLive { to { transform: rotate(1turn); } }
         .ca-arch-liveico { animation: caArchLive 6s linear infinite; }
+
+        .ca-year-action { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .25s ease, opacity .25s ease; }
+        .ca-year-action.ca-on { grid-template-rows:1fr; opacity:1; }
+        .ca-year-action > div { min-height:0; overflow:hidden; }
+        .ca-year-action button { margin-top:12px; min-height:44px; width:100%; border:1px solid rgba(26,19,0,.25); border-radius:12px; color:#1a1300; font-weight:700; font-size:12px; text-transform:uppercase; }
+        .ca-work-card { position:relative; }
+        .ca-work-open { position:absolute; inset:0; width:100%; border:0; background:transparent; border-radius:12px; cursor:pointer; }
+        .ca-arch-worktoggle { position:relative; z-index:1; }
+        @keyframes ca-history-appear { from { opacity:0; } to { opacity:1; } }
+        .ca-history-graph, .ca-history-values { animation:ca-history-appear .2s ease; }
+        .ca-work-card:focus-visible, .ca-history-month:focus-visible { outline:2px solid var(--ca-gold-bright, #d4af37); outline-offset:2px; }
+        #ca-work-history { display:flex; flex-direction:column; gap:12px; min-width:0; }
+        .ca-history-chart { display:flex; flex-direction:column; gap:4px; min-width:0; }
+        .ca-history-nav { display:flex; justify-content:center; align-items:center; gap:18px; }
+        .ca-history-nav button { min-width:44px; min-height:44px; font-size:14px; font-weight:700; color:var(--arch-muted); }
+        .ca-history-nav button:disabled { opacity:.4; }
+        .ca-history-nav strong { font-size:14px; line-height:1.4; }
+        .ca-history-note { font-size:14px; line-height:1.5; color:var(--arch-muted); }
+        .ca-history-hint { font-size:12px; line-height:1.5; color:var(--arch-muted); }
+        .ca-history-values { font-size:14px; line-height:1.45; }
+        .ca-history-values > strong { font-size:14px; }
+        .ca-history-values .ca-history-status { font-size:12px; line-height:1.5; color:var(--arch-muted); }
+        .ca-history-graph { display:grid; grid-template-columns:repeat(12,minmax(44px,1fr)); gap:2px; height:170px; align-items:end; overflow-x:auto; overscroll-behavior-x:contain; }
+        .ca-history-month { display:flex; flex-direction:column; align-items:center; justify-content:end; height:100%; min-width:0; border:0; padding:0; background:transparent; color:var(--arch-fg); }
+        .ca-history-bars { height:132px; width:100%; display:flex; align-items:end; justify-content:center; gap:2px; border-bottom:1px solid var(--arch-muted); }
+        .ca-history-bar { width:38%; max-width:12px; min-height:2px; border-radius:3px 3px 0 0; transition:height .3s ease; }
+        .ca-history-fly { background:#b18936; } .ca-history-office { background:#5b91a4; }
+        .ca-history-month[aria-pressed="true"] .ca-history-label { font-weight:800; text-decoration:underline; }
+        .ca-history-label { font-size:11px; line-height:22px; } .ca-history-mark { font-size:11px; line-height:14px; height:14px; }
+        .ca-history-legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--arch-muted); }
+        .ca-history-legend i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; }
+        .ca-history-values, .ca-year-values { border:1px solid var(--arch-surface-border); border-radius:12px; padding:12px; background:var(--arch-surface); }
+        .ca-year-row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:6px 0; }
+        .ca-year-row strong { text-align:right; overflow-wrap:anywhere; }
+        html.ca-reduced .ca-year-action, html.ca-reduced .ca-history-bar { transition:none; }
+        html.ca-reduced .ca-history-graph, html.ca-reduced .ca-history-values { animation:none; }
+        .ca-mi-note { font-size:12px; line-height:1.5; color:var(--arch-muted); }
+        @keyframes caMiAppear { from { opacity:0; } to { opacity:1; } }
+        .ca-mi-group { animation:caMiAppear .2s ease; border:1px solid var(--arch-surface-border); border-radius:12px; padding:12px; background:var(--arch-surface); }
+        .ca-mi-cabins-title { font-size:14px; font-weight:700; line-height:1.4; }
+        .ca-mi-filters { display:flex; flex-wrap:wrap; gap:8px; }
+        .ca-mi-filters label { display:flex; flex:1 1 130px; flex-direction:column; gap:4px; font-size:12px; font-weight:700; }
+        .ca-mi-filters select { min-width:0; min-height:44px; border:1px solid var(--arch-surface-border); border-radius:10px; padding:8px; color:inherit; background:var(--arch-surface); font-size:14px; }
+        .ca-mi-service, .ca-mi-item { display:flex; align-items:flex-start; gap:10px; padding:8px 0; font-size:14px; line-height:1.4; }
+        .ca-mi-service input, .ca-mi-item input { width:20px; height:20px; flex:none; accent-color:#b18936; }
+        .ca-mi-service small, .ca-mi-item small { display:block; font-size:12px; line-height:1.4; color:var(--arch-muted); }
+        .ca-mi-item { padding-left:30px; border-top:1px solid var(--arch-surface-border); }
+        .ca-mi-primary, .ca-mi-secondary { width:100%; min-height:44px; border-radius:12px; font-size:14px; font-weight:700; padding:10px; }
+        .ca-mi-primary { color:#1a1300; background:#d4af37; } .ca-mi-primary:disabled { opacity:.45; }
+        .ca-mi-secondary { border:1px solid var(--arch-surface-border); background:var(--arch-surface); }
+        html.ca-reduced .ca-mi-group { animation:none; }
+        .ca-mi-preview { display:block; width:100%; height:auto; margin:12px 0; }
+        .ca-mi-flight { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; margin-top:8px; width:100%; padding:0 14px; border:1px solid var(--ca-hairline); border-radius:12px; font-size:12px; font-weight:700; }
         .ca-arch-inscard { border-radius: 12px; padding: 12px; background: var(--arch-surface); border: 1px solid var(--arch-surface-border); }
         .ca-arch-inslabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--arch-muted); }
         .ca-arch-insval { font-size: 14px; font-weight: 700; color: var(--arch-fg); }
@@ -2654,22 +2743,29 @@
                             </div>
                         </div>
                     </div>
+                    <div class="ca-year-action" id="ca-arch-year-action" aria-hidden="true"><div><button type="button" id="ca-arch-year-summary" disabled>Year summary</button></div></div>
                 </div>
                 <!-- 2. 12-month trend -->
                 <div class="ca-arch-surface rounded-xl p-4 mt-3" id="ca-arch-trend">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-1.5">
+                    <div class="ca-arch-trend-head">
+                        <div class="ca-arch-trend-heading">
                             <i data-lucide="trending-up" class="w-3 h-3" style="color: var(--arch-muted)"></i>
                             <span class="ca-micro font-bold uppercase tracking-[0.08em]" style="color: var(--arch-muted)" id="ca-arch-trend-title">12-Month Trend</span>
                         </div>
-                        <span class="ca-arch-num ca-micro font-bold" style="color: rgba(212,175,55,.7)" id="ca-arch-peak"></span>
+                        <div class="ca-arch-charttools" id="ca-arch-charttools" aria-hidden="true">
+                            <div class="ca-arch-charttools-inner">
+                                <button type="button" class="ca-arch-chartlens" id="ca-arch-chartbasis" role="switch" aria-label="Salary graph: gross before CPF" aria-checked="false" disabled><span class="ca-chart-track" aria-hidden="true"></span><span class="ca-chart-thumb" aria-hidden="true"></span><span class="ca-chart-g" aria-hidden="true">G</span><span class="ca-chart-n" aria-hidden="true">N</span></button>
+                            </div>
+                        </div>
+                        <span class="ca-arch-num ca-micro font-bold" style="color: rgba(212,175,55,.7); white-space: nowrap" id="ca-arch-peak"></span>
                     </div>
-                    <!-- v1.45.13: the Year-by-Year legend - the stacked bar's
-                         two gold segments, named (salary view only) -->
-                    <div class="ca-arch-legend hidden" id="ca-arch-legend" aria-hidden="true">
-                        <span class="flex items-center gap-1.5"><span class="ca-arch-legsw ca-arch-legsw-sal"></span><span class="ca-arch-leglab">Basic Salary</span></span>
-                        <span class="flex items-center gap-1.5"><span class="ca-arch-legsw ca-arch-legsw-fly"></span><span class="ca-arch-leglab">Allowances</span></span>
+                    <div class="ca-arch-legend" id="ca-arch-legend" aria-hidden="true">
+                        <div class="ca-arch-legend-inner">
+                            <span class="flex items-center gap-1.5"><span class="ca-arch-legsw"><span class="ca-arch-legsw-sal"></span></span><span class="ca-arch-leglab" id="ca-arch-leg-base">Salary + fixed</span></span>
+                            <span class="flex items-center gap-1.5"><span class="ca-arch-legsw"><span class="ca-arch-legsw-fly"></span></span><span class="ca-arch-leglab" id="ca-arch-leg-flying">Flying allowances</span></span>
+                        </div>
                     </div>
+                    <div class="ca-arch-chartwarning" id="ca-arch-chartwarning" aria-hidden="true"><p id="ca-arch-chartnote">Annual net projection not shown.</p></div>
                     <div class="relative mt-4">
                         <div class="flex items-end gap-1" id="ca-arch-chart"></div>
                         <!-- v1.45.11: the average line — complete months
@@ -2912,14 +3008,11 @@
             </div>
         </div>
 
+        <!-- The backdrop is outside the fading photo layer so blur appears at once. -->
+        <div id="menu-lightbox-dim" class="fixed inset-0 z-[79] pointer-events-none hidden" aria-hidden="true"></div>
         <!-- Menu image lightbox -->
         <div id="menu-lightbox" class="fixed inset-0 z-[80] hidden opacity-0 transition-opacity duration-300 flex items-center justify-center p-6" role="dialog" aria-modal="true">
             <button type="button" id="menu-lightbox-dismiss" class="absolute inset-0 w-full h-full cursor-zoom-out" aria-label="Close image"></button>
-            <!-- v1.60.0 (owner order): the dim layer - the veil paint moved
-                 off the box onto its own layer so the vertical drag can peel
-                 it away without fighting the box's own close fade; clicks
-                 pass straight through to the veil button beneath it -->
-            <div id="menu-lightbox-dim" class="absolute inset-0 pointer-events-none" aria-hidden="true"></div>
             <img id="menu-lightbox-img" alt="" class="relative z-10 max-w-[90vw] max-h-[78vh] object-contain rounded-2xl bg-black/20">
             <!-- v1.60.0 (owner order): the dish's name rides above the photo -
                  shown on open and on every sideways flip, hidden the moment a
@@ -3011,6 +3104,9 @@
                 <div class="flex items-center gap-1 shrink-0">
                     <button type="button" id="btn-menu-cycle" class="h-10 w-10 rounded-full flex items-center justify-center border border-black/10 dark:border-white/10 ca-inset shrink-0 hidden" aria-label="Next saved menu">
                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="btn-menu-to-images" class="h-10 w-10 rounded-full flex items-center justify-center border border-black/10 dark:border-white/10 ca-inset shrink-0" aria-label="Save Menu Images" aria-haspopup="dialog">
+                        <i data-lucide="image-down" class="w-4 h-4"></i>
                     </button>
                     <button type="button" id="btn-menu-to-print" class="h-10 w-10 rounded-full flex items-center justify-center border border-black/10 dark:border-white/10 ca-inset shrink-0" aria-label="Print menu">
                         <i data-lucide="printer" class="w-4 h-4"></i>
@@ -3402,7 +3498,7 @@
             }
         }
 
-        var APP_VERSION = '1.65.1'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.71.6'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3424,6 +3520,74 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.71.6', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Menu image previews have a shorter note.' }
+            ] },
+            { v: '1.71.5', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Menu images now support safely validated JPEG photos.' }
+            ] },
+            { v: '1.71.4', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Photo diagnostics give clearer safe failure details.' }
+            ] },
+            { v: '1.71.3', d: '2026-09-15', items: [
+                { c: 'fix', t: 'The photo viewer background blurs immediately.' },
+                { c: 'imp', t: 'Copy a private photo diagnostic when images are unavailable.' }
+            ] },
+            { v: '1.71.2', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Menu images follow the viewer’s photo search more closely.' }
+            ] },
+            { v: '1.71.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Menu images use the viewer photo and flag uncertain matches.' }
+            ] },
+            { v: '1.71.0', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Headings and descriptions wrap more neatly.' },
+                { c: 'fix', t: 'Menu image cabin labels stay inside their box.' },
+                { c: 'imp', t: 'Image exports prioritise verified photos shown in the menu.' }
+            ] },
+            { v: '1.70.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Menu images show dish names above their photos.' },
+                { c: 'imp', t: 'Menu photo retrieval has an additional safe fallback.' }
+            ] },
+            { v: '1.70.0', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Choose cabins together when saving menu images.' },
+                { c: 'fix', t: 'Closing the printer returns to the menu you were viewing.' }
+            ] },
+            { v: '1.69.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Menu image previews are quicker and easier to open.' },
+                { c: 'imp', t: 'Year summary notes are shorter.' }
+            ] },
+            { v: '1.69.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'Save menu photos and descriptions as plating references.' }
+            ] },
+            { v: '1.68.3', d: '2026-09-15', items: [
+                { c: 'imp', t: 'The year summary button matches the earnings card.' }
+            ] },
+            { v: '1.68.2', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Work-hours history has clearer spacing.' }
+            ] },
+            { v: '1.68.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Work-hours history follows your roster years and reads more clearly.' }
+            ] },
+            { v: '1.68.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'Explore work-hours history and a yearly earnings summary.' }
+            ] },
+            { v: '1.67.3', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Insights bring work hours and hourly earnings forward.' }
+            ] },
+            { v: '1.67.2', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Salary chart colours and spacing are clearer.' }
+            ] },
+            { v: '1.67.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Salary charts have a compact switch and clearer legend.' },
+                { c: 'fix', t: 'Months beyond known rosters no longer assume salary.' }
+            ] },
+            { v: '1.67.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'Switch the salary graph between gross and estimated net.' }
+            ] },
+            { v: '1.66.0', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Calculate all no longer fills chat with calculator cards.' },
+                { c: 'imp', t: 'Large roster saves match existing earnings more efficiently.' }
+            ] },
             { v: '1.65.1', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Work-hours comparison now excludes the office lunch break.' }
             ] },
@@ -9851,7 +10015,7 @@ SLOT|Special Lve others`;
                     + '<p class="text-4xl font-bold ca-amt">' + formatMoney(res.grandTotal) + '</p></div>'
                     + overviewBlock(flightOverviewText(res.detail))
                     + overviewDetailHtml(res.detail)
-                    + '<p class="ca-micro text-gray-400 text-center pt-3">Figured from your roster \u2014 not saved yet. Build + Calculate all to file it.</p>';
+                    + '<p class="ca-micro text-gray-400 text-center pt-3">Figured from your roster \u2014 not saved yet. Calculate all to file it.</p>';
                 openArchSub(html, rosterEsc(head), rosterShortDate(legs[0].ymd) + ' \u00b7 ' + (res.isTurnaround ? 'Turnaround' : 'Layover'));
             });
         }
@@ -10896,6 +11060,7 @@ SLOT|Special Lve others`;
                     ? '<span class="shrink-0 inline-flex items-center gap-1 ca-micro font-bold text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-2 py-1 mt-1"><i data-lucide="check" class="w-3 h-3"></i>Menus saved</span>'
                     : '<button type="button" id="ca-nf-save" class="shrink-0 h-9 px-3.5 rounded-full border border-sia-gold/70 text-sia-gold ca-micro font-bold uppercase tracking-wider inline-flex items-center gap-1.5 mt-0.5" aria-label="Save menus for this duty"><i data-lucide="download" class="w-3 h-3"></i>Save menu' + (legs.length > 1 ? 's' : '') + '</button>')
                 + '</div>'
+                + (allSaved ? '<button type="button" id="ca-nf-image" class="ca-mi-flight" aria-label="Save Menu Images" aria-haspopup="dialog"><i data-lucide="image-down" class="w-4 h-4"></i>Images</button>' : '')
                 + '</div>';
             nfInsertAtSlot(el, 1);
             refreshIcons();
@@ -10916,6 +11081,14 @@ SLOT|Special Lve others`;
                     openNextFlightMenus(fn, ymd, setBusy);
                 });
             }
+            const photoBtn = el.querySelector('#ca-nf-image');
+            if (photoBtn) photoBtn.addEventListener('click', () => {
+                const requests = legs.map(f => {
+                    const saved = readSavedCabinSchedule(f.fn, f.ymd) || {};
+                    return {fn:f.fn, ymd:f.ymd, cabins:saved.cabinClasses || [], sectors:[], aircraft:saved.aircraftType || saved.aircraft || ''};
+                });
+                openMenuPhotoPicker(requests);
+            });
             const saveBtn = el.querySelector('#ca-nf-save');
             if (saveBtn) saveBtn.addEventListener('click', async () => {
                 // hotfix 2 follow-up (2026-10-15): the nudge now arrives in
@@ -11410,7 +11583,19 @@ SLOT|Special Lve others`;
                     confirm: () => { spendAll(); addBotMessage('Discarded — nothing was built. Attach the roster again anytime.'); }
                 });
             });
-            calcAllBtn.addEventListener('click', () => { spendAll(); rosterCalculateAll(parsed, batch); });
+            calcAllBtn.addEventListener('click', () => {
+                spendAll();
+                if (!batch.built) {
+                    const label = calcAllBtn.lastChild;
+                    if (label && label.nodeType === 3) label.nodeValue = 'Calculating…';
+                    calcAllBtn.setAttribute('aria-busy', 'true');
+                    batch.onFinish = () => {
+                        if (label && label.nodeType === 3) label.nodeValue = 'Calculate all';
+                        calcAllBtn.removeAttribute('aria-busy');
+                    };
+                }
+                rosterCalculateAll(parsed, batch);
+            });
         }
 
         function rosterBuildCards(parsed, batch, silent, onDone) {
@@ -11449,12 +11634,12 @@ SLOT|Special Lve others`;
             if (batch) batch.built = true;
         }
 
-        // Automation path: build (if needed) + calculate every trip in one tap,
-        // then show ONE combined summary. Manual stays exactly as it was —
-        // Build, then Calculate per card, whenever the crew prefers that.
+        // Automation path: calculate every trip and show ONE combined summary.
+        // A prior Build keeps its editable cards as the source of truth; otherwise
+        // the same calculator runs one temporary, hidden card at a time.
         function rosterCalculateAll(parsed, batch) {
             const ok = parsed.trips.filter(t => t.ok);
-            if (!ok.length) { addBotMessage('Nothing to calculate — every trip was flagged.'); return; }
+            if (!ok.length) { if (batch && batch.onFinish) batch.onFinish(); addBotMessage('Nothing to calculate — every trip was flagged.'); return; }
             // v1.32.1 (perf, owner report): a 200-card batch used to compute in
             // one synchronous loop after a fixed 250ms guess at when the build
             // finished. Now the build reports completion itself (its sweep
@@ -11492,8 +11677,56 @@ SLOT|Special Lve others`;
                 step();
             };
             if (batch && !batch.built) {
-                addBotMessage(`Building ${ok.length} card${ok.length === 1 ? '' : 's'} and calculating every flight — results in a moment. <i data-lucide="sparkles" class="w-4 h-4 inline"></i>`);
-                rosterBuildCards(parsed, batch, true, calculateBatch);
+                // Price one temporary, off-screen calculator at a time through
+                // the very same prefill, gate and engine as the visible cards.
+                // Never leave a calculator in chat or retain a batch-sized DOM.
+                const holder = document.createElement('div');
+                holder.style.display = 'none';
+                holder.setAttribute('data-roster-batch-calc', '1');
+                document.body.appendChild(holder);
+                const results = [];
+                let skipped = 0, rateBlocked = 0, i = 0;
+                const finish = () => {
+                    holder.remove();
+                    if (batch.onFinish) batch.onFinish();
+                    if (!results.length) {
+                        addBotMessage(rateBlocked
+                            ? `Every trip is blocked — your rank\u2019s rate isn\u2019t set. Settings \u2192 Rates, then Calculate again.`
+                            : "The trips couldn't be calculated. Re-attach the roster and choose Build cards to review the details.");
+                        return;
+                    }
+                    showRosterAllOverlay(results, skipped, rateBlocked, parsed, true);
+                };
+                const next = () => {
+                    if (i >= ok.length) { finish(); return; }
+                    const trip = ok[i++];
+                    caBulkBuild++;
+                    renderCalculatorCard('both', (id) => {
+                        try {
+                            rosterPrefillCard(id, trip, true);
+                            const btn = document.getElementById(id + '-btn-calc');
+                            const card = btn && btn.closest('.glass-bubble');
+                            // The bulk gate normally suppresses validation; force
+                            // this card's final check exactly as the build sweep does.
+                            if (card) {
+                                const was = caBulkBuild; caBulkBuild = 0;
+                                try { card.dispatchEvent(new Event('input')); } finally { caBulkBuild = was; }
+                            }
+                            if (!btn || btn.disabled) skipped++;
+                            else {
+                                const res = computeCardResults(id, 'both');
+                                if (res.rateMissing) rateBlocked++;
+                                else results.push({ trip: trip, res: res });
+                            }
+                        } catch (e) { skipped++; }
+                        finally {
+                            caBulkBuild--;
+                            holder.replaceChildren();
+                            setTimeout(next, 0);
+                        }
+                    }, holder);
+                };
+                next();
             } else {
                 // Built already (the crew pressed Build first): wait for the
                 // build's sweep before reading the gate states.
@@ -11528,7 +11761,7 @@ SLOT|Special Lve others`;
             return rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
         }
 
-        function showRosterAllOverlay(results, skipped, rateBlocked, parsed) {
+        function showRosterAllOverlay(results, skipped, rateBlocked, parsed, backgroundBatch) {
             const backdrop = document.getElementById('results-backdrop');
             const sheet = document.getElementById('results-sheet');
             const content = document.getElementById('results-content');
@@ -11540,9 +11773,11 @@ SLOT|Special Lve others`;
                     <p class="text-4xl font-bold ca-amt">${formatMoney(grand)}</p>
                 </div>`;
             if (skipped) html += `
-                <div class="p-3 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold rounded-xl border border-amber-500/20 text-center mb-4">${skipped} card${skipped === 1 ? '' : 's'} skipped — incomplete fields. Calculate ${skipped === 1 ? 'it' : 'them'} individually once filled.</div>`;
+                <div class="p-3 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold rounded-xl border border-amber-500/20 text-center mb-4">${backgroundBatch
+                    ? `${skipped} trip${skipped === 1 ? '' : 's'} could not be calculated. Re-attach the roster and choose Build cards to review the details.`
+                    : `${skipped} card${skipped === 1 ? '' : 's'} skipped — incomplete fields. Calculate ${skipped === 1 ? 'it' : 'them'} individually once filled.`}</div>`;
             if (rateBlocked) html += `
-                <div class="p-3 bg-red-500/10 text-[color:var(--ca-danger-strong)] text-xs font-bold rounded-xl border border-red-500/20 text-center mb-4">${rateBlocked} card${rateBlocked === 1 ? '' : 's'} blocked — rank rate isn\u2019t set. Settings \u2192 Rates, then Calculate again.</div>`;
+                <div class="p-3 bg-red-500/10 text-[color:var(--ca-danger-strong)] text-xs font-bold rounded-xl border border-red-500/20 text-center mb-4">${rateBlocked} ${backgroundBatch ? 'trip' : 'card'}${rateBlocked === 1 ? '' : 's'} blocked — rank rate isn\u2019t set. Settings \u2192 Rates, then Calculate again.</div>`;
             // v1.33.0 (owner-approved): a multi-month batch groups by month —
             // each header carries the month's trip count and its subtotal, so
             // "how much did I earn in June?" reads straight off the sheet.
@@ -11668,7 +11903,7 @@ SLOT|Special Lve others`;
             }, 600);
         }
 
-        function rosterPrefillCard(id, trip) {
+        function rosterPrefillCard(id, trip, localOnly) {
             const q = (suf) => document.getElementById(`${id}-${suf}`);
             // v1.33.2 (owner report): the earnings schedule model follows the
             // duty's LANDING, not the calendar midnight — the roster's
@@ -11777,7 +12012,10 @@ SLOT|Special Lve others`;
                     }
                 });
             }
-            syncCalcUiAll();
+            if (localOnly) {
+                const root = q('btn-calc') && q('btn-calc').closest('[data-calc-card]');
+                if (root) syncCalcUiCard(root);
+            } else syncCalcUiAll();
         }
 
         // ================= v1.39.0 (B7): natural calculator commands =================
@@ -17015,11 +17253,13 @@ SLOT|Special Lve others`;
             const remove = new Set(removeIndices || []);
             const arr = loadArchive().filter((_, i) => !remove.has(i));
             let updated = 0, fresh = 0;
+            const firstBySignature = new Map();
+            arr.forEach((entry, i) => { const key = archiveSignature(entry); if (!firstBySignature.has(key)) firstBySignature.set(key, i); });
             (payloads || []).forEach((p) => {
                 if (!p) return;
-                const i = arr.findIndex((x) => archiveSignature(x) === archiveSignature(p));
-                if (i >= 0) { arr[i] = p; updated++; }
-                else { arr.push(p); fresh++; }
+                const key = archiveSignature(p);
+                if (firstBySignature.has(key)) { arr[firstBySignature.get(key)] = p; updated++; }
+                else { firstBySignature.set(key, arr.length); arr.push(p); fresh++; }
             });
             const ok = persistArchive(arr);
             return { fresh: fresh, updated: updated, ok: ok };
@@ -17029,12 +17269,13 @@ SLOT|Special Lve others`;
         // UPDATED overwrites (amount moved), NO CHANGE is an identical
         // re-save (owner ruling: its own tag, never lumped in with updates).
         function archiveSavePreview(payloads) {
-            const arr = loadArchive();
+            const arr = loadArchive(), firstBySignature = new Map();
+            arr.forEach((entry) => { const key = archiveSignature(entry); if (!firstBySignature.has(key)) firstBySignature.set(key, entry); });
             return (payloads || []).filter(Boolean).map((p) => {
-                const i = arr.findIndex((x) => archiveSignature(x) === archiveSignature(p));
-                if (i < 0) return { kind: 'new', payload: p };
-                const oldAmt = Number(arr[i].amount) || 0, newAmt = Number(p.amount) || 0;
-                return { kind: (Math.abs(oldAmt - newAmt) < 0.005) ? 'same' : 'upd', payload: p, old: arr[i] };
+                const old = firstBySignature.get(archiveSignature(p));
+                if (!old) return { kind: 'new', payload: p };
+                const oldAmt = Number(old.amount) || 0, newAmt = Number(p.amount) || 0;
+                return { kind: (Math.abs(oldAmt - newAmt) < 0.005) ? 'same' : 'upd', payload: p, old: old };
             });
         }
 
@@ -17045,7 +17286,7 @@ SLOT|Special Lve others`;
         // IFA/LMA refinement no longer persist; the refinement row itself
         // is gone (it served no informational purpose).
         const archState = { scope: 'month', search: '', collapsed: {}, projOpen: {}, insightsOpen: false, insightsAll: false, chartSel: null, landedSig: '',
-            mode: 'cop', copScope: 'all', yearSel: null };
+            mode: 'cop', copScope: 'all', yearSel: null, chartBasis: 'gross' };
         let archUndoTimer = null, archFocusTimer = null;
         function archCancelFocus() { if (archFocusTimer) clearTimeout(archFocusTimer); archFocusTimer = null; }
         // A snapshot exists only during one synchronous render. Never persist
@@ -17813,7 +18054,72 @@ SLOT|Special Lve others`;
             // Let the hidden->visible flip land first, then ease the sheet up.
             caSheetGlideArm(archEl('ca-arch-sub-sheet'), wrap.querySelector('.ca-arch-sub-shade'), () => { archEl('ca-arch-sub-body').scrollTop = 0; });
         }
+        // On-demand views reuse the same salary and work-hour engines as the
+        // existing page. A roster entry is not proof of full month coverage.
+        function openArchWorkHistory(initialMk) {
+            const start = /^\d{4}-\d{2}$/.test(String(initialMk || '')) ? initialMk : archCurrentMk();
+            let year = Number(start.slice(0, 4)), selected = Number(start.slice(5, 7));
+            const roster = loadAllFlights(), duties = loadDutyDays();
+            // Both stores are roster-derived. Duty-only months still count;
+            // empty keys or saved earnings alone do not establish a roster year.
+            const years = Array.from(new Set([roster, duties].flatMap(store => Object.keys(store || {}).filter(k => /^\d{4}-(0[1-9]|1[0-2])$/.test(k) && Array.isArray(store[k]) && store[k].length).map(k => Number(k.slice(0,4)))))).sort((a,b) => a-b);
+            if (years.length && !years.includes(year)) year = years.reduce((best, y) => Math.abs(y-year) < Math.abs(best-year) ? y : best, years[0]);
+            openArchSub('<div id="ca-work-history"></div>', 'Work Hours History');
+            function paint() {
+                const months = Array.from({length:12}, (_,i) => {
+                    const mk = year + '-' + String(i+1).padStart(2,'0');
+                    const work = archWorkHours(mk, roster), office = archPreviousJobMinutes(mk);
+                    return {mk:mk, work:work, office:office};
+                });
+                const max = Math.max(1, ...months.map(m => Math.max(m.work.incomplete ? 0 : (m.work.minutes || 0), m.office || 0)));
+                const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                const bars = months.map((m,i) => {
+                    const ok = !m.work.incomplete && m.work.minutes !== null;
+                    const fly = ok ? '<span class="ca-history-bar ca-history-fly" style="height:' + (100*m.work.minutes/max).toFixed(1) + '%"></span>' : '';
+                    const office = m.office === null ? '' : '<span class="ca-history-bar ca-history-office" style="height:' + (100*m.office/max).toFixed(1) + '%"></span>';
+                    const status = !ok ? (m.mk > archCurrentMk() && m.work.minutes === null ? 'No data yet' : 'Incomplete') : 'Roster coverage unverified';
+                    return '<button type="button" class="ca-history-month" data-month="' + (i+1) + '" aria-pressed="' + (selected === i+1) + '" aria-label="' + names[i] + ' ' + year + ': ' + status + '"><span class="ca-history-bars">' + fly + office + '</span><span class="ca-history-label">' + names[i] + '</span><span class="ca-history-mark">' + (!ok || m.office === null ? '·' : '') + '</span></button>';
+                }).join('');
+                const m = months[selected-1], ok = !m.work.incomplete && m.work.minutes !== null;
+                const status = !ok ? (m.mk > archCurrentMk() && m.work.minutes === null ? 'No data yet' : 'Incomplete') : 'Roster coverage cannot be confirmed';
+                const body = archEl('ca-work-history');
+                const oldGraph = body.querySelector('.ca-history-graph');
+                const scrollLeft = oldGraph ? oldGraph.scrollLeft : Math.max(0, (selected - 3) * 46);
+                const disabled = years.length < 2 ? ' disabled' : '';
+                body.innerHTML = '<div class="ca-history-nav"><button type="button" data-year="-1" aria-label="Previous year"' + disabled + '>Previous</button><strong>' + year + '</strong><button type="button" data-year="1" aria-label="Next year"' + disabled + '>Next</button></div>'
+                    + '<div class="ca-history-chart"><div class="ca-history-graph" aria-label="Monthly work hours">' + bars + '</div>'
+                    + '<p class="ca-history-hint">Swipe sideways to see all months.</p></div><p class="ca-history-legend"><span><i class="ca-history-fly"></i>Flying work</span><span><i class="ca-history-office"></i>Office job</span><span>· Incomplete / no data</span></p>'
+                    + '<div class="ca-history-values" aria-live="polite"><strong>' + names[selected-1] + ' ' + year + '</strong><div class="ca-year-row"><span>Flying work</span><strong>' + (ok ? archWorkFmt(m.work.minutes) : '—') + '</strong></div><div class="ca-year-row"><span>Office job</span><strong>' + (m.office === null ? '—' : archWorkFmt(m.office)) + '</strong></div><p class="ca-history-status">' + status + (m.office === null ? ' · Holiday data unavailable' : '') + '</p></div>'
+                    + '<p class="ca-history-note">Estimates from imported schedules. Office hours use 8½ hours per weekday after lunch, excluding Singapore holidays and the agreed day off in lieu. Flying work starts one hour before departure and ends 30 minutes after arrival; turnaround time is included, while layover rest and positioning are excluded. A new report or station stop over six hours separates duties. These rules do not affect allowances.</p>';
+                body.querySelector('.ca-history-graph').scrollLeft = scrollLeft;
+                body.querySelectorAll('[data-month]').forEach(b => b.addEventListener('click', () => { selected = Number(b.dataset.month); paint(); body.querySelector('[data-month="' + selected + '"]').focus(); }));
+                body.querySelectorAll('[data-year]').forEach(b => b.addEventListener('click', () => { if (years.length < 2) return; const i = years.indexOf(year); year = years[(i + Number(b.dataset.year) + years.length) % years.length]; paint(); body.querySelector('[data-year="' + b.dataset.year + '"]').focus(); }));
+            }
+            paint();
+        }
+        function openArchYearSummary() {
+            const year = archSelYr(), all = archReadArchive(), map = archMonthsMap(all);
+            const mks = Object.keys(map).filter(k => /^\d{4}-\d{2}$/.test(k) && k.slice(0,4) === year).sort();
+            const entries = all.filter(e => String(e.monthKey || '').slice(0,4) === year);
+            const salary = salaryBasic() > 0 && mks.length ? archSalaryAgg(mks, all) : null;
+            const roster = loadAllFlights(); let minutes = 0, usable = 0;
+            for (let i=1; i<=12; i++) {
+                const w = archWorkHours(year + '-' + String(i).padStart(2,'0'), roster);
+                if (!w.incomplete && w.minutes !== null) { minutes += w.minutes; usable++; }
+            }
+            const row = (label, value) => '<div class="ca-year-row"><span>' + label + '</span><strong>' + value + '</strong></div>';
+            const noSalary = salaryBasic() > 0 ? '—' : 'Set up salary';
+            const html = '<div class="ca-year-values">'
+                + row('COP allowance', mks.length ? formatMoney(archCopTotal(entries)) : '—')
+                + row('Gross salary', salary ? formatMoney(salary.gross) : noSalary)
+                + row('Estimated net salary', salary ? formatMoney(salary.net) : noSalary)
+                + row('Scheduled flying work', usable ? archWorkFmt(minutes) : '—') + '</div>'
+                + '<p class="text-sm"><strong>Coverage cannot be confirmed.</strong> Earnings use ' + mks.length + ' saved month' + (mks.length === 1 ? '' : 's') + '; hours use ' + usable + ' month' + (usable === 1 ? '' : 's') + ' of usable roster data. Records may differ or include future flights.</p>'
+                + '<p class="text-sm">COP is included in gross salary. Salary uses your current basic salary; net is estimated after CPF, before overseas expenses. Work hours are estimates and do not affect allowances.</p>';
+            openArchSub(html, year + ' Summary');
+        }
         function closeArchSub() {
+            if (typeof window.menuPhotoCleanup === 'function') window.menuPhotoCleanup();
             caSheetFocusOut(archEl('ca-arch-sub-sheet')); // v1.32.0 (M3): back to the archive sheet
             const wrap = archEl('ca-arch-sub');
             const shade = wrap.querySelector('.ca-arch-sub-shade');
@@ -18388,6 +18694,10 @@ SLOT|Special Lve others`;
             document.querySelectorAll('#ca-arch-summary .ca-arch-seg[data-mode]').forEach((b) => {
                 b.classList.toggle('ca-arch-segon', b.getAttribute('data-mode') === archState.mode);
             });
+            const yearAction = archEl('ca-arch-year-action'), yearSummary = archEl('ca-arch-year-summary');
+            yearAction.classList.toggle('ca-on', archState.scope === 'year');
+            yearAction.setAttribute('aria-hidden', String(archState.scope !== 'year'));
+            yearSummary.disabled = archState.scope !== 'year';
             const yrBtn = archEl('ca-arch-seg-year');
             if (yrBtn) yrBtn.textContent = (archState.scope === 'year') ? archSelYr() : 'Year';
             document.querySelectorAll('#ca-arch-summary .ca-arch-seg[data-scope]').forEach((b) => {
@@ -18614,18 +18924,46 @@ SLOT|Special Lve others`;
         // salary stack - in three shapes: the rolling 12-month window (Month
         // scope), the selected year's Jan-Dec (Year scope, the pill cycles
         // years), and one bar per year (All-time). Salary mode stacks each
-        // bar: the salary slice (basic + fixed + midnights) below, flying on
-        // top, the hatched projection always growing out of the flying part.
+        // bar: the salary slice (basic + fixed + midnights) above flying,
+        // with the future's hatched projection at the top.
+        // Split the estimated CPF between the salary and flying portions;
+        // the residual stays with flying so the two segments sum to net.
+        function archChartNetBase(sal) {
+            const cpfBase = Math.round((SALARY_CONFIG.cpfPct / 100) * (sal.basic + sal.midAmt) * 100) / 100;
+            return Math.round((sal.basic + sal.fixed + sal.midAmt - cpfBase) * 100) / 100;
+        }
+        // The stores are date-based rather than a PDF manifest. A day
+        // belonging solely to a previous month's cross-boundary duty is not
+        // evidence that the next month's roster was imported.
+        function archChartLastRosterMonth(all) {
+            const months = new Set();
+            const roster = archReadRoster() || {}, duties = loadDutyDays() || {};
+            const independentDuty = (mk, d) => d &&
+                (!d.dkey || String(d.dkey).slice(0, 7) === mk || (d.kind !== 'fly' && d.kind !== 'lo'));
+            Object.keys(duties).forEach(mk => {
+                if (/^\d{4}-\d{2}$/.test(mk) && Array.isArray(duties[mk]) && duties[mk].some(d => independentDuty(mk, d))) months.add(mk);
+            });
+            Object.keys(roster).forEach(mk => {
+                if (!/^\d{4}-\d{2}$/.test(mk) || !Array.isArray(roster[mk]) || !roster[mk].length) return;
+                const days = Array.isArray(duties[mk]) ? duties[mk].filter(Boolean) : [];
+                if (!days.length || days.some(d => independentDuty(mk, d))) months.add(mk);
+            });
+            if (!months.size) (all || []).forEach(e => { const mk = String(e && e.monthKey || ''); if (/^\d{4}-\d{2}$/.test(mk)) months.add(mk); });
+            return Array.from(months).sort().pop() || '';
+        }
         function archChartUnits(all) {
             const map = archMonthsMap(all);
             const by = archEntriesByMk(all);
             const currentMk = archCurrentMk();
             const isSalary = archState.mode === 'salary' && salaryBasic() > 0;
+            const isNet = isSalary && archState.chartBasis === 'net';
+            const lastRoster = archChartLastRosterMonth(all);
             const unit = (mk) => {
                 const m = map[mk] || { total: 0, count: 0 };
+                const noData = !m.count && (!lastRoster || mk > lastRoster);
                 const cop = archCopTotal(by[mk] || []);
-                const sal = isSalary ? archSalaryMonth(mk, by[mk] || []) : null;
-                return { mk: mk, total: (isSalary && sal) ? sal.gross : cop, cop: cop, sal: sal, count: m.count };
+                const sal = isSalary && !noData ? archSalaryMonth(mk, by[mk] || []) : null;
+                return { mk: mk, total: (isSalary && sal) ? (isNet ? sal.net : sal.gross) : cop, cop: cop, sal: sal, netBase: isNet && sal ? archChartNetBase(sal) : 0, count: m.count, noData: noData };
             };
             if (archState.scope === 'year') {
                 const yr = archSelYr();
@@ -18643,7 +18981,7 @@ SLOT|Special Lve others`;
                     const cop = archCopTotal(ytd);
                     if (!isSalary) return { yr: yr, total: cop, cop: cop, sal: null, mks: mks };
                     const agg = archSalaryAgg(mks, all);
-                    return { yr: yr, total: agg.gross, cop: agg.cop, sal: agg, mks: mks };
+                    return { yr: yr, total: isNet ? agg.net : agg.gross, cop: agg.cop, sal: agg, netBase: isNet ? mks.reduce((n, mk) => n + archChartNetBase(archSalaryMonth(mk, by[mk] || [])), 0) : 0, mks: mks };
                 });
                 return { kind: 'years', items: items };
             }
@@ -18656,21 +18994,32 @@ SLOT|Special Lve others`;
         function renderArchChart(all) {
             const chart = archEl('ca-arch-chart');
             // bars grow in once per shape change - not on every keystroke
-            const shapeKey = archState.mode + '|' + archState.scope + '|' + archSelYr() + '|' + archState.copScope;
+            const shapeKey = archState.mode + '|' + archState.scope + '|' + archSelYr() + '|' + archState.copScope + '|' + (archState.mode === 'salary' ? archState.chartBasis : '');
             if (renderArchChart._sk !== shapeKey) { renderArchChart._sk = shapeKey; chart.classList.add('ca-arch-bargrow'); }
             else chart.classList.remove('ca-arch-bargrow');
             const units = archChartUnits(all);
             const currentMk = archCurrentMk();
             const curYr = currentMk.slice(0, 4);
             const isSalary = archState.mode === 'salary' && salaryBasic() > 0;
+            const isNet = isSalary && archState.chartBasis === 'net';
+            const tools = archEl('ca-arch-charttools');
+            tools.classList.toggle('ca-on', isSalary);
+            tools.setAttribute('aria-hidden', String(!isSalary));
+            const basis = archEl('ca-arch-chartbasis');
+            basis.disabled = !isSalary;
+            basis.setAttribute('aria-checked', String(isNet));
+            basis.setAttribute('aria-label', isNet ? 'Salary graph: estimated net after CPF' : 'Salary graph: gross before CPF');
+            basis.title = isNet ? 'Estimated net after CPF' : 'Gross before CPF';
+            const warning = archEl('ca-arch-chartwarning');
+            warning.classList.toggle('ca-on', isNet && archState.scope === 'all');
+            warning.setAttribute('aria-hidden', String(!(isNet && archState.scope === 'all')));
             const info = archScopeInfo();
             const selMk = archState.chartSel || (archState.scope === 'month' ? (info.mk || currentMk) : '');
             const title = archEl('ca-arch-trend-title');
             if (title) title.textContent = (archState.scope === 'year') ? (archSelYr() + ' by Month') : (archState.scope === 'all' ? 'Year by Year' : '12-Month Trend');
-            // v1.45.13: the segment legend rides the Year-by-Year layout in
-            // salary view - the only place the stacked segments are years
+            // The two-colour legend applies to salary bars in every scope.
             const legend = archEl('ca-arch-legend');
-            if (legend) legend.classList.toggle('hidden', !(units.kind === 'years' && isSalary));
+            if (legend) { legend.classList.toggle('ca-on', isSalary); legend.setAttribute('aria-hidden', String(!isSalary)); }
             let maxTotal = 0;
             units.items.forEach((u) => { maxTotal = Math.max(maxTotal, u.total); });
             archEl('ca-arch-peak').textContent = maxTotal > 0 ? archPeakFmt(maxTotal) : '';
@@ -18693,9 +19042,9 @@ SLOT|Special Lve others`;
                         // stripe at their scheduled height; empty ones take
                         // the 16px placeholder slot)
                         if (ms.total > 0.004) {
-                            projTotal = isSalary && u.sal ? Math.round((u.sal.basic + u.sal.fixed + u.sal.midAmt + ms.total) * 100) / 100 : ms.total;
+                            projTotal = isSalary && u.sal ? (isNet ? u.sal.net : Math.round((u.sal.basic + u.sal.fixed + u.sal.midAmt + ms.total) * 100) / 100) : ms.total;
                             barPx = 0;
-                            tipNow = ms.flown;
+                            tipNow = isNet ? 0 : ms.flown;
                             projPx = Math.max(0, Math.min(Math.round(120 * (projTotal / (maxTotal || 1))), 120));
                         }
                     } else if (ms.inProgress && ms.unflownCount > 0 && ms.total > 0.004 && u.count) {
@@ -18703,7 +19052,7 @@ SLOT|Special Lve others`;
                             // the salary stack is already whole (basic and
                             // fixed are monthly); the hatch is the projected
                             // flying on top
-                            projTotal = Math.round(((u.sal ? (u.sal.basic + u.sal.fixed + u.sal.midAmt) : 0) + ms.total) * 100) / 100;
+                            projTotal = isNet && u.sal ? u.sal.net : Math.round(((u.sal ? (u.sal.basic + u.sal.fixed + u.sal.midAmt) : 0) + ms.total) * 100) / 100;
                             tipNow = u.total;
                         } else {
                             // COP: solid = flown only, hatch = still to fly
@@ -18713,7 +19062,7 @@ SLOT|Special Lve others`;
                             projPx = Math.max(0, Math.min(Math.round(120 * (projTotal / (maxTotal || 1))) - barPx, 120 - barPx));
                         }
                     }
-                } else if (units.kind === 'years' && u.yr === curYr && u.cop > 0.004) {
+                } else if (units.kind === 'years' && u.yr === curYr && u.cop > 0.004 && !isNet) {
                     // the current year projects to a full-year figure
                     const doy = Math.max(1, Math.round((new Date(currentMk + '-28T00:00:00') - new Date(curYr + '-01-01T00:00:00')) / 86400000) + 28);
                     const yearLen = ((parseInt(curYr, 10) % 4 === 0 && (parseInt(curYr, 10) % 100 !== 0 || parseInt(curYr, 10) % 400 === 0)) ? 366 : 365);
@@ -18730,27 +19079,27 @@ SLOT|Special Lve others`;
                 }
                 if ((units.kind === 'years' && parseInt(u.yr, 10) < parseInt(curYr, 10)) ||
                     (units.kind === 'months' && u.mk < currentMk && u.total > 0.004)) completeTotals.push(u.total);
-                // v1.45.13: an empty month AHEAD renders as a striped
-                // placeholder slot (the stripe is the future's pattern); an
-                // empty PAST month keeps its 2px sliver
-                const stub = (u.total <= 0 && projPx <= 0 && !isFuture);
+                // Beyond the latest known roster, a month without saved
+                // earnings is no data, not a zero or assumed basic salary.
+                // Within known coverage, preserve the existing placeholders.
+                const stub = !u.noData && (u.total <= 0 && projPx <= 0 && !isFuture);
                 const label = units.kind === 'years' ? u.yr : (MON3[parseInt(u.mk.slice(5, 7), 10) - 1] || '');
                 const tipLabel = units.kind === 'years' ? u.yr : archiveMonthLabel(u.mk);
+                const tipValue = u.noData ? 'No data yet' : formatMoney(tipNow) + (projTotal ? ' \u2192 ' + formatMoney(projTotal) : '');
                 let inner = '';
                 if (isSalary && u.sal && !isFuture) {
-                    // the salary slice below, flying above; the hatch grows
-                    // out of the flying part (the projection is flying)
-                    const salPart = Math.min(u.sal.basic + u.sal.fixed + u.sal.midAmt, u.total);
+                    // Salary is the upper bronze slice; flying sits below.
+                    const salPart = Math.max(0, Math.min(isNet ? u.netBase : u.sal.basic + u.sal.fixed + u.sal.midAmt, u.total));
                     const salPx = Math.round(120 * (salPart / (maxTotal || 1)));
                     const flyPx = Math.max(0, barPx - salPx);
                     inner = '<div class="ca-arch-barsal" style="height:' + Math.max(0, salPx) + 'px"></div>'
                         + '<div class="ca-arch-barfly" style="height:' + flyPx + 'px"></div>';
                 }
-                html += '<button type="button" class="ca-arch-barcol' + (on ? ' ca-arch-baron' : '') + '" data-' + (units.kind === 'years' ? 'yr' : 'mk') + '="' + key + '" aria-label="' + tipLabel + ' \u00b7 ' + formatMoney(tipNow) + (projTotal ? ' \u2192 ' + formatMoney(projTotal) : '') + '">'
+                html += '<button type="button" class="ca-arch-barcol' + (on ? ' ca-arch-baron' : '') + '" data-' + (units.kind === 'years' ? 'yr' : 'mk') + '="' + key + '" aria-label="' + tipLabel + ' \u00b7 ' + tipValue + '">'
                     + '<div class="ca-arch-bararea">'
-                    + '<span class="ca-arch-bartip">' + tipLabel + ' \u00b7 ' + formatMoney(tipNow) + (projTotal ? ' \u2192 ' + formatMoney(projTotal) : '') + '</span>'
+                    + '<span class="ca-arch-bartip">' + tipLabel + ' \u00b7 ' + tipValue + '</span>'
                     + (projPx > 0 ? '<div class="ca-arch-barproj" style="height:' + projPx + 'px"></div>' : '')
-                    + '<div class="ca-arch-bar' + (on ? ' ca-arch-baron' : '') + ((isFuture && u.total <= 0.004) ? ' ca-arch-barfuture' : '') + '" style="height:' + (stub ? 2 : (isFuture && u.total <= 0.004 ? 16 : Math.max(2, barPx))) + 'px">' + (stub ? '' : inner) + '</div>'
+                    + '<div class="ca-arch-bar' + (on ? ' ca-arch-baron' : '') + ((isFuture && !u.noData && u.total <= 0.004) ? ' ca-arch-barfuture' : '') + '" style="height:' + (u.noData ? 0 : (stub ? 2 : (isFuture && u.total <= 0.004 ? 16 : Math.max(2, barPx)))) + 'px">' + (stub ? '' : inner) + '</div>'
                     + '</div>'
                     + '<span class="ca-arch-barlab' + (on ? ' ca-arch-baron' : '') + '">' + label + '</span>'
                     + '</button>';
@@ -18921,27 +19270,34 @@ SLOT|Special Lve others`;
                 const hours = missing ? '\u2014' : archWorkFmt(work.minutes);
                 const previousText = previous === null ? '\u2014' : archWorkFmt(previous);
                 const incomplete = missing || previous === null;
-                cards.workhours = '<div class="ca-arch-inscard"><div class="flex items-center gap-1.5 mb-1.5"><span class="ca-arch-inslabel flex-1">Work hours \u00b7 ' + archiveMonthLabel(mk) + '</span>'
+                cards.workhours = '<div class="ca-arch-inscard ca-work-card"><div class="flex items-center gap-1.5 mb-1.5"><span class="ca-arch-inslabel flex-1">Work hours \u00b7 ' + archiveMonthLabel(mk) + '</span>'
                     + '<button type="button" class="ca-arch-worktoggle ca-hit shrink-0" aria-label="How work hours are calculated" aria-haspopup="dialog" style="color:' + MUTED + '"><i data-lucide="info" class="w-4 h-4" aria-hidden="true"></i></button></div>'
                     + '<div class="flex items-center gap-1.5 ca-arch-insval ca-amt"><i data-lucide="plane" class="w-4 h-4 shrink-0" style="color:' + GOLD + '" aria-hidden="true"></i><span>' + hours + '</span></div>'
                     + '<div class="flex items-center gap-1.5 ca-arch-insval ca-amt"><i data-lucide="briefcase" class="w-4 h-4 shrink-0" style="color:' + GOLD + '" aria-hidden="true"></i><span>' + previousText + ' office job</span></div>'
-                    + (incomplete && archState.insightsOpen ? '<div class="ca-arch-inssub" style="color:' + MUTED + '">Incomplete</div>' : '') + '</div>';
+                    + (incomplete && archState.insightsOpen ? '<div class="ca-arch-inssub" style="color:' + MUTED + '">Incomplete</div>' : '') + '<span class="ca-arch-inssub">View history</span><button type="button" class="ca-work-open" aria-label="Open work-hours history" aria-haspopup="dialog"></button></div>';
                 const perHour = !missing && work.minutes > 0 && mEntries.length ? formatMoney(estimate / (work.minutes / 60)) + ' / hr' : '\u2014';
-                cards.hourly = card('calculator', 'Earnings per hour', perHour, 'Selected month \u00b7 estimate<br>Roster and saved earnings may differ');
+                cards.hourly = card('calculator', 'Earnings per hour', perHour, 'Roster and saved earnings may differ');
             }
+            // Owner-approved curation: selected-month work and its hourly
+            // estimate lead together. The remaining cards group money,
+            // flying patterns, then streaks/breaks. Values and time periods
+            // are unchanged; Year and All share the same ordering.
             const order = (isSal && S)
                 ? ((archState.scope === 'month')
-                    ? ['share', 'perday', 'workhours', 'avg', 'midnight', 'top', 'cpf', 'yoy', 'weekday', 'busiest', 'nights', 'flydays', 'low', 'hourly']
-                    : ['top', 'avg', 'share', 'perday', 'cpf', 'yoy', 'midnight', 'busiest', 'nights', 'flydays', 'weekday', 'low'])
+                    ? ['workhours', 'hourly', 'avg', 'share', 'perday', 'cpf', 'yoy', 'midnight', 'top', 'low', 'busiest', 'weekday', 'nights', 'flydays']
+                    : ['top', 'avg', 'share', 'perday', 'cpf', 'yoy', 'midnight', 'low', 'busiest', 'weekday', 'nights', 'flydays'])
                 : ((archState.scope === 'month')
-                    ? ['streak', 'perday', 'workhours', 'avg', 'weekday', 'top', 'topflight', 'busiest', 'nights', 'flydays', 'flyrun', 'offrun', 'low', 'hourly']
-                    : ['top', 'avg', 'streak', 'topflight', 'perday', 'busiest', 'offrun', 'nights', 'flydays', 'flyrun', 'weekday', 'low']);
+                    ? ['workhours', 'hourly', 'avg', 'topflight', 'perday', 'top', 'low', 'busiest', 'weekday', 'nights', 'flydays', 'streak', 'flyrun', 'offrun']
+                    : ['top', 'avg', 'perday', 'topflight', 'low', 'busiest', 'weekday', 'nights', 'flydays', 'streak', 'flyrun', 'offrun']);
             let html = order.slice(0, 4).map((k) => cards[k]).join('');
             html += '<div class="ca-arch-insmore grid grid-cols-2 gap-2 col-span-2' + (archState.insightsAll ? '' : ' ca-arch-insmore-hide') + '">' + order.slice(4).map((k) => cards[k]).join('') + '</div>';
             html += '<button type="button" id="ca-arch-ins-mtoggle" class="col-span-2 w-full h-9 mt-1 flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider" style="color: var(--arch-muted)"><i data-lucide="' + (archState.insightsAll ? 'chevron-up' : 'chevron-down') + '" class="w-3.5 h-3.5"></i><span id="ca-arch-ins-mtoggle-label">' + (archState.insightsAll ? 'Show less' : 'Show all ' + order.length) + '</span></button>';
             box.innerHTML = html;
+            const workCard = box.querySelector('.ca-work-open');
+            if (workCard) workCard.addEventListener('click', () => openArchWorkHistory(archSelMk()));
             const workToggle = box.querySelector('.ca-arch-worktoggle');
-            if (workToggle) workToggle.addEventListener('click', () => {
+            if (workToggle) workToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
                 openArchSub('<p class="text-sm mb-3"><strong>Flying schedule:</strong> Scheduled work starts one hour before departure and ends 30 minutes after arrival. Turnaround connections are included; layover rest and positioning flights are excluded. A new report or a station stop over six hours marks a separate duty. Hours are assigned to months in Singapore time.</p>'
                     + '<p class="text-sm mb-3"><strong>Office job:</strong> 8\u00bd working hours per weekday after a one-hour lunch break, excluding Singapore public holidays and the agreed Monday off in lieu.</p>'
                     + '<p class="text-sm">These are estimates from imported schedules. Missing roster or holiday information can make the comparison incomplete. The work-hours rules do not affect allowances.</p>', 'Work hours');
@@ -19337,7 +19693,7 @@ SLOT|Special Lve others`;
 
         function showArchiveOverlay() {
             archCancelFocus();
-            archState.scope = 'month'; archState.mode = 'cop'; archState.search = ''; archState.collapsed = {}; archState.chartSel = null; archState.insightsOpen = false; archState.insightsAll = false;
+            archState.scope = 'month'; archState.mode = 'cop'; archState.chartBasis = 'gross'; archState.search = ''; archState.collapsed = {}; archState.chartSel = null; archState.insightsOpen = false; archState.insightsAll = false;
             // v1.44.5 (owner order): a reopen always starts fresh. projOpen
             // joins the reset (a projection left open used to survive the
             // close), and the list scroll zeroes BEFORE renderArch so the
@@ -19391,6 +19747,11 @@ SLOT|Special Lve others`;
                 archState.mode = m;
                 renderArch();
             }));
+            archEl('ca-arch-year-summary').addEventListener('click', openArchYearSummary);
+            archEl('ca-arch-chartbasis').addEventListener('click', () => {
+                archState.chartBasis = archState.chartBasis === 'gross' ? 'net' : 'gross';
+                renderArch();
+            });
             const salarySetup = archEl('ca-arch-salary-setup');
             if (salarySetup) salarySetup.addEventListener('click', () => { closeArchOverlay(); showOnboarding(); });
             archEl('ca-arch-ins-toggle').addEventListener('click', () => {
@@ -19609,7 +19970,7 @@ SLOT|Special Lve others`;
             if (!id) return;
             if (act === 'today' || act === 'tomorrow') setDateAndFetch(id, btn.getAttribute('data-fv-date'), act);
             else if (act === 'pick') showDatePickerUI(id);
-            else if (act === 'print' || act === 'menu') submitFlightVerification(id, act);
+            else if (act === 'print' || act === 'menu' || act === 'images') submitFlightVerification(id, act);
         });
 
         function showDatePickerUI(id) {
@@ -19873,6 +20234,7 @@ SLOT|Special Lve others`;
                                 <i data-lucide="book-open" class="w-4 h-4"></i> Fetch menu
                             </button>`}
                         </div>
+                        ${mode === 'print' ? '' : `<div class="opacity-50 pointer-events-none" id="fv-image-section-${id}"><button type="button" data-fv-act="images" data-fv-id="${id}" class="ca-mi-secondary" aria-haspopup="dialog">Save Menu Images</button></div>`}
                     `;
 
                     actionArea.innerHTML = contentHtml;
@@ -19929,6 +20291,8 @@ SLOT|Special Lve others`;
             const actions = document.getElementById(`fv-actions-section-${id}`);
             if (!actions) return;
             const ready = selectedCabins.length > 0 && (!needSector || selectedSectors.length > 0);
+            const imageActions = document.getElementById(`fv-image-section-${id}`);
+            if (imageActions) { imageActions.classList.toggle('opacity-50', !ready); imageActions.classList.toggle('pointer-events-none', !ready); const btn=imageActions.querySelector('button'); if(btn) btn.disabled=!ready; }
             if (ready) {
                 const wasGrey = actions.classList.contains('opacity-50');
                 actions.classList.remove('hidden', 'opacity-50', 'pointer-events-none');
@@ -19977,6 +20341,7 @@ SLOT|Special Lve others`;
             // chips clear the flag.
             currentMenuSearch.fromSearch = true;
 
+            if (actionType === 'images') { openMenuPhotoPicker([{fn:flightNumber,ymd:date,cabins:selectedCabins,sectors:selectedSectors,aircraft:currentMenuSearch.aircraftType || ''}]); return; }
             addBotMessage('Fetching menu from seat pocket.');
             enqueueBot(() => {
                 if (actionType === 'menu') {
@@ -20263,6 +20628,12 @@ SLOT|Special Lve others`;
         // Inflight Menu Viewer Logic (Step 5)
 
         var currentMenuSearch = { flightNumber: '', date: '', cabins: [], selectedCabin: '', selectedSector: '', imageByName: Object.create(null), imageIdByName: Object.create(null) }; // var: the sector-filter state is reachable by the tests
+        const menuViewedPhotoUrls = new Map();
+        const menuViewerPhotoCandidates = new Map();
+        function menuPhotoViewKey(flight,date,sector,cabin,meal,selection,kind,course,item,raw) {
+            const row=printItemFromRaw(raw) || {};
+            return JSON.stringify([String(flight),String(date),String(sector),String(cabin),meal,selection,kind,course,item, String(raw && (raw.id || raw.itemId) || ''),row.name || '',row.desc || '']);
+        }
         let menuViewState = { category: 'meals', mealTab: 0 };
         let currentMealServices = [];
         let menuLoadGen = 0;
@@ -20325,6 +20696,7 @@ SLOT|Special Lve others`;
         let lbDishes = null;      // the sector's photo-bearing dishes in display order (null: a bare open, nothing to flip)
         let lbDishIdx = -1;       // which dish is on stage
         let lbFlipT = null;       // the two-phase flip's pending timer
+        let lbCloseT = null;      // cancel an earlier close when the view reopens
         const LB_TAP_SLOP_PX = 10;    // under this a touch is a tap, not a swipe
         const LB_CLOSE_PX = 80;       // vertical release past this dismisses (owner order)
         const LB_DRAG_SCALE = 0.95;   // the photo detaches while it follows the finger
@@ -20542,7 +20914,14 @@ SLOT|Special Lve others`;
             lbDishes = Array.isArray(dishes) && dishes.length ? dishes : null;
             lbDishIdx = lbDishes ? lbDishes.findIndex(function (en) { return en && en.src === url; }) : -1;
             if (lbDishIdx < 0) lbDishes = null;
-            lbDimRestore();   // every open starts with the backdrop fully in
+            clearTimeout(lbCloseT); lbCloseT = null;
+            const dim = document.getElementById('menu-lightbox-dim');
+            if (dim) {
+                dim.style.transition = 'none'; dim.style.opacity = '';
+                dim.classList.remove('hidden');
+                void dim.offsetWidth; // the backdrop lands before drag transitions are restored
+                dim.style.transition = '';
+            }
             box.classList.remove('hidden');
             // v1.45.33: the hint mounts visible instantly (no fade-in eats
             // into its three seconds), then fades smoothly to nothing
@@ -20577,11 +20956,14 @@ SLOT|Special Lve others`;
             // pose is cleared later, under the hidden view, where nobody sees it
             if (img) { img.style.transition = ''; img.classList.remove('ca-lb-snap'); img.classList.remove('ca-lb-flip'); img.classList.remove('ca-lb-live'); if (!fromDrag) img.style.transform = ''; }
             box.classList.add('opacity-0');
-            setTimeout(() => {
+            const dimEl = document.getElementById('menu-lightbox-dim');
+            if (dimEl && !fromDrag) { dimEl.style.transition = 'opacity 280ms ease'; dimEl.style.opacity = '0'; }
+            clearTimeout(lbCloseT);
+            lbCloseT = setTimeout(() => {
                 box.classList.add('hidden');
                 if (img) { img.removeAttribute('src'); img.style.transform = ''; }
-                const dimEl = document.getElementById('menu-lightbox-dim');   // v1.60.0: the dim rests back at full for the next open - INSTANTLY, under the hidden view, or a drag-dismissed close would glow back up mid-fade
-                if (dimEl) { dimEl.style.transition = 'none'; dimEl.style.opacity = ''; void dimEl.offsetWidth; dimEl.style.transition = ''; }
+                if (dimEl) { dimEl.classList.add('hidden'); dimEl.style.transition = 'none'; dimEl.style.opacity = ''; void dimEl.offsetWidth; dimEl.style.transition = ''; }
+                lbCloseT = null;
             }, 280);
         }
 
@@ -20611,6 +20993,19 @@ SLOT|Special Lve others`;
         document.getElementById('btn-close-menu').addEventListener('click', closeMenuViewer);
         const menuToPrint = document.getElementById('btn-menu-to-print');
         if (menuToPrint) menuToPrint.addEventListener('click', switchViewerToPrint);
+        const menuToImages = document.getElementById('btn-menu-to-images');
+        if (menuToImages) menuToImages.addEventListener('click', function () {
+            const sector = currentMenuSearch.selectedSector;
+            if (!currentMenuSearch.flightNumber || !currentMenuSearch.date) return;
+            const schedule=readSavedCabinSchedule(currentMenuSearch.flightNumber,currentMenuSearch.date);
+            const cabins=(schedule && schedule.cabinClasses && schedule.cabinClasses.length ? schedule.cabinClasses : currentMenuCabins()).slice();
+            if (!cabins.length) return;
+            // Capture already-loaded thumbnails even if their load event was missed.
+            document.querySelectorAll('#menu-sheet img[data-photo-key]').forEach(img => {
+                if (img.complete && img.naturalWidth && img.currentSrc === img.src) menuThumbRemember(img);
+            });
+            openMenuPhotoPicker([{fn:currentMenuSearch.flightNumber,ymd:currentMenuSearch.date,cabins:cabins,sectors:sector ? [sector] : [],aircraft:currentMenuSearch.aircraftType || (schedule && schedule.aircraftType) || '',viewerCabin:currentMenuSearch.selectedCabin,viewerSector:sector}]);
+        });
         // v1.45.5 (owner order, QOL 2): cycle through the saved menus of
         // upcoming roster flights — fresh open per tap, wrap at the end,
         // pure cache reads so it works offline.
@@ -20894,8 +21289,13 @@ SLOT|Special Lve others`;
             `;
         }
 
-        function menuItemRow(name, description, iconsHtml, imageUrl) {
+        function menuItemRow(name, description, iconsHtml, imageUrl, viewKey) {
             const cands = Array.isArray(imageUrl) ? imageUrl.filter(Boolean) : (imageUrl ? [imageUrl] : []);
+            if (viewKey) {
+                if (menuViewerPhotoCandidates.size >= 512 && !menuViewerPhotoCandidates.has(viewKey)) menuViewerPhotoCandidates.delete(menuViewerPhotoCandidates.keys().next().value);
+                menuViewerPhotoCandidates.set(viewKey, cands.slice());
+                menuViewedPhotoUrls.delete(viewKey);
+            }
             const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
             if (!cands.length) {
                 return `
@@ -20911,7 +21311,7 @@ SLOT|Special Lve others`;
             return `
                 <div class="menu-dish flex gap-3 items-start">
                     <button type="button" class="menu-thumb shrink-0 rounded-lg overflow-hidden bg-black/10" data-full="${first}" aria-label="View photo">
-                        <img src="${first}" class="w-16 h-16 object-cover pointer-events-none" alt="" loading="lazy" referrerpolicy="no-referrer" data-dish="${esc(name || '')}" data-cands="${dataCands}" data-ci="0" onload="menuThumbRemember(this)" onerror="menuThumbNext(this)">
+                        <img src="${first}" class="w-16 h-16 object-cover pointer-events-none" alt="" loading="lazy" referrerpolicy="no-referrer" data-dish="${esc(name || '')}" data-photo-key="${esc(viewKey ? encodeURIComponent(viewKey) : '')}" data-cands="${dataCands}" data-ci="0" onload="menuThumbRemember(this)" onerror="menuThumbNext(this)">
                     </button>
                     <div class="min-w-0 flex-1">
                         <div class="font-bold text-sm leading-tight flex flex-wrap gap-2 items-center">${name || ''} ${iconsHtml || ''}</div>
@@ -21023,6 +21423,7 @@ SLOT|Special Lve others`;
         function menuThumbRemember(img) {
             if (!img || !img.src) return;
             rememberMenuPhoto(img.getAttribute('data-dish'), img.currentSrc || img.src, '', true);
+            try { const k=decodeURIComponent(img.getAttribute('data-photo-key') || ''); if(k) { if(menuViewedPhotoUrls.size>=512)menuViewedPhotoUrls.delete(menuViewedPhotoUrls.keys().next().value); menuViewedPhotoUrls.set(k,img.currentSrc || img.src); } } catch(e) {}
         }
 
         function menuThumbNext(img) {
@@ -21604,7 +22005,7 @@ SLOT|Special Lve others`;
                             }
 
                             if (selection.mealCourses) {
-                                selection.mealCourses.forEach(course => {
+                                selection.mealCourses.forEach((course, courseIdx) => {
                                     const dishCount = (course.items || []).length;
                                     const choiceLine = dishCount >= 2
                                         ? `<div class="italic text-xs text-gray-500 dark:text-gray-400 text-center">Choose one of ${dishCount}</div>`
@@ -21613,14 +22014,15 @@ SLOT|Special Lve others`;
 
                                     if (course.items) {
                                         const dishParts = [];
-                                        course.items.forEach(item => {
+                                        course.items.forEach((item, itemIdx) => {
                                             const desc = [item.description, item.footnote].filter(Boolean).map(cleanMenuText).filter(Boolean).join(' ');
                                             const dishName = cleanMenuText(item.name || item.title || item.itemName || '');
                                             dishParts.push(menuItemRow(
                                                 dishName,
                                                 desc,
                                                 menuItemIcons(item),
-                                                photoCandidates(item, course, selection)
+                                                photoCandidates(item, course, selection),
+                                                menuPhotoViewKey(currentMenuSearch.flightNumber,currentMenuSearch.date,currentMenuSearch.selectedSector,currentMenuSearch.selectedCabin,idx,selIdx,'course',courseIdx,itemIdx,item)
                                             ));
                                         });
                                         courseHtml += menuItemsWrap(dishParts);
@@ -21634,10 +22036,10 @@ SLOT|Special Lve others`;
                             if (breads.length) {
                                 let breadHtml = menuHairlineTitle('Bakery & Warm Breads');
                                 const breadParts = [];
-                                breads.forEach(b => {
+                                breads.forEach((b, breadIdx) => {
                                     const title = cleanMenuText(b.name || b.title || b.itemName || '');
                                     if (!title) return;
-                                    breadParts.push(menuItemRow(title, cleanMenuText(b.description || ''), '', photoCandidates(b, selection, meal)));
+                                    breadParts.push(menuItemRow(title, cleanMenuText(b.description || ''), '', photoCandidates(b, selection, meal), menuPhotoViewKey(currentMenuSearch.flightNumber,currentMenuSearch.date,currentMenuSearch.selectedSector,currentMenuSearch.selectedCabin,idx,selIdx,'bread',0,breadIdx,b)));
                                 });
                                 breadHtml += menuItemsWrap(breadParts);
                                 selDiv.insertAdjacentHTML('beforeend', menuCourseCard(breadHtml));
@@ -21916,6 +22318,7 @@ SLOT|Special Lve others`;
             return menuCabinLabel(code, currentMenuSearch.aircraftType);
         }
 
+        let printViewerReturn = null;
         function closeMenuPrinter(immediate) {
             const overlay = document.getElementById('print-overlay');
             const backdrop = document.getElementById('print-backdrop');
@@ -21926,6 +22329,13 @@ SLOT|Special Lve others`;
                 backdrop.classList.add('opacity-0');
                 if (immediate === true) { caSheetHideCancel(backdrop); backdrop.classList.add('hidden'); }
                 else caSheetHideArm(backdrop);   // hotfix 14: arm, never a bare timer
+            }
+            if (immediate !== true && printViewerReturn) {
+                const previous=printViewerReturn; printViewerReturn=null;
+                Object.assign(currentMenuSearch, previous);
+                const menuBackdrop=document.getElementById('menu-backdrop'), sheet=document.getElementById('menu-sheet');
+                caSheetHideCancel(menuBackdrop); menuBackdrop.classList.remove('hidden');
+                caSheetGlideArm(sheet,menuBackdrop);
             }
         }
 
@@ -21938,6 +22348,7 @@ SLOT|Special Lve others`;
         }
 
         function switchPrinterToViewer() {
+            if (printViewerReturn) { closeMenuPrinter(); return; }
             const fn = currentMenuSearch.flightNumber;
             const date = currentMenuSearch.date;
             const cabins = currentMenuCabins();
@@ -21951,8 +22362,9 @@ SLOT|Special Lve others`;
             const date = currentMenuSearch.date;
             const cabins = currentMenuCabins();
             if (!fn || !date || !cabins.length) return;
+            printViewerReturn=Object.assign({},currentMenuSearch);
             closeMenuViewer(true);
-            openMenuPrinter(fn, date, cabins);
+            openMenuPrinter(fn, date, cabins, true);
         }
 
         function openPrintSheetChrome() {
@@ -22338,6 +22750,288 @@ SLOT|Special Lve others`;
                 stale: lastPrintStale,
                 sectors: sectors
             };
+        }
+
+        // The item's own paths are also used to identify unverified viewer matches.
+        function menuPhotoPaths(item, cabin) {
+            if (!item || typeof item !== 'object') return [];
+            cabin = String(cabin || '').toUpperCase();
+            const out = [];
+            function add(raw) {
+                if (typeof raw !== 'string' || !raw.trim()) return;
+                let p = raw.trim();
+                if (/^https?:/i.test(p)) { try { const u = new URL(p); if (u.origin !== 'https://inflightmenu.singaporeair.com') return; p = u.pathname; } catch (e) { return; } }
+                if (p[0] !== '/') p = '/' + p;
+                const m = p.match(/^\/fabs\/IFE\/INFM\/(FCL|JCL|SCL|YCL)\/(HIGH|LOW)\/([A-Z]{2}\d{6}(?:-\d{3})?)_(FCL|JCL|SCL|YCL)\.png$/i);
+                if (m && m[1].toUpperCase() === cabin && m[4].toUpperCase() === cabin && !out.includes(p)) out.push(p);
+            }
+            add(item.imagePathIfeLow); add(item.imagePathIfeHigh); add(item.imagePathIfeMedium); add(item.imagePathIfe);
+            const parsed = dishIdBase(item.id || item.itemId);
+            if (parsed && (!parsed.cabin || parsed.cabin === cabin)) {
+                const low='/fabs/IFE/INFM/' + cabin + '/LOW/' + parsed.base + '_' + cabin + '.png';
+                if (!out.includes(low)) out.unshift(low);
+                add('/fabs/IFE/INFM/' + cabin + '/HIGH/' + parsed.base + '_' + cabin + '.png');
+            }
+            return out;
+        }
+        function menuPhotoCabinName(cabin, aircraft) {
+            if (cabin === 'FCL' && !aircraft) return 'First / Suites';
+            const label=menuCabinLabel(cabin,aircraft);
+            return label === 'Suites' || label === cabin ? label : label + ' Class';
+        }
+        function menuPhotoGroups(requests, bundles) {
+            const groups = [];
+            bundles.forEach(bundle => {
+                const request = requests[bundle.requestIndex], cabin = bundle.cabin;
+                ((bundle.data && bundle.data.legs) || []).forEach(leg => {
+                    const fd = leg.flightDetails || {}, sector = (fd.departureAirportCode || '') + '-' + (fd.arrivalAirportCode || '');
+                    if (request.sectors.length && !request.sectors.includes(sector)) return;
+                    const en = extractEnUkBlock(leg, 'menu');
+                    ((en && en.meals) || []).forEach((meal,mealIndex) => {
+                        const items = [];
+                        function take(raw, course, viewKey) {
+                            const row = printItemFromRaw(raw); if (!row) return;
+                            const ownPaths=menuPhotoPaths(raw,cabin);
+                            // Only the currently open viewer has the name/cabin index
+                            // needed to reproduce its candidate ordering.
+                            const viewerContext=request.viewerCabin===cabin && request.viewerSector===sector &&
+                                currentMenuSearch.flightNumber===request.fn && currentMenuSearch.date===request.ymd &&
+                                currentMenuSearch.selectedCabin===cabin && currentMenuSearch.selectedSector===sector;
+                            const viewerPaths=[];
+                            if (viewerContext) {
+                                for (const url of (menuViewerPhotoCandidates.get(viewKey) || photoCandidates(raw))) {
+                                    const path=menuPhotoOfficialPath(url);
+                                    // Do not skip a source the viewer might have shown but
+                                    // the exporter cannot safely copy.
+                                    if (!path) break;
+                                    if (!viewerPaths.includes(path)) viewerPaths.push(path);
+                                }
+                            }
+                            items.push({name:row.name, desc:row.desc, course:cleanMenuText(course || ''), paths:ownPaths, viewerPaths:viewerContext ? viewerPaths : null, viewKey:viewKey, selected:true});
+                        }
+                        (meal.selectionDetails || []).forEach((sel,i) => {
+                            (sel.mealCourses || []).forEach((course,courseIndex) => (course.items || []).forEach((item,itemIndex) => take(item, course.category, menuPhotoViewKey(request.fn,request.ymd,sector,cabin,mealIndex,i,'course',courseIndex,itemIndex,item))));
+                            const bread = Array.isArray(sel.breadDetails) && sel.breadDetails.length ? sel.breadDetails : (i === 0 ? meal.breadDetails || [] : []);
+                            bread.forEach((item,itemIndex) => take(item,'Bread',menuPhotoViewKey(request.fn,request.ymd,sector,cabin,mealIndex,i,'bread',0,itemIndex,item)));
+                        });
+                        if (items.length) groups.push({flight:request.fn,date:request.ymd,sector:sector,cabin:cabin,cabinName:menuPhotoCabinName(cabin,request.aircraft),service:cleanMenuText(meal.mealServiceName || 'Meal'),items:items,selected:true});
+                    });
+                    const snacks = [];
+                    const subs = leg.drySnack && leg.drySnack.category && leg.drySnack.category.subcategories;
+                    (subs || []).forEach(sub => (sub.items || []).forEach(raw => { const row=printItemFromRaw(raw); if (row) snacks.push({name:row.name,desc:row.desc,course:cleanMenuText(sub.name || 'Snacks'),paths:menuPhotoPaths(raw,cabin),selected:true}); }));
+                    if (snacks.length) groups.push({flight:request.fn,date:request.ymd,sector:sector,cabin:cabin,cabinName:menuPhotoCabinName(cabin,request.aircraft),service:'Snacks',items:snacks,selected:true});
+                });
+            });
+            return groups;
+        }
+        let menuPhotoSession = 0, menuPhotoUrls = [];
+        window.menuPhotoCleanup = function () { menuPhotoSession++; menuPhotoUrls.forEach(u => URL.revokeObjectURL(u)); menuPhotoUrls = []; };
+        async function openMenuPhotoPicker(requests) {
+            window.menuPhotoCleanup();
+            const session = ++menuPhotoSession;
+            openArchSub('<p class="text-sm">Preparing saved menus…</p>', 'Menu Images');
+            try {
+                const jobs = [];
+                requests.forEach((r,i) => (r.cabins || []).forEach(cabin => jobs.push({requestIndex:i,cabin:cabin})));
+                const results = await Promise.all(jobs.map(async j => {
+                    try { const v=await fetchMenuForPrinter(requests[j.requestIndex].fn,requests[j.requestIndex].ymd,j.cabin); return Object.assign({},j,{data:v.data,stale:v.isStale}); }
+                    catch (e) { return Object.assign({},j,{error:true}); }
+                }));
+                const body = archEl('ca-arch-sub-body');
+                if (session !== menuPhotoSession || !body || archEl('ca-arch-sub-title').textContent !== 'Menu Images') return;
+                const groups=menuPhotoGroups(requests,results.filter(x=>!x.error));
+                const failed=results.filter(x=>x.error).length, stale=results.some(x=>x.stale);
+                const cabins=Array.from(new Set(jobs.map(j=>j.cabin)));
+                const unavailableCabins=new Set(cabins.filter(c=>!results.some(r=>r.cabin===c && !r.error)));
+                const state={groups:groups,cabins:cabins,unavailableCabins:unavailableCabins,selectedCabins:new Set(cabins),failed:failed,stale:stale,outputs:[],photoCache:new Map(),filterFlight:'',filterSector:''};
+                menuPhotoSelection(state,session);
+            } catch(e) { const body=archEl('ca-arch-sub-body'); if (body && session === menuPhotoSession) body.textContent='Could not prepare the menus. Please try again.'; }
+        }
+        function menuPhotoVisible(state,g) {
+            return (!state.filterFlight || state.filterFlight === g.flight+'|'+g.date) && (!state.filterSector || state.filterSector === g.sector) && (!state.selectedCabins || state.selectedCabins.has(g.cabin));
+        }
+        function menuPhotoSelection(state,session) {
+            const body=archEl('ca-arch-sub-body');
+            if (!body || session !== menuPhotoSession) return;
+            const escape = rosterEsc;
+            function options(values, selected, allLabel) { return '<option value="">'+allLabel+'</option>'+values.map(v=>'<option value="'+escape(v[0])+'"'+(selected===v[0]?' selected':'')+'>'+escape(v[1])+'</option>').join(''); }
+            const flights=Array.from(new Set(state.groups.map(g=>g.flight+'|'+g.date))).map(k=>[k,'SQ '+k.replace('|',' · ')]);
+            const sectors=Array.from(new Set(state.groups.map(g=>g.sector))).map(k=>[k,k]);
+            const cabins=state.cabins || Array.from(new Set(state.groups.map(g=>g.cabin)));
+            body.innerHTML = '<p class="ca-mi-note">Choose services and dishes. Preparing photos needs an internet connection. Unavailable photos are labelled.</p>'
+                + '<div class="ca-mi-filters"><label>Flight<select id="ca-mi-filter-flight">'+options(flights,state.filterFlight,'All flights')+'</select></label><label>Sector<select id="ca-mi-filter-sector">'+options(sectors,state.filterSector,'All sectors')+'</select></label></div>'
+                + '<div class="ca-mi-group" role="group" aria-labelledby="ca-mi-cabins-title"><div id="ca-mi-cabins-title" class="ca-mi-cabins-title">Cabins</div>'+cabins.map(code=>{const g=state.groups.find(x=>x.cabin===code),label=g ? g.cabinName : menuPhotoCabinName(code,'');return '<label class="ca-mi-service"><input type="checkbox" data-mi-cabin="'+escape(code)+'" '+(state.selectedCabins.has(code)?'checked':'')+(g?'':' disabled')+'><span>'+escape(label)+(g?'':(state.unavailableCabins && state.unavailableCabins.has(code)?' · Menu unavailable':' · No matching services'))+'</span></label>';}).join('')+'</div>'
+                + (state.groups.length && !state.groups.some(g=>menuPhotoVisible(state,g)) ? '<p class="ca-mi-note">No meal services match this selection.</p>' : '')
+                + (state.failed ? '<p class="ca-mi-note">Some menus could not be loaded. Only available menus are shown.</p>' : '')
+                + (state.stale ? '<p class="ca-mi-note">Some saved menu data may be out of date.</p>' : '')
+                + (state.groups.length ? state.groups.map((g,gi) => !menuPhotoVisible(state,g) ? '' : '<section class="ca-mi-group"><label class="ca-mi-service"><input type="checkbox" data-mi-group="'+gi+'" '+(g.selected?'checked':'')+'><span><strong>'+escape(g.service)+'</strong><small>SQ '+escape(g.flight)+' · '+escape(g.date)+' · '+escape(g.sector)+' · '+escape(g.cabinName)+'</small></span></label>'
+                    + g.items.map((it,ii)=>'<label class="ca-mi-item"><input type="checkbox" data-mi-item="'+gi+':'+ii+'" '+(it.selected?'checked':'')+'><span>'+escape(it.name)+(it.course ? '<small>'+escape(it.course)+'</small>' : '')+'</span></label>').join('')+'</section>').join('') : '<p class="ca-mi-note">No meal services were found in the available menus.</p>')
+                + '<button type="button" class="ca-mi-primary" id="ca-mi-preview">Preview selected images</button>';
+            function sync() { const b=body.querySelector('#ca-mi-preview'); b.disabled=!state.groups.some(g=>menuPhotoVisible(state,g) && g.selected && g.items.some(i=>i.selected)); }
+            [['flight','filterFlight'],['sector','filterSector']].forEach(([id,key])=>body.querySelector('#ca-mi-filter-'+id).addEventListener('change',e=>{state[key]=e.target.value;menuPhotoSelection(state,session);body.querySelector('#ca-mi-filter-'+id).focus();}));
+            body.querySelectorAll('[data-mi-cabin]').forEach(el=>el.addEventListener('change',()=>{const code=el.dataset.miCabin;if(el.checked)state.selectedCabins.add(code);else state.selectedCabins.delete(code);menuPhotoSelection(state,session);const target=body.querySelector('[data-mi-cabin="'+code+'"]');if(target)target.focus();}));
+            body.querySelectorAll('[data-mi-group]').forEach(el=>el.addEventListener('change',()=>{const gi=Number(el.dataset.miGroup),g=state.groups[gi];g.selected=el.checked;g.items.forEach(i=>i.selected=el.checked);body.querySelectorAll('[data-mi-item^="'+gi+':"]').forEach(item=>{item.checked=el.checked;});el.indeterminate=false;sync();}));
+            body.querySelectorAll('[data-mi-item]').forEach(el=>el.addEventListener('change',()=>{const p=el.dataset.miItem.split(':').map(Number),g=state.groups[p[0]];g.items[p[1]].selected=el.checked;g.selected=g.items.some(i=>i.selected);const check=body.querySelector('[data-mi-group="'+p[0]+'"]');check.checked=g.selected;check.indeterminate=g.selected && g.items.some(i=>!i.selected);sync();}));
+            body.querySelectorAll('[data-mi-group]').forEach(el=>{const g=state.groups[Number(el.dataset.miGroup)];el.indeterminate=g.selected && g.items.some(i=>!i.selected);});
+            body.querySelector('#ca-mi-preview').addEventListener('click',()=>menuPhotoMakePreviews(state,session)); sync();
+        }
+        function menuPhotoOfficialPath(url) {
+            try {
+                const u=new URL(url);
+                if(u.origin==='https://inflightmenu.singaporeair.com' && !u.search && !u.hash) {
+                    const m=u.pathname.match(/^\/fabs\/IFE\/INFM\/(FCL|JCL|SCL|YCL)\/(HIGH|LOW)\/[A-Z]{2}\d{6}(?:-\d{3})?_(FCL|JCL|SCL|YCL)\.png$/i);
+                    if(m && m[1].toUpperCase()===m[3].toUpperCase()) return u.pathname;
+                }
+            } catch(e) {}
+            return '';
+        }
+        function menuPhotoObserved(item) {
+            const url=item.viewKey && menuViewedPhotoUrls.get(item.viewKey);
+            if (!url) return {paths:item.viewerPaths || item.paths,shown:false,verified:false};
+            const path=menuPhotoOfficialPath(url);
+            const match=path && item.paths.some(p=>p.toLowerCase()===path.toLowerCase());
+            // Once a photo has actually appeared for this exact viewer row, only
+            // that source is used; an unverified match is labelled in the PNG.
+            return {paths:path ? [path] : [],shown:true,verified:!!match};
+        }
+        // Keep this parser in sync with jpegSize in api/menu-photo.js. It reads
+        // dimensions before any browser decoder is given the image bytes.
+        function menuPhotoJpegSize(bytes) {
+            if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+            let p = 2, frame = null;
+            while (p < bytes.length) {
+                if (bytes[p++] !== 0xff) return null;
+                while (p < bytes.length && bytes[p] === 0xff) p++;
+                if (p >= bytes.length) return null;
+                const marker = bytes[p++];
+                if (marker === 0x00 || marker === 0xd8 || marker === 0xd9) return null;
+                if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+                if (p + 2 > bytes.length) return null;
+                const length = (bytes[p] << 8) | bytes[p + 1];
+                if (length < 2 || p + length > bytes.length) return null;
+                if ([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker)) {
+                    if (frame || length < 8) return null;
+                    const components = bytes[p + 7];
+                    if (components < 1 || components > 4 || length !== 8 + components * 3) return null;
+                    frame = { height: (bytes[p + 3] << 8) | bytes[p + 4], width: (bytes[p + 5] << 8) | bytes[p + 6] };
+                }
+                if (marker === 0xda) {
+                    if (!frame || length < 8 || p + length >= bytes.length) return null;
+                    const components = bytes[p + 2];
+                    if (components < 1 || components > 4 || length !== 6 + components * 2) return null;
+                    for (let i = bytes.length - 2; i >= p + length; i--) if (bytes[i] === 0xff && bytes[i + 1] === 0xd9) return frame;
+                    return null;
+                }
+                p += length;
+            }
+            return null;
+        }
+        async function menuPhotoLoad(paths, deadline) {
+            if (!navigator.onLine) return null;
+            for (const path of paths) {
+                // Both transports are constrained to the same official PNG path.
+                const match=String(path).match(/^\/fabs\/IFE\/INFM\/(FCL|JCL|SCL|YCL)\/(HIGH|LOW)\/[A-Z]{2}\d{6}(?:-\d{3})?_(FCL|JCL|SCL|YCL)\.png$/i);
+                if (!match || match[1].toUpperCase() !== match[3].toUpperCase()) continue;
+                for (const direct of [false,true]) {
+                    const remaining=deadline-Date.now(); if (remaining <= 0) return null;
+                    let obj='';
+                    try {
+                        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(direct ? 2500 : 8000,remaining));
+                        let response,blob;
+                        try {
+                            response=await fetch(direct ? 'https://inflightmenu.singaporeair.com'+path : '/api/menu-photo?path='+encodeURIComponent(path),{signal:controller.signal,credentials:'omit'});
+                            if (!response.ok || !/^image\/(?:png|jpeg)(?:\s*;|$)/i.test(response.headers.get('content-type') || '')) continue;
+                            const limit=4*1024*1024, declared=Number(response.headers.get('content-length') || 0);
+                            if (declared>limit) continue;
+                            if (response.body && response.body.getReader) {
+                                const reader=response.body.getReader(),chunks=[];let total=0,tooLarge=false;
+                                while (true) { const chunk=await reader.read();if(chunk.done)break;total+=chunk.value.byteLength;if(total>limit){tooLarge=true;await reader.cancel();break;}chunks.push(chunk.value); }
+                                if(tooLarge)continue; blob=new Blob(chunks);
+                            } else {
+                                if (!declared || declared>limit) continue;
+                                blob=await response.blob();
+                            }
+                        } finally { clearTimeout(timer); }
+                        if (blob.size<24 || blob.size>4*1024*1024) continue;
+                        const buffer=await blob.arrayBuffer(), bytes=new Uint8Array(buffer), head=new DataView(buffer);
+                        let dimensions, imageType;
+                        if (head.getUint32(0)===0x89504e47 && head.getUint32(4)===0x0d0a1a0a && head.getUint32(12)===0x49484452) {
+                            dimensions={width:head.getUint32(16),height:head.getUint32(20)}; imageType='image/png';
+                        } else {
+                            dimensions=menuPhotoJpegSize(bytes); if(dimensions) imageType='image/jpeg';
+                        }
+                        if (!dimensions) continue;
+                        if (!dimensions.width || !dimensions.height || dimensions.width*dimensions.height>16000000) continue;
+                        // The SQ URL or response MIME can say PNG while bytes are JPEG.
+                        obj=URL.createObjectURL(new Blob([buffer],{type:imageType}));
+                        const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=obj;});
+                        URL.revokeObjectURL(obj); obj='';
+                        if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 16000000) continue;
+                        return img;
+                    } catch(e) { if (obj) URL.revokeObjectURL(obj); }
+                }
+            }
+            return null;
+        }
+        function menuPhotoWrap(ctx, text, width) {
+            const words=String(text || '').split(/\s+/).filter(Boolean), lines=[]; let line='';
+            words.forEach(word=>{ let pending=word; while (ctx.measureText(pending).width>width && pending.length>1) { let i=1; while(i<pending.length && ctx.measureText(pending.slice(0,i+1)).width<=width)i++; if(line){lines.push(line);line='';} lines.push(pending.slice(0,i));pending=pending.slice(i); } const next=line ? line+' '+pending : pending; if(ctx.measureText(next).width>width && line){lines.push(line);line=pending;}else line=next; });
+            if(line)lines.push(line); return lines;
+        }
+        async function menuPhotoRender(group, items, images, unverified) {
+            unverified=unverified || [];
+            const width=1200, pad=44, gap=30, col=(width-2*pad-gap)/2, photoH=285, lineH=40, header=150, maxH=4500;
+            const measure=document.createElement('canvas').getContext('2d');
+            const cards=items.map((it,i)=>{measure.font='700 34px "Plus Jakarta Sans", sans-serif';const title=menuPhotoWrap(measure,it.name,col-24);measure.font='400 28px "Plus Jakarta Sans", sans-serif';const desc=menuPhotoWrap(measure,it.desc,col-24);const flag=!!(images[i] && unverified[i]);return {item:it,img:images[i],unverified:flag,title:title,desc:desc,height:photoH+52+(flag?32:0)+title.length*lineH+desc.length*36};});
+            const rows=[]; for(let i=0;i<cards.length;i+=2){const pair=cards.slice(i,i+2);rows.push({cards:pair,height:Math.max(...pair.map(c=>c.height))+24});}
+            const pages=[];let page=[],h=header;rows.forEach(row=>{if(row.height+header>maxH)throw new Error('A description is too long for one image.');if(page.length && h+row.height+50>maxH){pages.push(page);page=[];h=header;}page.push(row);h+=row.height;});if(page.length)pages.push(page);
+            const output=[];
+            for(let pi=0;pi<pages.length;pi++) {
+                const height=header+pages[pi].reduce((n,r)=>n+r.height,0)+36,canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const c=canvas.getContext('2d');
+                c.fillStyle='#fff';c.fillRect(0,0,width,height);c.fillStyle='#13243b';c.font='700 32px "Plus Jakarta Sans", sans-serif';c.fillText('SQ '+group.flight+'  ·  '+group.sector+'  ·  '+group.cabinName, pad,48,width-2*pad);c.font='700 28px "Plus Jakarta Sans", sans-serif';c.fillText(group.service+(pages.length>1?'  ·  '+(pi+1)+' / '+pages.length:''),pad,92,width-2*pad);c.fillStyle='#536174';c.font='400 20px "Plus Jakarta Sans", sans-serif';c.fillText(group.date+'  ·  Menu photos shown where available',pad,124,width-2*pad);
+                let y=header;
+                pages[pi].forEach(row=>{row.cards.forEach((card,j)=>{const x=pad+j*(col+gap);let ty=y+34;c.fillStyle='#13243b';c.font='700 34px "Plus Jakarta Sans", sans-serif';card.title.forEach(t=>{c.fillText(t,x+12,ty);ty+=lineH;});
+                    const photoY=y+card.title.length*lineH+12;c.fillStyle='#f3f4f5';c.fillRect(x,photoY,col,photoH);if(card.img){const ratio=Math.min(col/card.img.width,photoH/card.img.height),w=card.img.width*ratio,h=card.img.height*ratio;c.drawImage(card.img,x+(col-w)/2,photoY+(photoH-h)/2,w,h);}else{c.fillStyle='#596678';c.font='400 22px "Plus Jakarta Sans", sans-serif';c.fillText('Photo unavailable',x+16,photoY+photoH/2);}
+                    ty=photoY+photoH+32;if(card.unverified){c.fillStyle='#80570b';c.font='700 26px "Plus Jakarta Sans", sans-serif';c.fillText('Photo: viewer/dish/cabin unverified',x+12,ty,col-24);ty+=32;}c.fillStyle='#344257';c.font='400 28px "Plus Jakarta Sans", sans-serif';card.desc.forEach(t=>{c.fillText(t,x+12,ty);ty+=36;});});y+=row.height;});
+                const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not create the image.');
+                output.push({blob:blob,name:('SQ'+group.flight+'_'+group.date+'_'+group.sector+'_'+group.cabin+'_'+group.service+'_'+(pi+1)+'.png').replace(/[^A-Za-z0-9_.-]+/g,'_'),label:group.service+(pages.length>1?' '+(pi+1)+' / '+pages.length:'')+' · '+group.cabinName+' · '+group.sector,missing:pages[pi].reduce((n,r)=>n+r.cards.filter(c=>!c.img).length,0),unverified:pages[pi].reduce((n,r)=>n+r.cards.filter(c=>c.unverified).length,0)});
+            }
+            return output;
+        }
+        async function menuPhotoMakePreviews(state,session) {
+            const body=archEl('ca-arch-sub-body');body.innerHTML='<p class="ca-mi-note" role="status">Preparing images. This can take a moment…</p>';
+            try {
+                const chosen=state.groups.filter(g=>menuPhotoVisible(state,g) && g.selected && g.items.some(i=>i.selected));const outputs=[],deadline=Date.now()+30000;
+                const batches=chosen.map(group=>({group:group,items:group.items.filter(i=>i.selected),images:[],unverified:[]}));
+                const jobs=[]; batches.forEach(batch=>batch.items.forEach((item,i)=>jobs.push({batch:batch,item:item,index:i})));
+                let next=0;const inflight=new Map();
+                await Promise.all(Array.from({length:Math.min(6,jobs.length)},async()=>{while(next<jobs.length){
+                    const job=jobs[next++],observed=menuPhotoObserved(job.item),key=observed.paths.join('\n');
+                    let image=state.photoCache.get(key);
+                    if(!image && key){
+                        let promise=inflight.get(key);
+                        if(!promise){ promise=menuPhotoLoad(observed.paths,deadline); inflight.set(key,promise); }
+                        image=await promise;
+                        if(image)state.photoCache.set(key,image);
+                    }
+                    job.batch.images[job.index]=image || null;
+                    job.batch.unverified[job.index]=!!(image && (observed.shown ? !observed.verified : job.item.viewerPaths != null));
+                }}));
+                for(const batch of batches){if(session!==menuPhotoSession || archEl('ca-arch-sub').classList.contains('hidden'))return;outputs.push(...await menuPhotoRender(batch.group,batch.items,batch.images,batch.unverified));}
+                const used=new Set(); outputs.forEach(o=>{let name=o.name,n=2;while(used.has(name))name=o.name.replace(/\.png$/, '-'+(n++)+'.png');o.name=name;used.add(name);});
+                state.outputs=outputs;menuPhotoPreview(state,session);
+            }catch(e){body.innerHTML='<p class="ca-mi-note">Could not prepare the images: '+rosterEsc(String(e.message || e))+'</p><button type="button" id="ca-mi-back" class="ca-mi-secondary">Back to selection</button>';body.querySelector('#ca-mi-back').onclick=()=>menuPhotoSelection(state,session);}
+        }
+        function menuPhotoPreview(state,session) {
+            const body=archEl('ca-arch-sub-body');if(!body || session!==menuPhotoSession)return;
+            menuPhotoUrls.forEach(u=>URL.revokeObjectURL(u));
+            const urls=state.outputs.map(o=>URL.createObjectURL(o.blob)); menuPhotoUrls=urls;
+            body.innerHTML='<p class="ca-mi-note">Check photos before saving.</p>' + state.outputs.map((o,i)=>'<section class="ca-mi-group"><strong>'+rosterEsc(o.label)+'</strong><img class="ca-mi-preview" src="'+urls[i]+'" alt="Preview of '+rosterEsc(o.label)+(o.missing ? '; includes unavailable photos' : '')+(o.unverified ? '; includes unverified photos' : '')+'"><button type="button" class="ca-mi-secondary" data-mi-save="'+i+'">Save image</button></section>').join('')
+                + (state.outputs.length>1?'<button type="button" class="ca-mi-primary" id="ca-mi-save-all">Save all images</button>':'')+'<button type="button" class="ca-mi-secondary" id="ca-mi-edit">Change selection</button>';
+            body.querySelectorAll('[data-mi-save]').forEach(b=>b.addEventListener('click',()=>{const o=state.outputs[Number(b.dataset.miSave)];exportFile(o.blob,o.name);}));
+            const all=body.querySelector('#ca-mi-save-all');if(all)all.addEventListener('click',async()=>{const files=state.outputs.map(o=>new File([o.blob],o.name,{type:'image/png'}));if(navigator.share && navigator.canShare && navigator.canShare({files:files})){try{await navigator.share({files:files,title:'Menu images'});}catch(e){if(!e || e.name!=='AbortError')appAlert('Could not share all images. Save each image individually.');}}else appAlert('Your device cannot share these images together. Save each image individually.');});
+            body.querySelector('#ca-mi-edit').addEventListener('click',()=>{urls.forEach(u=>URL.revokeObjectURL(u));menuPhotoUrls=[];menuPhotoSelection(state,session);});
+            const first=body.querySelector('[data-mi-save]'); if(first) { try { first.focus({preventScroll:true}); } catch(e) { first.focus(); } }
         }
 
         function printHighlightProteins(name) {
@@ -22863,7 +23557,7 @@ SLOT|Special Lve others`;
                                 // a chip is a roster-saved menu: the viewer's
                                 // cycle button returns for its swaps (v1.45.9)
                                 currentMenuSearch.fromSearch = false;
-                                openMenuPrinter(f.fn, f.ymd, saved.cabinClasses);
+                                openMenuPrinter(f.fn, f.ymd, saved.cabinClasses, true);
                             }
                         } catch (e) {}
                     });
@@ -23251,7 +23945,8 @@ SLOT|Special Lve others`;
             }
         }
 
-        async function openMenuPrinter(flightNumber, date, cabinClasses) {
+        async function openMenuPrinter(flightNumber, date, cabinClasses, keepViewerReturn) {
+            if (!keepViewerReturn) printViewerReturn=null;
             currentMenuSearch.flightNumber = flightNumber;
             currentMenuSearch.date = date;
             currentMenuSearch.selectedCabins = cabinClasses;

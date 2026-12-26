@@ -37,6 +37,18 @@ const { R, boot, APP } = require('./_harness');
   w.localStorage.setItem('crewAssist.allFlights', '{}');
   content.querySelector('#ca-save-confirm').click();
   R.eq(JSON.stringify(archive()), JSON.stringify(original), 'changed roster refuses the whole save');
+  // Indexed batch matching preserves first-match semantics, including duplicates.
+  const dupe = [entry('first', '2026-12-10', 'FRA', 400), entry('second', '2026-12-10', 'FRA', 999)];
+  w.localStorage.setItem('crewAssist.archive', JSON.stringify(dupe));
+  const repeat = [entry('updated1', '2026-12-10', 'FRA', 450), entry('updated2', '2026-12-10', 'FRA', 460), entry('new1', '2026-12-09', 'JFK', 10), entry('new2', '2026-12-09', 'JFK', 11)];
+  R.eq(w.archiveSavePreview(repeat).map(x => x.kind).join(','), 'upd,upd,new,new', 'preview compares each payload against the original archive');
+  const saved = w.persistArchiveSaving(repeat, []);
+  R.eq(saved.fresh, 1, 'repeated new signature adds one entry');
+  R.eq(saved.updated, 3, 'repeated signatures update the first match');
+  R.eq(archive().map(x => x.id).join(','), 'updated2,second,new2', 'existing duplicate stays and first match receives each update');
+  w.localStorage.setItem('crewAssist.archive', JSON.stringify(dupe));
+  w.persistArchiveSaving([repeat[0]], [0]);
+  R.eq(archive().map(x => x.id).join(','), 'updated1', 'matching index respects selected removals');
   // A storage refusal must leave the old archive untouched.
   seed();
   const setItem = w.Storage.prototype.setItem;
