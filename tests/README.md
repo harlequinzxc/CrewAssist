@@ -14,6 +14,11 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.2:** The focused Menu Images browser workflow records canvas geometry
+for a multi-line title and a long description, checking photo and description
+alignment, the reserved warning slot, the complete description and a vertically
+centred missing-photo label. Rank comparison tests pin the approved button text.
+
 **v1.72.1:** The rank regression checks all five standard grouped rows,
 amounts, missing and unequal partner rates, toggling and unchanged archive.
 The focused Chromium comparison checks fit and absence of clipping at 320,
