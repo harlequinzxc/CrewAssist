@@ -620,3 +620,6 @@ currently available on the device for that period, including any override;
 they need not match rates that were later changed. Entries missing the date or
 complete sector inputs are not compared. Basic salary, archive totals and the
 profile are not changed.
+Equivalent male and female ranks appear together only if their available rates
+are equal. Unequal rates appear separately, never averaged; if one is missing, only the
+available rate is shown.

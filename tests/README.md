@@ -14,6 +14,12 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.1:** The rank regression checks all five standard grouped rows,
+amounts, missing and unequal partner rates, toggling and unchanged archive.
+The focused Chromium comparison checks fit and absence of clipping at 320,
+360, 390 and 430 pixels, including after resizing an open panel and
+enlarging text.
+
 **v1.72.0:** `rank-duty-regression.test.js` exercises the updated December
 PDF, invalidated cache, grouped airport changes including positioning, an
 unrelated-duty negative case, and read-only rank calculations with incomplete

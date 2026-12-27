@@ -7,7 +7,7 @@ const chromium = require('@sparticuz/chromium').default;
   const browser = await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});
   try {
     const page = await browser.newPage();
-    await page.evaluateOnNewDocument(() => { localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'})); localStorage.setItem('crewAssist.wnSeen','1.72.0'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1'); });
+    await page.evaluateOnNewDocument(() => { localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'})); localStorage.setItem('crewAssist.wnSeen','1.72.1'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1'); });
     await page.goto('http://127.0.0.1:8799/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => typeof openArchEntry === 'function');
     await page.evaluate(() => {
@@ -16,10 +16,28 @@ const chromium = require('@sparticuz/chromium').default;
     });
     await page.waitForSelector('#ca-rank-compare-btn');
     await page.evaluate(() => document.getElementById('ca-rank-compare-btn').click());
-    await page.select('#ca-rank-compare-select','LS');
     await new Promise(r=>setTimeout(r,400));
-    const result=await page.evaluate(() => {const p=document.getElementById('ca-rank-compare-panel'); const c=archRankComparison(loadArchive()[0]);return {height:p.getBoundingClientRect().height,expanded:document.getElementById('ca-rank-compare-btn').getAttribute('aria-expanded'),total:document.getElementById('ca-rank-compare-total').textContent,expected:formatMoney(2*c.rates.LS+30),unchanged:localStorage.getItem('crewAssist.archive')===window.__before,overflow:document.getElementById('ca-arch-sub-body').scrollWidth>document.getElementById('ca-arch-sub-body').clientWidth};});
-    assert(result.height>0 && result.expanded==='true' && result.total===result.expected && result.unchanged && !result.overflow,JSON.stringify(result));
+    for (const width of [320,360,390,430]) {
+      await page.setViewport({width,height:844,hasTouch:true});
+      await new Promise(r=>setTimeout(r,450));
+      const result=await page.evaluate(() => {
+        const p=document.getElementById('ca-rank-compare-panel'),body=document.getElementById('ca-arch-sub-body');
+        const c=archRankComparison(loadArchive()[0]);
+        const rows=Array.from(document.querySelectorAll('[data-ca-rank-row]'));
+        return {labels:rows.map(r=>r.querySelector('span').textContent),amount:rows[2].querySelector('strong').textContent,expected:formatMoney(2*c.rates.LS+30),
+          panel:p.getBoundingClientRect().height,content:p.firstElementChild.scrollHeight,expanded:document.getElementById('ca-rank-compare-btn').getAttribute('aria-expanded'),
+          unchanged:localStorage.getItem('crewAssist.archive')===window.__before,overflow:body.scrollWidth>body.clientWidth,
+          clipped:rows.some(r=>{const b=r.getBoundingClientRect(),a=r.querySelector('span').getBoundingClientRect(),v=r.querySelector('strong').getBoundingClientRect();return a.left<b.left-1||a.right>b.right+1||v.right>b.right+1||a.right>v.left+1||a.bottom>b.bottom+1||v.bottom>b.bottom+1;})};
+      });
+      assert.deepEqual(result.labels,['Jr. FS / Jr. FSS','FS / FSS','LS / LSS','CS / CSS','IFM']);
+      assert(result.panel>=result.content-1 && result.expanded==='true' && result.amount===result.expected && result.unchanged && !result.overflow && !result.clipped, width+': '+JSON.stringify(result));
+    }
+    await page.setViewport({width:320,height:844,hasTouch:true});
+    await page.evaluate(() => { document.documentElement.style.fontSize='125%'; });
+    await new Promise(r=>setTimeout(r,450));
+    assert(await page.evaluate(() => {const p=document.getElementById('ca-rank-compare-panel'),b=document.getElementById('ca-arch-sub-body');return p.getBoundingClientRect().height>=p.firstElementChild.scrollHeight-1 && b.scrollWidth<=b.clientWidth && Array.from(document.querySelectorAll('[data-ca-rank-row]')).every(r=>{const x=r.getBoundingClientRect(),s=r.querySelector('span').getBoundingClientRect(),v=r.querySelector('strong').getBoundingClientRect();return s.bottom<=x.bottom+1 && s.right<=v.left+1 && v.right<=x.right+1;});}),'larger text remains visible at 320px');
+    await page.evaluate(() => document.getElementById('ca-rank-compare-btn').click());
+    assert.equal(await page.$eval('#ca-rank-compare-btn',e=>e.getAttribute('aria-expanded')),'false');
     console.log('Rank comparison browser check passed');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});
