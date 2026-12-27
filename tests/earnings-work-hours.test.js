@@ -33,9 +33,9 @@ let historical={}; for(let i=0;i<720;i++){let y=2000+Math.floor(i/12),mo=i%12+1,
 historical['2026-12']=[f('100','SIN','KUL','2026-12-20','10:00','11:00')];
 let conversions=0,dep0=w.nfDepMs; w.nfDepMs=function(...args){conversions++;return dep0.apply(this,args)};
 w.archWorkHours('2026-12',historical); R.ok(conversions<10,'older roster records skip time zone conversions');w.nfDepMs=dep0;
-// Parse the owner's actual KUL turn followed by DPS layover; no hardcoded route.
+// Parse the earlier December roster: KUL turn followed by DPS layover.
 const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
-const pdf=await pdfjs.getDocument({data:new Uint8Array(fs.readFileSync(path.join(__dirname,'../docs/_reference_rosters/Dec 2026.pdf'))),disableFontFace:true}).promise;
+const pdf=await pdfjs.getDocument({data:new Uint8Array(fs.readFileSync(path.join(__dirname,'fixtures/Dec 2026 earlier.pdf'))),disableFontFace:true}).promise;
 const items=[]; for(let i=1;i<=pdf.numPages;i++){const p=await pdf.getPage(i); for(const it of (await p.getTextContent()).items) if(it.str.trim())items.push({str:it.str.trim(),x:it.transform[4],y:it.transform[5],page:i});}
 const parsed=w.rosterParse(items);w.upcomingRemember(parsed);
 const real=Object.values(w.loadAllFlights()).flat().filter(f=>['116','115','948','949'].includes(f.fn));

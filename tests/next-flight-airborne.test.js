@@ -1,10 +1,10 @@
-// Real roster regression: never retire an airborne leg by its departure date.
+// Earlier December roster regression: never retire an airborne leg by its departure date.
 const { R, boot, APP } = require('./_harness');
 const fs = require('fs');
 const path = require('path');
 (async () => {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const data = new Uint8Array(fs.readFileSync(path.join(__dirname, '../docs/_reference_rosters/Dec 2026.pdf')));
+  const data = new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures/Dec 2026 earlier.pdf')));
   const doc = await pdfjs.getDocument({ data, isEvalSupported:false, disableFontFace:true }).promise;
   const items = [];
   for (let i = 1; i <= doc.numPages; i++) {

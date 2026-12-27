@@ -608,3 +608,15 @@ Same NRT layover (arrive 21:55 Mon); the lunch window starts 12:30:
 ### On-demand yearly views (v1.68.0)
 
 The Work hours insight opens a monthly history using the existing `archWorkHours` and `archPreviousJobMinutes` calculations. Its year controls cycle only through years with nonempty stored flight or duty roster records, including duty-only years; empty keys and saved earnings alone do not qualify. If the selected year has no roster records, the nearest roster year opens (earlier on a tie); with fewer than two years, navigation is disabled. Missing or ambiguous roster data is not shown as zero; stored records do not prove full-month coverage. The bundled Singapore holiday table currently covers 2023–2027; office hours are unavailable when the relevant year is missing, or for January if the prior year needed for Saturday-in-lieu handling is missing. The app does not automatically fetch new holiday data. The Year summary uses the same selected-year saved COP and `archSalaryAgg` month set as the existing summary, and totals only usable monthly roster estimates. It states the number of available months and warns that coverage cannot be confirmed; COP is included in salary and the estimate may contain future scheduled flights. No allowance, salary, CPF, holiday or work-hours formulas change.
+
+
+### Saved-flight rank comparison
+
+The comparison is a read-only estimate, not a recalculation of the saved
+entry. For complete saved sector snapshots it sums each saved flight time
+times its saved multiplier times the selected rank rate for the flight date,
+then adds the saved turnaround bonus and meal allowance. Rates are the ones
+currently available on the device for that period, including any override;
+they need not match rates that were later changed. Entries missing the date or
+complete sector inputs are not compared. Basic salary, archive totals and the
+profile are not changed.

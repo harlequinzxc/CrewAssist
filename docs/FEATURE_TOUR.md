@@ -42,6 +42,8 @@ the only way a walk completes.
   capped at 300px wide) and never parks on top of the lit target.
 - **The lit target fits the viewport**: it is scrolled fully into view and
   never sits behind an edge.
+  On the main walk’s final Settings step, a bounded placement check repairs
+  late sheet movement; a user gesture stops the automatic correction.
 - **The counter** reads "N of M", so a skipped step carries its number
   forward without a visible hole.
 - **Escape** ends the walk (a skip). **Tab** is trapped inside the tooltip.
