@@ -42,6 +42,16 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.1 — all ranks at once:** The owner requested replacing the clipped
+rank dropdown with all estimates shown in a list. Junior, FS/FSS, LS/LSS and
+CS/CSS share rows only when both available rates match; different or missing
+rates appear separately (a missing rate is omitted), and IFM remains its own row. The expandable panel uses
+a responsive grid transition so its content is not clipped when width or text
+size changes. This remains a read-only, flight-allowance estimate.
+Validation: 28/28 regression suites, 601/601 Chromium smoke checks, plus
+the focused comparison at 320–430px and enlarged text. Census: 1,601,731
+bytes, 3 inline scripts plus Lucide, 743 named functions.
+
 **v1.72.0 — final tour positioning:** The owner approved fixing the
 pre-existing final-step Settings race. The main walk's closer makes bounded
 350ms and 800ms placement checks after opening the sheet; wheel, pointer and
