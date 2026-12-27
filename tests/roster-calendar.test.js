@@ -443,7 +443,7 @@ const synthItems = [].concat(
     // allFlights store (v1.39.0 hotfix 4) carry fly days the store has no
     // legs for. The old line blamed the roster; the fix names the real
     // cause and the remedy. Both sides pinned on the real Oct 2025 PDF.
-    R.ok(src.includes('const eraGap = !stLeg[mkLeg] || !stLeg[mkLeg].length;') && src.includes('re-attach its PDF to rebuild them') && src.includes("'Flying duty \u2014 the roster printed no leg times for this day.'"), 'v1.45.50: the fly-day fallback splits on the store\u2019s own month - the storage-era gap names itself and its remedy, the real parse gap keeps the honest roster line');
+    R.ok(src.includes('const eraGap = !stLeg[mkLeg] || !stLeg[mkLeg].length;') && src.includes('re-attach its PDF to rebuild them') && src.includes('Flight details could not be linked to this duty.'), 'v1.45.50: the fly-day fallback splits on the store\u2019s own month - the storage-era gap names itself and its remedy, the real parse gap keeps the honest roster line');
     {
         const lgKey = 'crewAssist.dutyDays';
         const lgBefore = w.localStorage.getItem(lgKey);
@@ -494,7 +494,7 @@ const synthItems = [].concat(
       w.eval('rosterCalSelect("2025-10-14")');
       await wait(250);
       egDet = d.getElementById('ca-rc-detail').textContent.replace(/\s+/g, ' ');
-      R.ok(egDet.indexOf('no leg times') >= 0 && egDet.indexOf('saved before the calendar') < 0, 'a month that DOES hold flights keeps the honest parse-gap line for a legless day');
+      R.ok(egDet.indexOf('Flight details could not be linked') >= 0 && egDet.indexOf('saved before the calendar') < 0, 'a month that DOES hold flights keeps the honest parse-gap line for a legless day');
     }
     // a saved duty offers its earnings entry from the detail section
     w.eval("persistArchive([{ id: 'e1', savedAt: new Date().toISOString(), monthKey: '2026-10', sectorDate: '2026-10-29', flightType: 'Layover', stationDisplay: 'HKT', amount: 318.55 }])");
@@ -857,14 +857,14 @@ const synthItems = [].concat(
     const seg2 = novRow ? Array.from(novRow.querySelectorAll('.ca-rc-pill')) : [];
     R.ok(seg2.length === 1 && seg2[0].getAttribute('style').indexOf('calc(0 * 100% / 7)') >= 0, 'a run wrapped from October continues flush from the left edge');
     R.ok(seg2[0].getAttribute('style').indexOf('0 999px 999px 0') >= 0, '…and rounds off at its true end on 2 Nov');
-    R.ok(d.getElementById('ca-rc-detail').textContent.indexOf('no leg times') >= 0, 'a duty day with no parsed legs says so honestly');
+    R.ok(d.getElementById('ca-rc-detail').textContent.indexOf('Flight details could not be linked') >= 0, 'a duty day with no parsed legs says so honestly');
     // a fly day the parser never timed says so honestly; a no-duty today keeps its bar
     d.getElementById('ca-rc-prev').click();
     await wait(500);
     const cells = Array.from(d.querySelectorAll('.ca-rc-day[data-ymd]'));
     cells.find(c => c.getAttribute('data-ymd') === '2026-10-08').click();
     await wait(200);
-    R.ok(d.getElementById('ca-rc-detail').textContent.indexOf('no leg times') >= 0, 'a fly day without parsed legs says so honestly');
+    R.ok(d.getElementById('ca-rc-detail').textContent.indexOf('Flight details could not be linked') >= 0, 'a fly day without parsed legs says so honestly');
     const todayCell = cells.find(c => c.getAttribute('data-ymd') === String(w.eval('todayLocalYMD()')));
     R.ok(todayCell && !!todayCell.querySelector('.ca-rc-bar.is-today'), 'the today bar shows on whatever kind of day today is');
     const w1 = d.querySelectorAll('#ca-rc-grid .relative.grid')[1];

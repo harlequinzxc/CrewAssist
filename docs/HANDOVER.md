@@ -42,6 +42,34 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.0 — final tour positioning:** The owner approved fixing the
+pre-existing final-step Settings race. The main walk's closer makes bounded
+350ms and 800ms placement checks after opening the sheet; wheel, pointer and
+touch gestures stop the automatic correction. The tour text, targets, glide
+and stage revert are unchanged. `tests/smoke/tour-settings-position.js`
+reproduces a late scroll reset: the prior build fails, this build fits the
+ring and tip, and a deliberate gesture prevents the correction.
+Full regression battery: 28/28 suites. Full Chromium smoke: 601/601;
+focused browser checks: tour positioning,
+rank comparison, salary chart 28/28, menu-photo export 56/56. The baseline
+late-scroll regression fails before the fix. Inline census: 1,600,883 bytes,
+3 inline scripts plus Lucide, 742 named function declarations.
+
+
+**v1.72.0 — roster airport changes and rank comparison:** With the owner's
+updated December 2026 roster, an operating flight into one airport and a return
+from another shared a parsed duty key but the calendar walk stopped at the
+airport mismatch. It now accepts a mismatch when both recorded flight days
+share that duty key and contain their respective flight numbers, including positioning sectors.
+Without a matching group an airport mismatch is not guessed. Import invalidates
+calendar leg and earnings caches. Missing links no longer blame the PDF.
+Saved-flight details offer a read-only rank estimate only for complete sector
+snapshots and a known flight date. It uses the device rate period, saved
+sector times and multipliers, plus saved meal and turnaround amounts; it does
+not alter the archive or profile. Rates changed after an old snapshot are not
+recoverable and the UI identifies this as an estimate. Updated Dec/Jan/Feb
+reference PDFs were sourced from origin/main.
+
 **v1.71.6 — Simpler Menu Images preview:** Owner confirmed photos are
 working and asked to remove the temporary diagnostic and replace the text above
 the previews with one short line. The preview now says “Check photos before

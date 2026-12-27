@@ -14,6 +14,14 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.0:** `rank-duty-regression.test.js` exercises the updated December
+PDF, invalidated cache, grouped airport changes including positioning, an
+unrelated-duty negative case, and read-only rank calculations with incomplete
+snapshots rejected. The calendar suite retains its historical positioning
+fixture and tests the non-blaming missing-link wording.
+The focused Chromium tour-position check forces a late Settings scroll and
+checks the ring and tooltip fit, then verifies a user gesture cancels repair.
+
 **v1.71.6:** The temporary diagnostic was removed after the owner confirmed
 the photo fix. The focused photo workflow checks the single short preview note,
 absence of diagnostic UI, accessible unavailable/unverified descriptions,
