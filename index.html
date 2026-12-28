@@ -3514,7 +3514,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.12'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.14'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3536,6 +3536,17 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.14', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Online menus remain usable when offline storage fails.' },
+                { c: 'fix', t: 'Incomplete saved earnings and unreadable imports are identified.' },
+                { c: 'imp', t: 'Roster reviews show changes and saved entry details.' },
+                { c: 'imp', t: 'Calculator fields identify their source and menu dates are confirmed.' }
+            ] },
+            { v: '1.72.13', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Backup export reports storage and delivery failures.' },
+                { c: 'fix', t: 'Expired menu cleanup retries after storage failures.' },
+                { c: 'imp', t: 'Accessibility checks cover more app screens.' }
+            ] },
             { v: '1.72.12', d: '2026-09-15', items: [
                 { c: 'fix', t: 'Clear All Data reports storage failures.' },
                 { c: 'imp', t: 'Backup restore works with keyboard controls.' },
@@ -5193,7 +5204,11 @@
 
                 if (devTapCount >= 10) {
                     appDevMode = !appDevMode;
-                    localStorage.setItem('crewAssist.devMode', appDevMode ? 'true' : 'false');
+                    try {
+                        const value = appDevMode ? 'true' : 'false';
+                        localStorage.setItem('crewAssist.devMode', value);
+                        if (localStorage.getItem('crewAssist.devMode') !== value) throw new Error('Storage verification failed');
+                    } catch (e) { appAlert('Developer mode changed for now, but could not be saved on this device.'); }
                     const pane = document.getElementById('settings-developer');
                     const resetPill = document.getElementById('btn-dev-reset');
                     if (appDevMode) {
@@ -5857,7 +5872,8 @@
                 try {
                     localStorage.setItem('crewAssist.hideWhatsNew', APP_VERSION);
                     localStorage.setItem('crewAssist.wnSeen', APP_VERSION);
-                } catch (e) {}
+                    if (localStorage.getItem('crewAssist.hideWhatsNew') !== APP_VERSION || localStorage.getItem('crewAssist.wnSeen') !== APP_VERSION) throw new Error('Storage verification failed');
+                } catch (e) { appAlert('Your What’s New choice could not be saved. It may appear again.'); }
             }
             if (!backdrop) return;
             backdrop.classList.add('opacity-0');
@@ -6836,13 +6852,22 @@
             Object.keys(store).forEach((mk) => (store[mk] || []).forEach((f) => {
                 if (f && f.fn && f.ymd && nfFlightEnded(f, Date.now())) gone.push('SQ' + f.fn + ':' + f.ymd + ':');
             }));
-            const drop = [];
-            for (let i = 0; i < localStorage.length; i++) {
-                const k = localStorage.key(i);
-                if (k && gone.some((pre) => k.indexOf(pre) === 0)) drop.push(k);
-            }
-            drop.forEach((k) => localStorage.removeItem(k));
-            try { localStorage.setItem(UP_KEY, JSON.stringify(pruned)); } catch (e) {}
+            let cacheCleared = true;
+            try {
+                const drop = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && gone.some((pre) => k.indexOf(pre) === 0)) drop.push(k);
+                }
+                drop.forEach((k) => {
+                    try { localStorage.removeItem(k); if (localStorage.getItem(k) !== null) cacheCleared = false; }
+                    catch (e) { cacheCleared = false; }
+                });
+            } catch (e) { cacheCleared = false; }
+            // Keep ended flights in the stored list for another sweep when a
+            // menu could not be removed. upcomingList already hides landed
+            // flights, and a future sweep can retry the cleanup.
+            if (cacheCleared) { try { localStorage.setItem(UP_KEY, JSON.stringify(pruned)); } catch (e) {} }
             refreshNextFlightUi();
         }
         // round 17 (owner order): a suggested alarm that has already rung
@@ -11628,6 +11653,17 @@ SLOT|Special Lve others`;
             return lines;
         }
 
+        // A compact, animated disclosure that keeps hidden controls inert.
+        function bindInlineDisclosures(root) {
+            root.querySelectorAll('[data-inline-toggle]').forEach((button) => button.addEventListener('click', () => {
+                const panel = button.nextElementSibling;
+                if (!panel) return;
+                const open = button.getAttribute('aria-expanded') !== 'true';
+                button.setAttribute('aria-expanded', String(open));
+                panel.inert = !open;
+                panel.classList.toggle('is-open', open);
+            }));
+        }
         function renderRosterConfirm(parsed, fileName, displayMonth, oldByMonth) {
             const tripsOk = parsed.trips.filter(t => t.ok);
             const flagged = parsed.trips.filter(t => !t.ok);
@@ -11639,16 +11675,17 @@ SLOT|Special Lve others`;
             // v1.44.0: the what-changed line rides the same card, right under
             // the summary — silent on a first import, one line per replaced
             // month otherwise
-            rosterImportDiffLines(oldByMonth || {}, parsed.days).forEach((l) => lines.push(rosterEsc(l)));
+            const changes = rosterImportDiffLines(oldByMonth || {}, parsed.days);
             if ((parsed.reconcileMonths || []).some(m => loadArchive().some(e => e.monthKey === m))) {
                 lines.push('Saved earnings may be out of date. Calculate all and review the save to update them.');
             }
             // v1.32.1: flag lines carry the trip's date to the day and year,
             // same as the paxing note — the crew can find the duty on the
             // paper roster before deciding what to do about it.
+            const attention = [];
             flagged.forEach(t => {
                 const fd = rosterShortDate((t.sectors[0] || {}).depDate, true);
-                lines.push(`<i data-lucide="alert-triangle" class="inline-block w-3.5 h-3.5 align-[-2px] mr-1 text-amber-600 dark:text-amber-400" aria-hidden="true"></i>${rosterEsc(t.sectors.map(s => s.dep + '–' + s.arr).join(' '))}${fd ? ' (' + rosterEsc(fd) + ')' : ''} — ${rosterEsc(t.reason || 'Unable to read trip')}; not built.`);
+                attention.push(`<i data-lucide="alert-triangle" class="inline-block w-3.5 h-3.5 align-[-2px] mr-1 text-amber-600 dark:text-amber-400" aria-hidden="true"></i>${rosterEsc(t.sectors.map(s => s.dep + '–' + s.arr).join(' '))}${fd ? ' (' + rosterEsc(fd) + ')' : ''} — ${rosterEsc(t.reason || 'Unable to read trip')}; not built.`);
             });
             // v1.32.1: positioning trips BUILD (paxing) instead of refusing —
             // say so, date them (the crew can find the duty on the paper
@@ -11670,7 +11707,9 @@ SLOT|Special Lve others`;
             }).join('');
             const html = `
                 ${lines.map(l => `<p class="mb-1">${l}</p>`).join('')}
-                ${listHtml ? `<div class="mt-2 text-xs roster-trip-list"><button type="button" class="roster-trip-toggle min-h-[44px] font-bold text-left" aria-expanded="false">View ${tripsOk.length} trip${tripsOk.length === 1 ? '' : 's'} from roster</button><div class="roster-trip-panel" inert><div><div class="space-y-1.5 pb-1">${listHtml}</div></div></div></div>` : ''}
+                ${attention.length ? `<div class="mt-2 text-xs roster-attention-list"><button type="button" data-inline-toggle class="roster-trip-toggle min-h-[44px] font-bold text-left" aria-expanded="true">Needs attention: ${flagged.length} trip${flagged.length === 1 ? '' : 's'} not built</button><div class="roster-trip-panel is-open"><div><div class="pb-1">${attention.map(l => `<p class="mb-1">${l}</p>`).join('')}</div></div></div></div>` : ''}
+                ${changes.length ? `<div class="mt-2 text-xs roster-change-list"><button type="button" data-inline-toggle class="roster-trip-toggle min-h-[44px] font-bold text-left" aria-expanded="false">Changes (${changes.length} month${changes.length === 1 ? '' : 's'})</button><div class="roster-trip-panel" inert><div><div class="pb-1">${changes.map(l => `<p class="mb-1">${rosterEsc(l)}</p>`).join('')}</div></div></div></div>` : ''}
+                ${listHtml ? `<div class="mt-2 text-xs roster-trip-list"><button type="button" data-inline-toggle class="roster-trip-toggle min-h-[44px] font-bold text-left" aria-expanded="false">View ${tripsOk.length} trip${tripsOk.length === 1 ? '' : 's'} from roster</button><div class="roster-trip-panel" inert><div><div class="space-y-1.5 pb-1">${listHtml}</div></div></div></div>` : ''}
                 <div class="flex gap-2 mt-3">
                     <button type="button" class="roster-build-btn flex-1 py-2.5 rounded-full border border-black/10 dark:border-white/15 text-xs font-bold uppercase tracking-wide active:scale-95 transition-transform inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none">
                         <i data-lucide="hammer" class="w-3.5 h-3.5"></i>Build cards
@@ -11684,14 +11723,7 @@ SLOT|Special Lve others`;
                 </button>`;
             addMessage('bot', html, true);
             const bubble = document.getElementById('chat-container').lastElementChild;
-            const tripToggle = bubble.querySelector('.roster-trip-toggle');
-            if (tripToggle) tripToggle.addEventListener('click', () => {
-                const panel = bubble.querySelector('.roster-trip-panel');
-                const open = tripToggle.getAttribute('aria-expanded') !== 'true';
-                tripToggle.setAttribute('aria-expanded', String(open));
-                panel.inert = !open;
-                panel.classList.toggle('is-open', open);
-            });
+            bindInlineDisclosures(bubble);
             const buildBtn = bubble.querySelector('.roster-build-btn');
             const discardBtn = bubble.querySelector('.roster-discard-btn');
             const calcAllBtn = bubble.querySelector('.roster-calc-all-btn');
@@ -12064,6 +12096,31 @@ SLOT|Special Lve others`;
             }, 600);
         }
 
+        // Field origins describe only values actually supplied, never defaults.
+        // A changed value loses its old attribution even when a date cascades.
+        function calcFieldSource(el, source) {
+            if (!el || !el.id) return;
+            const anchor = el.type === 'hidden' ? document.getElementById(el.id + '-btn') : el;
+            if (!anchor || !anchor.parentNode) return;
+            let note = document.getElementById(el.id + '-source');
+            if (!source || !String(el.value || '').trim()) {
+                if (note) { note.remove(); const ids = (anchor.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== el.id + '-source'); if (ids.length) anchor.setAttribute('aria-describedby', ids.join(' ')); else anchor.removeAttribute('aria-describedby'); }
+                return;
+            }
+            if (!note) {
+                note = document.createElement('span');
+                note.id = el.id + '-source';
+                note.className = 'block ca-micro text-gray-500 dark:text-gray-400';
+                if (/-ifa-t\d+$/.test(el.id)) note.classList.add('ifa-time-source');
+                anchor.insertAdjacentElement('afterend', note);
+            }
+            note.textContent = source;
+            if (note.classList.contains('ifa-time-source')) note.classList.toggle('hidden', anchor.classList.contains('hidden'));
+            const ids = (anchor.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+            if (!ids.includes(note.id)) ids.push(note.id);
+            anchor.setAttribute('aria-describedby', ids.join(' '));
+        }
+
         function rosterPrefillCard(id, trip, localOnly) {
             const q = (suf) => document.getElementById(`${id}-${suf}`);
             // v1.33.2 (owner report): the earnings schedule model follows the
@@ -12122,6 +12179,8 @@ SLOT|Special Lve others`;
                 if (s.paxing) { const px = q(`ifa-px${k}`); if (px && !px.checked) { px.checked = true; px.dispatchEvent(new Event('change', { bubbles: true })); } }
                 const blk = document.querySelector(`#${id}-ifa-sectors [data-ifa-sector="${k}"]`);
                 if (blk) {
+                    const scheduleSource = s.source || (trip.natural ? 'Source unavailable' : 'From roster');
+                    [['arr-airport', s.arr], ['arr-ymd', s.arrDate], ['arr-hm', s.staHm], ['dep-ymd', s.depDate], ['dep-hm', s.stdHm]].forEach(([key, value]) => { if (value) blk.setAttribute('data-source-' + key, scheduleSource); });
                     if (s.dep) blk.setAttribute('data-dep-airport', s.dep);
                     if (s.arr) blk.setAttribute('data-arr-airport', s.arr);
                     // v1.38.0 (A2): the roster's printed times ride along so
@@ -12182,6 +12241,25 @@ SLOT|Special Lve others`;
                     }
                 });
             }
+            trip.sectors.forEach((s, i) => {
+                const k = i + 1;
+                const entered = trip.natural ? 'Entered in command' : 'From roster';
+                calcFieldSource(q(`ifa-fn${k}`), entered);
+                calcFieldSource(q(`ifa-d${k}`), entered);
+                calcFieldSource(q(`ifa-t${k}`), s.source || (trip.natural ? 'Source unavailable' : 'From roster'));
+            });
+            lmaSts.forEach((st, i) => {
+                const k = i + 1;
+                const sourceIn = st.sourceIn || (trip.natural ? 'Source unavailable' : 'From roster');
+                const sourceOut = st.sourceOut || (trip.natural ? 'Source unavailable' : 'From roster');
+                calcFieldSource(q(`lma-iata${k}`), sourceIn);
+                calcFieldSource(q(`lma-afn${k}`), trip.natural ? 'Entered in command' : 'From roster');
+                calcFieldSource(q(`lma-dfn${k}`), trip.natural ? 'Entered in command' : 'From roster');
+                calcFieldSource(q(`lma-a${k}`), sourceIn);
+                calcFieldSource(q(`lma-at${k}`), sourceIn);
+                calcFieldSource(q(`lma-d${k}`), trip.natural ? 'Entered in command' : sourceOut);
+                calcFieldSource(q(`lma-dt${k}`), sourceOut);
+            });
             if (localOnly) {
                 const root = q('btn-calc') && q('btn-calc').closest('[data-calc-card]');
                 if (root) syncCalcUiCard(root);
@@ -12308,7 +12386,7 @@ SLOT|Special Lve others`;
                 return { fn: p.fn, depDate: p.ymd, arrDate: inf ? (inf.staYmd || '') : '',
                     dep: inf ? inf.dep : '', arr: inf ? inf.arr : '',
                     stdHm: inf ? inf.std : '', staHm: inf ? inf.sta : '',
-                    ftHm: inf ? (inf.ft || '') : '', paxing: false };
+                    ftHm: inf ? (inf.ft || '') : '', source: inf ? inf.source : '', paxing: false };
             });
             const known = infos.filter(Boolean);
             let type = '';
@@ -12334,10 +12412,10 @@ SLOT|Special Lve others`;
             for (let k = 0; k + 1 < secs.length; k++) {
                 if (secs[k].arr && secs[k].arr !== 'SIN' && secs[k].arr === secs[k + 1].dep) {
                     stations.push({ code: secs[k].arr, inFn: secs[k].fn, inDate: secs[k].arrDate, inTime: secs[k].staHm,
-                        outFn: secs[k + 1].fn, outDate: secs[k + 1].depDate, outTime: secs[k + 1].stdHm });
+                        outFn: secs[k + 1].fn, outDate: secs[k + 1].depDate, outTime: secs[k + 1].stdHm, sourceIn: secs[k].source, sourceOut: secs[k + 1].source });
                 }
             }
-            return { type, sectors: secs, stations };
+            return { type, sectors: secs, stations, natural: true };
         }
         function natChooserBubble(text, buttons) {
             // buttons: [{ label, icon, gold, act }] — the pair retires the moment
@@ -12365,7 +12443,7 @@ SLOT|Special Lve others`;
             let needOnline = false;
             for (const p of cmd.pairs) {
                 const r = natRosterInfo(p.fn, p.ymd);
-                if (r) infos.push(r);
+                if (r) infos.push(Object.assign({}, r, { source: 'From roster' }));
                 else { infos.push(null); needOnline = true; }
             }
             if (needOnline && navigator.onLine && (cmd.mode !== 'menu')) {
@@ -12375,14 +12453,14 @@ SLOT|Special Lve others`;
                     if (infos[k]) continue;
                     const r = await natResolveOnline(cmd.pairs[k].fn, cmd.pairs[k].ymd);
                     if (r && r.off) opsOffHit = true;
-                    if (r && !r.unpublished && !r.error) infos[k] = r;
+                    if (r && !r.unpublished && !r.error) infos[k] = Object.assign({}, r, { source: 'From SQ schedule' });
                 }
                 if (opsOffHit) addBotMessage(rosterEsc(sqOpsLine()));
             }
             const stillMissing = infos.filter(Boolean).length < cmd.pairs.length;
             // --- menu: straight to the flight's menus ---
             if (cmd.mode === 'menu') {
-                if (cmd.pairs.length === 1) { openNextFlightMenus(cmd.pairs[0].fn, cmd.pairs[0].ymd, null, cmd.cabins); return; }
+                if (cmd.pairs.length === 1) { natChooserBubble('Open menu for <b>' + label + '</b>?', [{ label: 'Open menu', icon: 'utensils', gold: true, act: () => openNextFlightMenus(cmd.pairs[0].fn, cmd.pairs[0].ymd, null, cmd.cabins) }]); return; }
                 natChooserBubble('Which leg\u2019s menu?', cmd.pairs.map((p) => ({ label: natPairLabel(p), icon: 'utensils', gold: false, act: () => openNextFlightMenus(p.fn, p.ymd, null, cmd.cabins) })));
                 return;
             }
@@ -12535,13 +12613,12 @@ SLOT|Special Lve others`;
             shutter.style.height = '100vh';
 
             setTimeout(() => {
-                if (isDark) {
-                    document.documentElement.classList.remove('dark');
-                    localStorage.setItem('crewAssist.theme', 'light');
-                } else {
-                    document.documentElement.classList.add('dark');
-                    localStorage.setItem('crewAssist.theme', 'dark');
-                }
+                const theme = isDark ? 'light' : 'dark';
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+                try {
+                    localStorage.setItem('crewAssist.theme', theme);
+                    if (localStorage.getItem('crewAssist.theme') !== theme) throw new Error('Storage verification failed');
+                } catch (e) { appAlert('Theme changed for now, but could not be saved on this device.'); }
 
                 // Re-render lucide icons immediately for theme buttons if needed
                 // It's handled by CSS (hidden dark:block) so no JS needed
@@ -12643,7 +12720,10 @@ SLOT|Special Lve others`;
         // any tap the highlight mirrors the resolved (OS-following) state.
         function setMotionPref(pref) {
             if (pref !== 'reduced' && pref !== 'full') return;
-            try { localStorage.setItem('crewAssist.motion', pref); } catch (e) {}
+            try {
+                localStorage.setItem('crewAssist.motion', pref);
+                if (localStorage.getItem('crewAssist.motion') !== pref) throw new Error('Storage verification failed');
+            } catch (e) { appAlert('Motion preference could not be saved on this device.'); }
             applyMotionClass();
             renderMotionRow();
         }
@@ -12833,7 +12913,7 @@ SLOT|Special Lve others`;
             if (!card) return;
             const isDefault = calcUiMode === 'default';
             const isManual = calcUiMode === 'manual';
-            card.querySelectorAll('.ifa-time-input, .ifa-t-label').forEach((el) => el.classList.toggle('hidden', isDefault));
+            card.querySelectorAll('.ifa-time-input, .ifa-t-label, .ifa-time-source').forEach((el) => el.classList.toggle('hidden', isDefault));
             card.querySelectorAll('.ifa-us-field').forEach((el) => el.classList.toggle('hidden', isDefault));
             card.querySelectorAll('.lma-iata-field, .lma-time-field').forEach((el) => el.classList.toggle('hidden', isDefault));
             card.querySelectorAll('.ifa-fetch-btn').forEach((el) => el.classList.toggle('hidden', isManual));
@@ -12865,7 +12945,10 @@ SLOT|Special Lve others`;
             if (mode === 'advanced' && !appDevMode) mode = 'default';
             calcUiMode = mode;
             if (persist !== false) {
-                try { localStorage.setItem('crewAssist.calcUi', calcUiMode); } catch (e) {}
+                try {
+                    localStorage.setItem('crewAssist.calcUi', calcUiMode);
+                    if (localStorage.getItem('crewAssist.calcUi') !== calcUiMode) throw new Error('Storage verification failed');
+                } catch (e) { appAlert('Calculator interface changed for now, but could not be saved on this device.'); }
             }
             syncCalcUiPills();
             syncCalcUiAll();
@@ -15835,6 +15918,12 @@ SLOT|Special Lve others`;
 
             const containerNode = document.getElementById(`${id}-btn-calc`).closest('.glass-bubble');
             if (containerNode) {
+                const markChangedSource = (event) => {
+                    const field = event.target;
+                    if (field && field.id && /-(?:ifa-(?:fn|d|t)|lma-(?:iata|afn|dfn|a|at|d|dt))\d+$/.test(field.id) && (event.isTrusted || document.getElementById(field.id + '-source'))) calcFieldSource(field, event.isTrusted ? 'Entered manually' : 'Changed — check source');
+                };
+                containerNode.addEventListener('input', markChangedSource);
+                containerNode.addEventListener('change', markChangedSource);
                 containerNode.addEventListener('input', validateInputs);
                 containerNode.addEventListener('change', validateInputs);
                 containerNode.addEventListener('input', staleEditListener);
@@ -15858,6 +15947,7 @@ SLOT|Special Lve others`;
 
             const setVal = (el, val, fire) => {
                 if (!el || val == null || val === '') return;
+                if (String(el.value) !== String(val)) calcFieldSource(el, 'Changed — check source');
                 el.value = val;
                 syncDateBtn(el);
                 if (fire) el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -15895,6 +15985,7 @@ SLOT|Special Lve others`;
                         setVal(document.getElementById(`${id}-lma-iata${i}`), aCard.getAttribute('data-arr-airport'), true);
                         setVal(document.getElementById(`${id}-lma-a${i}`), aCard.getAttribute('data-arr-ymd'), false);
                         setVal(document.getElementById(`${id}-lma-at${i}`), aCard.getAttribute('data-arr-hm'), true);
+                        [['iata', 'arr-airport'], ['a', 'arr-ymd'], ['at', 'arr-hm']].forEach(([field, key]) => { if (aCard.getAttribute('data-' + key)) calcFieldSource(document.getElementById(`${id}-lma-${field}${i}`), aCard.getAttribute('data-source-' + key) || 'Source unavailable'); });
                         const stationApt = aCard.getAttribute('data-arr-airport') || '';
                         const nextDepApt = bCard ? (bCard.getAttribute('data-dep-airport') || '') : '';
                         const nextTyped = ((document.getElementById(`${id}-ifa-d${i + 1}`) || {}).value || '').trim();
@@ -15903,6 +15994,9 @@ SLOT|Special Lve others`;
                         if (bCard && depYmd && depHm && (!nextDepApt || !stationApt || nextDepApt === stationApt)) {
                             setVal(document.getElementById(`${id}-lma-d${i}`), depYmd, false);
                             setVal(document.getElementById(`${id}-lma-dt${i}`), depHm, true);
+                            const dateNote = document.getElementById(`${id}-ifa-d${i + 1}-source`);
+                            calcFieldSource(document.getElementById(`${id}-lma-d${i}`), nextTyped ? (dateNote ? dateNote.textContent : 'From flight date') : (bCard.getAttribute('data-source-dep-ymd') || 'Source unavailable'));
+                            calcFieldSource(document.getElementById(`${id}-lma-dt${i}`), bCard.getAttribute('data-source-dep-hm') || 'Source unavailable');
                             const sh = document.getElementById(`${id}-lma-sh${i}`);
                             if (sh) {
                                 const arrL = aCard.getAttribute('data-arr-ymd') && aCard.getAttribute('data-arr-hm')
@@ -16021,22 +16115,27 @@ SLOT|Special Lve others`;
                         } finally {
                             ifaApplyingFetch = false;
                         }
-                        if (leg.arrAirport) card.setAttribute('data-arr-airport', leg.arrAirport);
+                        if (leg.arrAirport) { card.setAttribute('data-arr-airport', leg.arrAirport); card.setAttribute('data-source-arr-airport', 'From SQ schedule'); }
                         if (leg.depAirport) card.setAttribute('data-dep-airport', leg.depAirport);
                         if (leg.arrLocal) {
                             card.setAttribute('data-arr-ymd', formatLocalYMD(leg.arrLocal));
                             card.setAttribute('data-arr-hm', hmFromDate(leg.arrLocal));
+                            card.setAttribute('data-source-arr-ymd', 'From SQ schedule');
+                            card.setAttribute('data-source-arr-hm', 'From SQ schedule');
                         }
                         if (leg.depLocal) {
                             const typedYmd = ((document.getElementById(`${id}-ifa-d${idx}`) || {}).value || '').trim();
                             card.setAttribute('data-dep-ymd', typedYmd || formatLocalYMD(leg.depLocal));
                             card.setAttribute('data-dep-hm', hmFromDate(leg.depLocal));
+                            card.setAttribute('data-source-dep-ymd', typedYmd ? 'From flight date' : 'From SQ schedule');
+                            card.setAttribute('data-source-dep-hm', 'From SQ schedule');
                         }
                         if (leg.arrUtc) card.setAttribute('data-arr-utc', String(leg.arrUtc.getTime()));
                         if (leg.depUtc) card.setAttribute('data-dep-utc', String(leg.depUtc.getTime()));
                         const usEl = document.getElementById(`${id}-ifa-us${idx}`);
                         if (usEl) usEl.checked = isUsAirport(leg.arrAirport) || isUsAirport(leg.depAirport);
                         syncLmaFromIfa();
+                        calcFieldSource(document.getElementById(`${id}-ifa-t${idx}`), 'From SQ schedule');
                         ok = true;
                         staleSectors.delete('ifa:' + idx);
                     } catch (err) {
@@ -16154,6 +16253,9 @@ SLOT|Special Lve others`;
                                 if (leg.depUtc) st.setAttribute('data-dep-utc', String(leg.depUtc.getTime()));
                             }
                         } finally { lmaApplyingFetch = false; }
+                        if ((isArr && leg.arrAirport) || (!isArr && leg.depAirport && !iataNow)) calcFieldSource(document.getElementById(`${id}-lma-iata${idx}`), 'From SQ schedule');
+                        if (isArr && leg.arrLocal) ['a', 'at'].forEach(key => calcFieldSource(document.getElementById(`${id}-lma-${key}${idx}`), 'From SQ schedule'));
+                        if (!isArr && leg.depLocal) ['d', 'dt'].forEach(key => calcFieldSource(document.getElementById(`${id}-lma-${key}${idx}`), 'From SQ schedule'));
                         const sh = document.getElementById(`${id}-lma-sh${idx}`);
                         if (sh) {
                             const aY = lmaVal(idx, 'a'), aT = lmaVal(idx, 'at');
@@ -17188,13 +17290,20 @@ SLOT|Special Lve others`;
                 + '<p class="ca-micro font-bold mb-2">' + (parts.join(' \u00b7 ') || 'nothing to save') + '</p>'
                 + '<div class="divide-y divide-black/5 dark:divide-white/5 mb-3">' + rows + '</div>'
                 + (reconcile && !reconcile.complete ? '<p class="ca-micro mb-3">Some trips are incomplete or could not be calculated. No removals are offered; attach the missing roster or complete the cards and calculate again.</p>' : '')
-                + (candidates.length ? '<p class="ca-micro font-bold mb-2">These saved entries do not match this roster calculation. They may be manual or from another trip. Select only entries you want to remove.</p>' + candidates.map((r) => '<label class="flex items-start gap-2 py-2 text-xs"><input type="checkbox" data-archive-remove="' + r.index + '"><span class="min-w-0 break-words">' + rosterEsc(archiveDayLabel(r.entry.sectorDate) + ' ' + String(r.entry.sectorDate || '').slice(0, 4) + ' · ' + (r.entry.stationDisplay || '—') + ' · ' + (r.entry.flightType || '')) + ' · ' + (archiveNumericAmount(r.entry) === null ? 'Unavailable' : formatMoney(r.entry.amount)) + '<span class="block ca-micro text-gray-500 dark:text-gray-400">' + rosterEsc(archiveReviewFlights(r.entry)) + '</span></span></label>').join('') : '')
+                + (candidates.length ? '<p class="ca-micro font-bold mb-2">These saved entries do not match this roster calculation. They may be manual or from another trip. Select only entries you want to remove.</p>' + candidates.map((r) => '<div class="py-2"><label class="flex items-start gap-2 text-xs"><input type="checkbox" data-archive-remove="' + r.index + '"><span class="min-w-0 break-words">' + rosterEsc(archiveDayLabel(r.entry.sectorDate) + ' ' + String(r.entry.sectorDate || '').slice(0, 4) + ' · ' + (r.entry.stationDisplay || '—') + ' · ' + (r.entry.flightType || '')) + ' · ' + (archiveNumericAmount(r.entry) === null ? 'Unavailable' : formatMoney(r.entry.amount)) + '<span class="block ca-micro text-gray-500 dark:text-gray-400">' + rosterEsc(archiveReviewFlights(r.entry)) + '</span></span></label><button type="button" data-review-details="' + r.index + '" class="min-h-[44px] px-2 text-xs font-bold underline">View saved details</button></div>').join('') : '')
                 + '<div class="flex gap-2">'
                 + '<button id="ca-save-confirm" type="button" class="flex-1 py-2 rounded-lg bg-sia-gold text-black text-xs font-bold uppercase tracking-wide">Confirm save</button>'
                 + '<button id="ca-save-cancel" type="button" class="flex-1 py-2 rounded-lg border border-white/20 text-xs font-bold uppercase tracking-wide">Cancel</button>'
                 + '</div>';
             content.insertBefore(wrap, content.firstChild);
             content.scrollTop = 0;
+            wrap.querySelectorAll('[data-review-details]').forEach((button) => button.addEventListener('click', () => {
+                const candidate = candidates.find((r) => r.index === Number(button.getAttribute('data-review-details')));
+                if (candidate) {
+                    openArchSub('<p class="text-xs text-gray-500 mb-3">Saved data, shown as stored.</p><pre id="ca-review-entry-data" class="text-xs whitespace-pre-wrap break-words"></pre>', 'Saved entry details', '');
+                    document.getElementById('ca-review-entry-data').textContent = JSON.stringify(candidate.entry, null, 2);
+                }
+            }));
             wrap.querySelector('#ca-save-confirm').addEventListener('click', () => {
                 if (reconcile && (JSON.stringify(loadArchive()) !== archiveSnapshot || !reconcile.rosterSnapshot || rosterReconcileSnapshot() !== reconcile.rosterSnapshot)) {
                     wrap.remove(); setResultsAction('save', false);
@@ -18180,7 +18289,11 @@ SLOT|Special Lve others`;
         function caSheetFocusables(sheet) {
             return Array.prototype.filter.call(
                 sheet.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
-                (el) => !el.disabled && !el.closest('.hidden')
+                (el) => {
+                    if (el.disabled || el.closest('.hidden, [inert], [aria-hidden="true"], .ca-acc-closed .ca-acc-body')) return false;
+                    for (let n = el; n && n !== sheet; n = n.parentElement) if (n.inert) return false;
+                    return true;
+                }
             );
         }
         function caSheetFocusIn(sheet) {
@@ -18317,6 +18430,7 @@ SLOT|Special Lve others`;
                 + row('Estimated net salary', salary ? formatMoney(salary.net) : noSalary)
                 + row('Scheduled flying work', usable ? archWorkFmt(minutes) : '—') + '</div>'
                 + '<p class="text-sm"><strong>Coverage cannot be confirmed.</strong> Earnings use ' + mks.length + ' saved month' + (mks.length === 1 ? '' : 's') + '; hours use ' + usable + ' month' + (usable === 1 ? '' : 's') + ' of usable roster data. Records may differ or include future flights.</p>'
+                + (entries.some(e => archiveNumericAmount(e) === null) ? '<p class="text-sm font-bold">Some saved entries have no amount. Earnings and salary totals may be incomplete.</p>' : '')
                 + '<p class="text-sm">COP is included in gross salary. Salary uses your current basic salary; net is estimated after CPF, before overseas expenses. Work hours are estimates and do not affect allowances.</p>';
             openArchSub(html, year + ' Summary');
         }
@@ -19776,7 +19890,9 @@ SLOT|Special Lve others`;
             return { v: 1, app: 'CrewAssist', exportedAt: new Date().toISOString(), counts: { earnings: arch.length, dutyMonths: duty }, data: data };
         }
         function exportFullBackup() {
-            const payload = buildFullBackup();
+            let payload;
+            try { payload = buildFullBackup(); }
+            catch (e) { appAlert('Backup could not read device storage. No backup was exported. Check storage and try again.'); return Promise.resolve(false); }
             const backupAt = Date.now(); // The file is a snapshot from now, not from when sharing ends.
             const t = new Date();
             const stamp = t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0');
@@ -19786,7 +19902,7 @@ SLOT|Special Lve others`;
                     try { localStorage.setItem('crewAssist.lastBackupAt', String(backupAt)); localStorage.removeItem('crewAssist.backupNudgeSnoozedAt'); } catch (e) {}
                     archToast('Backup exported — keep it private, it has your pay data.', null);
                     return true;
-                });
+                }).catch(() => { appAlert('Backup could not be exported. Check device storage and try again.'); return false; });
         }
         // The one import door (Settings → Data Management → Restore backup).
         // It auto-detects the format: a v1.41.0 full backup, a legacy earnings
@@ -19912,9 +20028,11 @@ SLOT|Special Lve others`;
             if (!readable.length) { appAlert('No readable earnings entries were found in that file. Each entry needs a valid amount and a date or route.'); return; }
             const fresh = []; const fs2 = {};
             readable.forEach((e) => { const k = archKey(e.stationDisplay, e.sectorDate, e.amount); if (!have[k] && !fs2[k]) { fs2[k] = 1; fresh.push(e); } });
-            if (!fresh.length) { appAlert('Everything in that earnings file is already on this device — nothing new to import.'); return; }
+            const skipped = arr.length - readable.length;
+            const skippedText = skipped ? ' ' + skipped + ' entr' + (skipped === 1 ? 'y was' : 'ies were') + ' unreadable and will not be imported.' : '';
+            if (!fresh.length) { appAlert('Every readable entry in that earnings file is already on this device — nothing new to import.' + skippedText); return; }
             const sum = fresh.reduce((s, e) => s + e.amount, 0);
-            appConfirm('Earnings file — ' + readable.length + ' readable · ' + formatMoney(sum) + ' · ' + dup + ' duplicate' + (dup === 1 ? '' : 's') + '. Import ' + fresh.length + ' new?').then((ok) => {
+            appConfirm('Earnings file — ' + readable.length + ' readable · ' + formatMoney(sum) + ' · ' + dup + ' duplicate' + (dup === 1 ? '' : 's') + '.' + skippedText + ' Import ' + fresh.length + ' new?').then((ok) => {
                 if (!ok) return;
                 const imported = fresh.slice();
                 if (!persistArchive(loadArchive().concat(imported))) return;
@@ -20479,12 +20597,7 @@ SLOT|Special Lve others`;
                     );
                     const cacheMenu = (payload) => {
                         if (payload && payload.statusCode === 200 && payload.legs) {
-                            try {
-                                localStorage.setItem(
-                                    `SQ${flightNumber}:${dateStr}:${menuCabin}`,
-                                    JSON.stringify({ timestamp: Date.now(), data: payload })
-                                );
-                            } catch (e) {}
+                            saveMenuCache(`SQ${flightNumber}:${dateStr}:${menuCabin}`, payload);
                         }
                     };
                     const fetchMenuIfNeeded = async () => {
@@ -21390,6 +21503,26 @@ SLOT|Special Lve others`;
             else if (state === 'loading' && ldg) ldg.classList.remove('hidden');
         }
 
+        // Online menus remain usable when optional offline storage is unavailable.
+        let menuCacheWarningShown = false;
+        function saveMenuCache(key, data) {
+            try {
+                const value = JSON.stringify({ timestamp: Date.now(), data });
+                localStorage.setItem(key, value);
+                if (localStorage.getItem(key) !== value) throw new Error('Storage verification failed');
+                return true;
+            } catch (e) {
+                if (!menuCacheWarningShown) { menuCacheWarningShown = true; appAlert('Menu loaded, but could not be saved for offline use.'); }
+                return false;
+            }
+        }
+        function readMenuCache(key) {
+            try { return localStorage.getItem(key); } catch (e) { return null; }
+        }
+        function discardBadMenuCache(key) {
+            try { localStorage.removeItem(key); } catch (e) { /* network lookup can still proceed */ }
+        }
+
         async function loadMenu(cabinClass) {
             const cacheKey = `SQ${currentMenuSearch.flightNumber}:${currentMenuSearch.date}:${cabinClass}`;
             currentMenuSearch.selectedCabin = cabinClass;
@@ -21397,7 +21530,7 @@ SLOT|Special Lve others`;
             const stillMine = () => gen === menuLoadGen && currentMenuSearch.selectedCabin === cabinClass;
 
             let cachedData = null;
-            const cachedStr = localStorage.getItem(cacheKey);
+            const cachedStr = readMenuCache(cacheKey);
             if (cachedStr) {
                 try {
                     const parsed = JSON.parse(cachedStr);
@@ -21405,7 +21538,7 @@ SLOT|Special Lve others`;
                         cachedData = parsed.data;
                     }
                 } catch (e) {
-                    localStorage.removeItem(cacheKey);
+                    discardBadMenuCache(cacheKey);
                 }
             }
 
@@ -21442,10 +21575,7 @@ SLOT|Special Lve others`;
                 }
 
                 if (data.statusCode === 200 && data.legs) {
-                    localStorage.setItem(cacheKey, JSON.stringify({
-                        timestamp: Date.now(),
-                        data: data
-                    }));
+                    saveMenuCache(cacheKey, data);
                     if (!stillMine()) return;
                     renderMenu(data, false, null, shared);
                 } else {
@@ -21458,7 +21588,7 @@ SLOT|Special Lve others`;
         }
 
         function serveStaleCache(key, errMsg) {
-            const cachedStr = localStorage.getItem(key);
+            const cachedStr = readMenuCache(key);
             if (cachedStr) {
                 try {
                     const cachedData = JSON.parse(cachedStr);
@@ -22740,7 +22870,7 @@ SLOT|Special Lve others`;
 
         async function fetchMenuForPrinter(flightNumber, date, cabinClass) {
             const cacheKey = `SQ${flightNumber}:${date}:${cabinClass}`;
-            const cachedStr = localStorage.getItem(cacheKey);
+            const cachedStr = readMenuCache(cacheKey);
             if (cachedStr) {
                 try {
                     const cachedData = JSON.parse(cachedStr);
@@ -22748,7 +22878,7 @@ SLOT|Special Lve others`;
                         return { data: cachedData.data, isStale: false };
                     }
                 } catch (e) {
-                    localStorage.removeItem(cacheKey);
+                    discardBadMenuCache(cacheKey);
                 }
             }
 
@@ -22765,10 +22895,7 @@ SLOT|Special Lve others`;
                 const data = await res.json();
                 if (data.error) throw new Error(data.error);
                 if (data.statusCode === 200 && data.legs) {
-                    localStorage.setItem(cacheKey, JSON.stringify({
-                        timestamp: Date.now(),
-                        data: data
-                    }));
+                    saveMenuCache(cacheKey, data);
                     return { data, isStale: false };
                 }
                 if (cachedStr) {
@@ -24953,8 +25080,10 @@ SLOT|Special Lve others`;
             if (!tour || !tour.cv) return;
             const st = caSpotDoneStore();
             st[id] = tour.cv;
-            try { localStorage.setItem('crewAssist.spotDone', JSON.stringify(st)); } catch (e) {}
-            if (id === 'main') { try { localStorage.setItem('crewAssist.spotMainDone', '1'); } catch (e) {} }   // the legacy mirror
+            let saved = true;
+            try { const value = JSON.stringify(st); localStorage.setItem('crewAssist.spotDone', value); if (localStorage.getItem('crewAssist.spotDone') !== value) saved = false; } catch (e) { saved = false; }
+            if (id === 'main') { try { localStorage.setItem('crewAssist.spotMainDone', '1'); if (localStorage.getItem('crewAssist.spotMainDone') !== '1') saved = false; } catch (e) { saved = false; } }   // the legacy mirror
+            if (!saved) appAlert('Tour completion could not be saved. The tour may be offered again.');
         }
         // v1.49.2: the once-key is spotMainDone. The v1.49.0/1.49.1 key
         // spotMainSeen is RETIRED — v1.49.0 stamped it on ANY end (Skip and
@@ -24972,7 +25101,8 @@ SLOT|Special Lve others`;
             try { return localStorage.getItem('crewAssist.spotMainDeclined') === '1'; } catch (e) { return false; }
         }
         function caSpotDecline() {
-            try { localStorage.setItem('crewAssist.spotMainDeclined', '1'); } catch (e) {}
+            try { localStorage.setItem('crewAssist.spotMainDeclined', '1'); if (localStorage.getItem('crewAssist.spotMainDeclined') !== '1') throw new Error('Storage verification failed'); }
+            catch (e) { appAlert('Your tour choice could not be saved. The invitation may appear again.'); }
         }
 
         // --- the tour prompt (v1.50.0, owner order): the invitation card

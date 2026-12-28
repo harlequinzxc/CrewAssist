@@ -874,9 +874,16 @@ const MONTH = [
     const bubble=d.getElementById('chat-container').lastElementChild;
     R.ok(bubble.textContent.includes('<b>bad</b>') && !bubble.querySelector('img') && !bubble.querySelector('b b'), 'flagged routes and reasons are escaped');
     R.ok(!bubble.querySelector('.roster-trip-list'), 'no empty trip list is shown when all trips are flagged');
+    const attention=bubble.querySelector('.roster-attention-list [data-inline-toggle]');
+    R.ok(attention.getAttribute('aria-expanded')==='true' && attention.textContent.includes('1 trip'), 'warnings start open with an attention count');
+    attention.click();R.ok(attention.getAttribute('aria-expanded')==='false' && attention.nextElementSibling.inert, 'attention details can be collapsed accessibly');
+    attention.click();R.ok(attention.getAttribute('aria-expanded')==='true' && !attention.nextElementSibling.inert, 'attention details can be reopened');
     w.renderRosterConfirm({trips:[],days:[{ymd:'2026-10-01',kind:'other',code:'<img src=x>'}],flyingDays:0,skippedDays:0,monthLabel:'2026-10'}, 'Roster.pdf', '', {'2026-10':[{ymd:'2026-10-01',kind:'other',code:'OLD'}]});
     const diff=d.getElementById('chat-container').lastElementChild;
     R.ok(diff.textContent.includes('<img src=x>') && !diff.querySelector('img'), 'reimport comparison escapes roster-provided labels');
+    const changes=diff.querySelector('.roster-change-list'), toggle=changes.querySelector('[data-inline-toggle]');
+    R.ok(toggle && toggle.getAttribute('aria-expanded')==='false' && toggle.textContent.includes('Changes'), 'changes start compact');
+    toggle.click();R.ok(toggle.getAttribute('aria-expanded')==='true' && toggle.nextElementSibling.classList.contains('is-open'), 'changes expand without spending actions');
   }
 
   // ---- UI: Discard builds nothing ----

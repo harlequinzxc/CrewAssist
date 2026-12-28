@@ -42,6 +42,52 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.14 — partial-review completion:** Roster import now has separate
+animated Changes and Needs attention disclosures, with warnings initially open.
+The save review inspects each unmatched stored entry in a stacked sheet as text;
+selection stays unchecked by default and is unchanged by inspection. Year
+Summary flags missing amounts; earnings import counts unreadable entries.
+Single-flight typed menu commands confirm the interpreted date. Calculator
+prefills label individual roster, SQ-schedule and command inputs, and changed
+values lose their previous attribution. Hidden/inert controls are excluded
+from sheet focus traps. No allowance formula or reconciliation removal rule
+changed.
+
+Storage audit: profile/rates/archive/roster/restore/clear paths already verify
+important writes and report failures. This round additionally checks theme,
+motion, calculator mode, What's New and tour choices; an online menu remains
+usable when cache storage refuses a write, with a warning that offline use is
+not assured. Nudge counters, schedule metadata and cache pruning remain
+best-effort; they are not user data or proof of a successful backup. Local
+storage operations remain non-transactional: a multi-key write may partly
+succeed before failure. The small shared field-origin and menu-cache helpers
+and shared roster disclosure binder keep the single-file PWA structure intact.
+The identifier census's two single-occurrence named functions, `bindArchUi`
+and `menuLbGestInit`, are immediately invoked expressions, not dead functions.
+Census: 1,643,315 bytes, three inline scripts plus Lucide, 756 named functions.
+After the release stamps: regression 35/35 suites; Chromium smoke 602/602
+on rerun. An earlier smoke attempt timed out on the reduced-motion media flip;
+an earlier concurrent attempt also hit a timing failure and timed out on
+reload. Focused printer/photo fixture: 71/71. The review/prefill keyboard and
+narrow-screen checks passed. Axe reported zero automated WCAG 2/2.1 A/AA
+violations in 16 fixture states. Automated accessibility and controlled menu
+fixtures do not establish real-screen-reader behaviour, live SQ photo
+availability or phone gallery saving. See tests/README.md for focused checks.
+
+
+**v1.72.13 — backup failure handling and repeatable accessibility audit:**
+Backup export reports storage-read and delivery failures without marking a
+successful backup. An expired-menu deletion failure no longer aborts the next
+flight sweep; the landed flight stays hidden while its stored retry record is
+kept until menu cleanup succeeds. Thrown and silent deletion failures are
+tested. `smoke/accessibility-audit.js` runs axe-core WCAG 2 A/AA and 2.1 A/AA
+checks on 12 representative fixture states, including calculator, lookup,
+results, printer and Menu Images; none reported automated violations. This is
+not a screen-reader or real-device certification. Census: 1,631,996 bytes,
+3 inline scripts plus Lucide, 751 named functions. Live SQ photos and phone
+gallery delivery remain unverified with controlled sandbox fixtures.
+
+
 **v1.72.12 — accessibility and storage sweep:** Browser zoom is no longer
 blocked by the viewport. Both backup-restore doors are genuine buttons opening
 separate hidden file inputs, tested with Chromium file chooser events. Earnings
