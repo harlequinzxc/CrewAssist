@@ -33,7 +33,13 @@ const R = {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function boot(appPath, opts) {
-    const html = fs.readFileSync(APP, 'utf8').replace(/<script\s+src=[^>]*><\/script>/g, '');
+    // Inline the exact first-party script in its document position; jsdom
+    // outside-only does not load scripts. Do not inline the smoke browser.
+    const helperTag = '<script src="./lma-date-format-v1.js"></script>';
+    const source = fs.readFileSync(APP, 'utf8');
+    if (!source.includes(helperTag)) throw new Error('Missing first-party formatter script');
+    const helper = fs.readFileSync(path.resolve(__dirname, '..', 'lma-date-format-v1.js'), 'utf8');
+    const html = source.replace(helperTag, '<script>' + helper + '</script>').replace(/<script\s+src=[^>]*><\/script>/g, '');
     const dom = new JSDOM(html, { url: 'https://crewassist.test/', pretendToBeVisual: true, runScripts: 'outside-only' });
     const w = dom.window, d = w.document;
     // The app calls lucide.createIcons() after renders; icons are cosmetic for tests.

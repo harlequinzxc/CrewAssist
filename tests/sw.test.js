@@ -13,7 +13,7 @@ const SW = fs.readFileSync(path.resolve(__dirname, '..', 'sw.js'), 'utf8');
 const IX = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
 const BASE = 'https://crewassist.test';      // the SW's scope origin (no trailing slash)
 const ORIGIN = BASE + '/';                   // base for relative-URL resolution
-const CACHE = 'crewassist-v380';
+const CACHE = 'crewassist-v381';
 
 // Real CacheStorage keys are absolute URLs — normalise the same way so the
 // install's './index.html' and a navigation to the same document collide.
@@ -91,11 +91,15 @@ function bootSW() {
   // --- install: precache + CDN URL identity with index.html ---
   let fontsUrl, lucideUrl, pdfUrls;
   {
-    const { env, fire, cache, tick } = bootSW();
+    const { env, fire, cache, tick, drive } = bootSW();
     await fire('install'); await tick();
     const c = cache();
     R.ok(!!c, 'install opens the v324 cache');
     R.ok(c.addAllCalls.indexOf(ORIGIN + 'index.html') !== -1 && c.addAllCalls.indexOf(ORIGIN + 'tw.css') !== -1 && c.addAllCalls.indexOf(ORIGIN + 'rates.json') !== -1 && c.addAllCalls.indexOf(ORIGIN + 'ops.json') !== -1, 'install precaches the shell, the compiled styles, rates and the ops switch');
+    R.ok(c.addAllCalls.includes(ORIGIN + 'lma-date-format-v1.js'), 'the first-party formatter is installed with the offline shell');
+    env.script[ORIGIN + 'lma-date-format-v1.js'] = { down: true };
+    const offlineHelper = await drive({method:'GET',mode:'no-cors',destination:'script',url:ORIGIN+'lma-date-format-v1.js'});
+    R.eq(await offlineHelper.res.text(), 'net:' + ORIGIN + 'lma-date-format-v1.js', 'formatter loads from cache when offline');
     R.eq(c.addCalls.length, 4, 'the four CDN assets are fetched individually');
     fontsUrl = c.addCalls.filter((u) => u.indexOf('https://fonts.googleapis.com/css2') === 0)[0];
     lucideUrl = c.addCalls.filter((u) => u.indexOf('https://unpkg.com/') === 0)[0];

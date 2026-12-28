@@ -53,6 +53,13 @@ Important profile, rates and earnings changes report storage failures rather tha
 - `tests/` — the jsdom behaviour suite plus `tests/smoke/`, the real-Chromium browser rig (`cd tests && npm install && npm test`; see `tests/README.md`).
 - `README.md` — this overview.
 
+## Maintenance
+
+The LMA date-display formatter lives in `lma-date-format-v1.js`; the app loads
+it before its main scripts and the service worker precaches it for offline use.
+The versioned filename is immutable: a future change needs a new filename and
+matching script, cache and test updates. Calculator formulas remain unchanged.
+
 ## Setup & Running
 
 1. Clone the repository.

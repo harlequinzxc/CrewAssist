@@ -14,6 +14,14 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.15:** `lma-date-format.test.js` tests the extracted pure formatter
+and its app integration. `sw.test.js` verifies the script is precached and
+served offline. `smoke/lma-format-offline.js` runs the real service worker,
+reloads the shipping app offline and renders a saved-flight LMA breakdown;
+the full browser smoke still exercises live app workflows. The jsdom harness
+inlines the real helper at its script position rather than duplicating it.
+
+
 **v1.72.14:** `typed-date-safety.test.js` and `offline-menus.test.js`
 cover interpreted-date confirmation. `roster-pdf.test.js` checks expandable
 changes and initially visible attention warnings; `roster-reconcile.test.js`

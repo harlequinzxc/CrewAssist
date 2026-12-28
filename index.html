@@ -20,6 +20,7 @@
 
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="./lma-date-format-v1.js"></script>
 
 
     <style>
@@ -3514,7 +3515,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.14'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.15'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3536,6 +3537,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.15', d: '2026-09-15', items: [
+                { c: 'imp', t: 'A small formatting helper is easier to maintain.' }
+            ] },
             { v: '1.72.14', d: '2026-09-15', items: [
                 { c: 'fix', t: 'Online menus remain usable when offline storage fails.' },
                 { c: 'fix', t: 'Incomplete saved earnings and unreadable imports are identified.' },
@@ -16476,12 +16480,6 @@ SLOT|Special Lve others`;
             return hh + 'H ' + String(mm).padStart(2, '0') + 'M';
         }
 
-        function formatLmaDay(dt) {
-            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-            const d = dt.getDate();
-            const dd = (d < 10 ? '0' : '') + d;
-            return dd + ' ' + months[dt.getMonth()] + ' ' + String(dt.getFullYear()).slice(-2);
-        }
 
         function formatMoney(n) {
             const x = Number(n);
