@@ -1702,7 +1702,7 @@ function todayYmd() {
     w.localStorage.setItem('crewAssist.archive', JSON.stringify(archD));
     w.closeArchSub(); await wait(50);
     d.querySelector('.ca-arch-row[data-id=q1]').click(); await wait(100);
-    R.ok((() => { const body = d.getElementById('ca-arch-sub-body'); const row = d.getElementById('ca-arch-exp-btn').parentElement; return body.children[0].textContent.indexOf('Grand Total') !== -1 && body.children[1] === row && body.children[2].textContent.indexOf('Flight Overview') !== -1; })(), 'the detailed summary seats the row between the grand total and the Flight Overview');
+    R.ok((() => { const body = d.getElementById('ca-arch-sub-body'); const row = d.getElementById('ca-arch-exp-btn').parentElement; return body.children[0].textContent.indexOf('Grand Total') !== -1 && body.children[1] === row && Array.from(body.children).slice(2).some(el => el.textContent.indexOf('Flight Overview') !== -1); })(), 'the detailed summary seats the row between the grand total and the Flight Overview');
     w.eval("window.__csvText = null; const __RB2 = Blob; Blob = function (parts) { window.__csvText = parts.join(''); return {}; }; archDoExport('csv'); Blob = __RB2;");
     await wait(50);
     const csvOn = await w.eval("window.__csvText");

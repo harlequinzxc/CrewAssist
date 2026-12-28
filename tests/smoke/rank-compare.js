@@ -7,7 +7,7 @@ const chromium = require('@sparticuz/chromium').default;
   const browser = await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});
   try {
     const page = await browser.newPage();
-    await page.evaluateOnNewDocument(() => { localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'})); localStorage.setItem('crewAssist.wnSeen','1.72.9'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1'); });
+    await page.evaluateOnNewDocument(() => { localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'})); localStorage.setItem('crewAssist.wnSeen','1.72.10'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1'); });
     await page.goto('http://127.0.0.1:8799/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => typeof openArchEntry === 'function');
     await page.evaluate(() => {
@@ -39,6 +39,11 @@ const chromium = require('@sparticuz/chromium').default;
     assert(await page.evaluate(() => {const p=document.getElementById('ca-rank-compare-panel'),b=document.getElementById('ca-arch-sub-body');return p.getBoundingClientRect().height>=p.firstElementChild.scrollHeight-1 && b.scrollWidth<=b.clientWidth && Array.from(document.querySelectorAll('[data-ca-rank-row]')).every(r=>{const x=r.getBoundingClientRect(),s=r.querySelector('span').getBoundingClientRect(),v=r.querySelector('strong').getBoundingClientRect();return s.bottom<=x.bottom+1 && s.right<=v.left+1 && v.right<=x.right+1;});}),'larger text remains visible at 320px');
     await page.evaluate(() => document.getElementById('ca-rank-compare-btn').click());
     assert.equal(await page.$eval('#ca-rank-compare-btn',e=>e.getAttribute('aria-expanded')),'false');
+    await page.evaluate(()=>{const c=archRankComparison(loadArchive()[0]);c.choices=c.choices.filter(x=>x!=='LSS');document.getElementById('ca-arch-sub-body').innerHTML=archRankComparisonHtml(c);document.getElementById('ca-rank-compare-panel').style.gridTemplateRows='1fr';document.getElementById('ca-rank-compare-panel').style.opacity='1';});
+    await new Promise(r=>setTimeout(r,450));
+    assert(await page.evaluate(()=>{const rows=Array.from(document.querySelectorAll('[data-ca-rank-row]'));const row=rows.find(r=>r.querySelector('span').textContent==='LSS');if(!row||row.querySelector('strong').textContent!=='Unavailable')return false;const b=row.getBoundingClientRect(),a=row.querySelector('span').getBoundingClientRect(),v=row.querySelector('strong').getBoundingClientRect();return a.right<=v.left+1&&v.right<=b.right+1;}),'missing rates remain readable and are not shown as zero');
+    await page.evaluate(()=>{localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'missing',sectorDate:'2026-12-01',monthKey:'2026-12'}]));openArchEntry('missing')});
+    assert((await page.$eval('#ca-arch-sub-body',e=>e.textContent)).includes('Grand TotalUnavailable'),'missing saved amount is not zero');
     console.log('Rank comparison browser check passed');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});
