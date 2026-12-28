@@ -1,0 +1,14 @@
+const {boot,APP,R,wait}=require('./_harness');
+(async()=>{const {w,d}=await boot(APP,{now:'2026-10-05T12:00:00+08:00'});
+ R.eq(w.parseNaturalCommand('ifa sq802 4 oct').pairs[0].ymd,'2027-10-04','unqualified past month/day rolls to next year');
+ R.eq(w.parseNaturalCommand('ifa sq802 4 oct 2025').pairs[0].ymd,'2025-10-04','explicit past year is accepted');
+ R.eq(w.parseNaturalCommand('cop sq802 6 oct 2026 sq807 8 oct 2026').pairs[1].ymd,'2026-10-08','each flight can have an explicit year');
+ R.eq(w.parseNaturalCommand('ifa 802 6 oct 2026 7 oct').pairs[1].fn,'2026','four-digit bare flight number is not consumed as a year');
+ R.ok(w.parseNaturalCommand('ifa sq802 31 feb 2026').invalidDate,'impossible February date is rejected');
+ R.ok(w.parseNaturalCommand('ifa sq802 29 feb 2027').invalidDate,'non-leap year date is rejected');
+ R.eq(w.parseNaturalCommand('ifa sq802 29 feb 2028').pairs[0].ymd,'2028-02-29','valid leap date is accepted');
+ await w.runNaturalCommand(w.parseNaturalCommand('ifa sq802 31 feb 2026'));await wait(1000);
+ R.ok(d.getElementById('chat-container').textContent.includes('That date is not valid'),'invalid date gets a clear message');
+ R.eq(w.natPairLabel({fn:'802',ymd:'2027-10-04'}),'SQ 802 · 4 Oct 2027','interpreted date includes its year');
+ w.close();process.exitCode=R.done()?1:0;
+})().catch(e=>{console.error(e);process.exitCode=1});
