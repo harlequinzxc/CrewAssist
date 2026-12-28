@@ -42,6 +42,21 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.9 — calendar provenance and failed writes:** Calendar cards identify
+saved amounts, unsaved estimates, checking and unavailable data; card matching
+uses the same cross-date route logic as the opened detail. A zero remains zero and a missing saved amount is not guessed.
+Flight time uses printed FT or the already-approved positioning sibling
+estimate (now labelled), never local-clock subtraction across airports. Cards
+are keyboard operable. Onboarding profile save, device rate save/restore/reset,
+earnings import and archive deletion now stop on storage failure instead of
+claiming success; a failed undo remains retryable within its original window.
+Rate metadata timestamps remain best-effort. Census: 1,623,568 bytes, 3 inline
+scripts plus Lucide, 751 named functions. Remaining review work includes the
+compact import summary and further data provenance, broad accessibility and
+no-data audit, other write paths, and incremental cleanup. No COP formula was
+changed.
+
+
 **v1.72.8 — storage, review and coverage:** Roster imports verify each of the
 three roster-store writes. Any failure warns that calendar/next-flight data may
 be incomplete and prevents unmatched-earnings removals for that import; the

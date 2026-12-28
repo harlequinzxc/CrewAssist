@@ -104,11 +104,11 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => { const h = document.documentElement; const wasDark = h.classList.contains('dark'); h.classList.remove('dark'); const s = document.createElement('span'); s.className = 'text-sia-gold'; s.textContent = '.'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); if (wasDark) h.classList.add('dark'); return c; }) === 'rgb(125, 101, 15)', 'light-mode gold text computes to the measured #7d650f ink (divergence #3b: the rule rides the var token)');
 
         console.log('— release stamps —');
-        eq(await page.evaluate(() => window.APP_VERSION), '1.72.8', 'APP_VERSION is 1.72.8');
+        eq(await page.evaluate(() => window.APP_VERSION), '1.72.9', 'APP_VERSION is 1.72.9');
         eq(await page.evaluate(() => window.APP_OPS.sq.enabled === true && window.APP_OPS.sq.path === '/api/sq' && window.APP_OPS.notice === null), true, 'the ops config boots with the shipped defaults — SQ on, default path, no notice');
         ok(await page.evaluate(() => fetch('/ops.json').then((r) => r.ok)), 'ops.json is served beside rates.json');
-        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.72.8' && e.d === '2026-09-15' && e.items.length === 4 && e.items[0].c === 'fix' && e.items[1].c === 'imp' && e.items[2].c === 'imp' && e.items[3].c === 'imp'; }), 'the changelog carries the 1.72.8 workflow improvements');
-        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v374'), 'the service-worker cache name is bumped to v374');
+        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.72.9' && e.d === '2026-09-15' && e.items.length === 4 && e.items[0].c === 'fix' && e.items[1].c === 'fix' && e.items[2].c === 'imp' && e.items[3].c === 'imp'; }), 'the changelog carries the 1.72.9 storage and calendar improvements');
+        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v375'), 'the service-worker cache name is bumped to v375');
         ok(!((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('html2canvas')), 'v1.47.1: the service worker precaches no painter at all — the cameras hand-paint, so captures are offline by construction');
         ok(await page.evaluate(() => Promise.all([400, 500, 600, 700].map((w) => fetch('/vendor/fonts/plus-jakarta-sans-' + w + '.woff2').then((r) => r.ok))).then((xs) => xs.every(Boolean))), 'v1.46.1: all four house-font weights are served locally — the capture arms them in the live document and the painter\u2019s clone inherits true metrics (no fallback widths, no wrapping, no clipped descenders)');
         ok(await page.evaluate(async () => {
@@ -170,7 +170,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
 
         console.log('— what\'s new —');
         await page.waitForFunction(() => { const b = document.getElementById('whatsnew-backdrop'); return b && !b.classList.contains('hidden'); }, { timeout: 15000 });
-        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.72.8'; }), 'the What\'s New sheet carries the v1.72.8 header');
+        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.72.9'; }), 'the What\'s New sheet carries the v1.72.9 header');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Menu lookups use the updated SQ service address.') !== -1), 'the What\'s New sheet carries the SQ host pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('After-hours transport appears on eligible saved flights.') !== -1), 'the What\'s New sheet carries the after-hours pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('The year toggle moves forward before wrapping around.') !== -1), 'the What\'s New sheet carries the year-cycle pointer');
@@ -3139,6 +3139,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => document.getElementById('menu-lightbox-img').classList.contains('ca-lb-snap') && !document.getElementById('menu-lightbox').classList.contains('opacity-0')), 'v1.60.0: released under the bar, the photo springs home - the view stays');
         await page.waitForFunction(() => { const d = document.getElementById('menu-lightbox-dim'); return d.style.opacity === '' && getComputedStyle(d).opacity === '1'; }, { timeout: 5000, polling: 100 }).catch(() => {});
         ok(await page.evaluate(() => { const d = document.getElementById('menu-lightbox-dim'); return d.style.opacity === '' && getComputedStyle(d).opacity === '1'; }), 'v1.60.0: the backdrop fades back to full when the spring lands');
+        await page.waitForFunction(() => { const c = document.getElementById('menu-lightbox-dish'); return !c.classList.contains('opacity-0') && c.textContent === 'Herb-Crusted Chicken'; }, { timeout: 5000, polling: 100 }).catch(() => {});
         ok(await page.evaluate(() => { const c = document.getElementById('menu-lightbox-dish'); return !c.classList.contains('opacity-0') && c.textContent === 'Herb-Crusted Chicken'; }), 'v1.60.2 (owner order): the SAME dish settles back and its name takes its seat again');
         // THE DISMISS: 100px down, past the bar - release closes the view
         await cdp33.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: lb60.x, y: lb60.y, id: 6 }] });
