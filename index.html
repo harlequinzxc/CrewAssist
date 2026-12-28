@@ -3498,7 +3498,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.2'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.3'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3520,6 +3520,10 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.3', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Menu image titles wrap more evenly.' },
+                { c: 'imp', t: 'Snacks start unchecked in Menu Images.' }
+            ] },
             { v: '1.72.2', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Menu images align dish titles, photos and descriptions.' },
                 { c: 'imp', t: 'Earnings by rank has a clearer label.' }
@@ -22859,8 +22863,8 @@ SLOT|Special Lve others`;
                     if (request.sectors.length && !request.sectors.includes(sector)) return;
                     const en = extractEnUkBlock(leg, 'menu');
                     ((en && en.meals) || []).forEach((meal,mealIndex) => {
-                        const items = [];
-                        function take(raw, course, viewKey) {
+                        const items = [], service=cleanMenuText(meal.mealServiceName || 'Meal');
+                        function take(raw, course, viewKey, selected) {
                             const row = printItemFromRaw(raw); if (!row) return;
                             const ownPaths=menuPhotoPaths(raw,cabin);
                             // Only the currently open viewer has the name/cabin index
@@ -22878,19 +22882,24 @@ SLOT|Special Lve others`;
                                     if (!viewerPaths.includes(path)) viewerPaths.push(path);
                                 }
                             }
-                            items.push({name:row.name, desc:row.desc, course:cleanMenuText(course || ''), paths:ownPaths, viewerPaths:viewerContext ? viewerPaths : null, viewKey:viewKey, selected:true});
+                            items.push({name:row.name, desc:row.desc, course:cleanMenuText(course || ''), paths:ownPaths, viewerPaths:viewerContext ? viewerPaths : null, viewKey:viewKey, selected:selected});
                         }
                         (meal.selectionDetails || []).forEach((sel,i) => {
-                            (sel.mealCourses || []).forEach((course,courseIndex) => (course.items || []).forEach((item,itemIndex) => take(item, course.category, menuPhotoViewKey(request.fn,request.ymd,sector,cabin,mealIndex,i,'course',courseIndex,itemIndex,item))));
+                            (sel.mealCourses || []).forEach((course,courseIndex) => {
+                                // Match the compact printer's snack-service rule:
+                                // light-bite courses stay selected, other snack courses start off.
+                                const isSnack=printIsDelectable(service) && !printIsLightBite(printCourseLabel(course.category,course.items));
+                                (course.items || []).forEach((item,itemIndex) => take(item, course.category, menuPhotoViewKey(request.fn,request.ymd,sector,cabin,mealIndex,i,'course',courseIndex,itemIndex,item), !isSnack));
+                            });
                             const bread = Array.isArray(sel.breadDetails) && sel.breadDetails.length ? sel.breadDetails : (i === 0 ? meal.breadDetails || [] : []);
-                            bread.forEach((item,itemIndex) => take(item,'Bread',menuPhotoViewKey(request.fn,request.ymd,sector,cabin,mealIndex,i,'bread',0,itemIndex,item)));
+                            bread.forEach((item,itemIndex) => take(item,'Bread',menuPhotoViewKey(request.fn,request.ymd,sector,cabin,mealIndex,i,'bread',0,itemIndex,item), !printIsDelectable(service)));
                         });
-                        if (items.length) groups.push({flight:request.fn,date:request.ymd,sector:sector,cabin:cabin,cabinName:menuPhotoCabinName(cabin,request.aircraft),service:cleanMenuText(meal.mealServiceName || 'Meal'),items:items,selected:true});
+                        if (items.length) groups.push({flight:request.fn,date:request.ymd,sector:sector,cabin:cabin,cabinName:menuPhotoCabinName(cabin,request.aircraft),service:service,items:items,selected:items.some(item=>item.selected)});
                     });
                     const snacks = [];
                     const subs = leg.drySnack && leg.drySnack.category && leg.drySnack.category.subcategories;
-                    (subs || []).forEach(sub => (sub.items || []).forEach(raw => { const row=printItemFromRaw(raw); if (row) snacks.push({name:row.name,desc:row.desc,course:cleanMenuText(sub.name || 'Snacks'),paths:menuPhotoPaths(raw,cabin),selected:true}); }));
-                    if (snacks.length) groups.push({flight:request.fn,date:request.ymd,sector:sector,cabin:cabin,cabinName:menuPhotoCabinName(cabin,request.aircraft),service:'Snacks',items:snacks,selected:true});
+                    (subs || []).forEach(sub => (sub.items || []).forEach(raw => { const row=printItemFromRaw(raw); if (row) snacks.push({name:row.name,desc:row.desc,course:cleanMenuText(sub.name || 'Snacks'),paths:menuPhotoPaths(raw,cabin),selected:false}); }));
+                    if (snacks.length) groups.push({flight:request.fn,date:request.ymd,sector:sector,cabin:cabin,cabinName:menuPhotoCabinName(cabin,request.aircraft),service:'Snacks',items:snacks,selected:false});
                 });
             });
             return groups;
@@ -23049,11 +23058,41 @@ SLOT|Special Lve others`;
             words.forEach(word=>{ let pending=word; while (ctx.measureText(pending).width>width && pending.length>1) { let i=1; while(i<pending.length && ctx.measureText(pending.slice(0,i+1)).width<=width)i++; if(line){lines.push(line);line='';} lines.push(pending.slice(0,i));pending=pending.slice(i); } const next=line ? line+' '+pending : pending; if(ctx.measureText(next).width>width && line){lines.push(line);line=pending;}else line=next; });
             if(line)lines.push(line); return lines;
         }
+        // Canvas does not honour CSS text-wrap: balance. Keep the same
+        // number of lines as the normal wrapper, choose balanced line widths,
+        // and prefer a final line with more than one word when it fits.
+        function menuPhotoBalanceTitle(ctx, text, width) {
+            const fallback = menuPhotoWrap(ctx, text, width);
+            const words = String(text || '').split(/\s+/).filter(Boolean);
+            if (fallback.length < 2 || words.length > 80 || words.some(w => ctx.measureText(w).width > width)) return fallback;
+            const count = fallback.length, memo = new Map();
+            function best(start, lines) {
+                const key = start + '|' + lines;
+                if (memo.has(key)) return memo.get(key);
+                if (!lines) return start === words.length ? { cost: 0, lines: [] } : null;
+                let result = null, textLine = '';
+                for (let end = start; end < words.length; end++) {
+                    textLine += (textLine ? ' ' : '') + words[end];
+                    const length = ctx.measureText(textLine).width;
+                    if (length > width) break;
+                    if (words.length - end - 1 < lines - 1) break;
+                    const tail = best(end + 1, lines - 1);
+                    if (!tail) continue;
+                    const widow = lines === 1 && end === start ? width * width * (words.length + 1) : 0;
+                    const cost = (width - length) ** 2 + widow + tail.cost;
+                    if (!result || cost < result.cost) result = { cost: cost, lines: [textLine].concat(tail.lines) };
+                }
+                memo.set(key, result);
+                return result;
+            }
+            const balanced = best(0, count);
+            return balanced ? balanced.lines : fallback;
+        }
         async function menuPhotoRender(group, items, images, unverified) {
             unverified=unverified || [];
             const width=1200, pad=44, gap=30, col=(width-2*pad-gap)/2, photoH=285, lineH=40, header=150, maxH=4500;
             const measure=document.createElement('canvas').getContext('2d');
-            const cards=items.map((it,i)=>{measure.font='700 34px "Plus Jakarta Sans", sans-serif';const title=menuPhotoWrap(measure,it.name,col-24);measure.font='400 28px "Plus Jakarta Sans", sans-serif';const desc=menuPhotoWrap(measure,it.desc,col-24);const flag=!!(images[i] && unverified[i]);return {item:it,img:images[i],unverified:flag,title:title,desc:desc};});
+            const cards=items.map((it,i)=>{measure.font='700 34px "Plus Jakarta Sans", sans-serif';const title=menuPhotoBalanceTitle(measure,it.name,col-24);measure.font='400 28px "Plus Jakarta Sans", sans-serif';const desc=menuPhotoWrap(measure,it.desc,col-24);const flag=!!(images[i] && unverified[i]);return {item:it,img:images[i],unverified:flag,title:title,desc:desc};});
             // A row shares title and warning slots: photos and descriptions
             // align even when the two dishes have very different copy.
             const rows=[]; for(let i=0;i<cards.length;i+=2){

@@ -42,6 +42,16 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.3 — menu image titles and snack defaults:** Canvas title lines are
+balanced using their measured width and the existing line count, preferring a
+multi-word final line when possible. Oversized words and exceptionally long
+titles retain the original wrapper. Dry snacks and snack-service courses start
+unchecked, except light-bite courses, matching Compact printer defaults; each
+can still be selected without changing saved menus. Ordinary meals and cabin
+selection stay as before. Focused tests cover selection and canvas output.
+Census: 1,604,902 bytes, 3 inline scripts plus Lucide, 745 named functions.
+
+
 **v1.72.2 — menu image row alignment:** The owner requested aligned two-column
 dishes, vertically centred unavailable-photo text and the Earnings by rank
 label. Each rendered row reserves the longer title height before both photos,
