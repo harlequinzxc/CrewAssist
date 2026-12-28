@@ -40,6 +40,11 @@ const fs = require('fs');
     R.ok(node1b.className.includes('emerald'), 'IFA: fetched sector box is green');
     R.ok(route.children[4].className.includes('emerald'), 'IFA: second fetched sector box is green too');
     R.ok(d.querySelector('[id$="-ifa-trip-progress"]').textContent.indexOf('2 of 2 fetched') !== -1, 'IFA: progress counts the fetches');
+    const source = d.querySelector('[id$="-ifa-t1-source"]');
+    R.eq(source.textContent, 'From SQ schedule', 'fetched block time identifies SQ as its source');
+    const time = d.querySelector('[id$="-ifa-t1"]');time.value='06:40';time.dispatchEvent(new w.Event('input',{bubbles:true}));
+    R.ok(!source.textContent.includes('SQ schedule'), 'editing clears the old schedule attribution');
+    R.eq(time.getAttribute('aria-describedby'),source.id,'source is exposed to assistive technology');
   }
 
   // LMA
@@ -69,6 +74,20 @@ const fs = require('fs');
     R.ok(node1b === node1, 'LMA: node updated in place');
     R.eq(node1b.textContent, 'JNB', 'LMA: fetched station shown');
     R.ok(node1b.className.includes('emerald'), 'LMA: fetched station box is green');
+    R.eq(d.querySelector('[id$="-lma-at1-source"]').textContent, 'From SQ schedule','fetched arrival time identifies its source');
+    R.eq(d.querySelector('[id$="-lma-a1-source"]').textContent, 'From SQ schedule','fetched arrival date identifies its source');
+  }
+
+  // The combined calculator copies fetched schedule fields into the layover.
+  {
+    const {w,d}=await boot(APP);const today=w.todayLocalYMD(),[Y,M,D]=today.split('-').map(Number);
+    const leg={depAirport:'SIN',arrAirport:'JNB',depLocal:new Date(Y,M-1,D,9),arrLocal:new Date(Y,M-1,D,15,30),depUtc:new Date(Date.UTC(Y,M-1,D,1)),arrUtc:new Date(Date.UTC(Y,M-1,D,7,30)),hours:6.5};
+    w.fetchSectorSchedule=async()=>({ok:true,legs:[leg]});w.renderCalculatorCard('both');await wait(100);
+    for(const [suffix,value] of [['-ifa-fn1','406'],['-ifa-fn2','407'],['-ifa-d1',today],['-ifa-d2',today]]){const el=d.querySelector('[id$="'+suffix+'"]');el.value=value;el.dispatchEvent(new w.Event('input',{bubbles:true}));}
+    d.querySelector('[id$="-ifa-fetch-all"]').click();await wait(500);
+    R.eq(d.querySelector('[id$="-lma-at1-source"]').textContent,'From SQ schedule','combined card identifies the source of copied arrival time');
+    R.eq(d.querySelector('[id$="-lma-iata1-source"]').textContent,'From SQ schedule','combined card identifies the source of copied station');
+    w.close();
   }
 
   // ---- round 24 (owner diff, change 2): the shared trip-route painter ----

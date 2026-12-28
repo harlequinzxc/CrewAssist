@@ -887,11 +887,11 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
   {
     const src = fs.readFileSync(APP, 'utf8');
     const sw = fs.readFileSync(path.resolve(__dirname, '..', 'sw.js'), 'utf8');
-    R.ok(src.includes("var APP_VERSION = '1.72.13';"), 'APP_VERSION stamped 1.72.13');
+    R.ok(src.includes("var APP_VERSION = '1.72.14';"), 'APP_VERSION stamped 1.72.14');
     R.ok(src.includes('Offline — menu saved'), 'viewer badge copy stays "Offline — menu saved"');
     R.ok(src.includes('Settings opens the full changelog.'), 'the changelog carries this release\'s promise (offline installs included)');
     R.ok(src.includes('glass-sheet border border-black/10 dark:border-white/10 rounded-xl p-3 shadow-xl text-left transition-all'), 'popover uses the solid sheet surface, animated');
-    R.ok(sw.includes("crewassist-v379"), 'service-worker cache name bumped to v379 (roster performance)');
+    R.ok(sw.includes("crewassist-v380"), 'service-worker cache name bumped to v380 (roster performance)');
     const ratesFile = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'rates.json'), 'utf8'));
     R.eq(ratesFile.version, 2, 'B3: the served rates.json is a v2 timeline');
     R.eq(ratesFile.periods.length, 3, 'B3: the timeline carries the 2022, 2025 and 2026 agreements');
@@ -1133,8 +1133,9 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
     w.eval('closeMenuViewer()'); await wait(150);
     // the natural command path carries the cabin end to end
     await w.eval(`runNaturalCommand(parseNaturalCommand('ycl menu sq${FLIGHT} 26 dec'))`);
+    d.getElementById('chat-container').lastElementChild.querySelector('.nat-cmd-btn-0').click();
     await wait(350);
-    R.eq(w.eval('currentMenuSearch.selectedCabin'), 'YCL', '"ycl menu sq322 26 dec" opens straight onto Economy');
+    R.eq(w.eval('currentMenuSearch.selectedCabin'), 'YCL', '"ycl menu sq322 26 dec" opens Economy after date confirmation');
     w.eval('closeMenuViewer()'); await wait(150);
     // honest fallback: a cabin the flight does not publish
     await w.eval(`openMenuViewerForCabins('${FLIGHT}','${D2}',['JCL','YCL'],'FCL')`);
@@ -1187,13 +1188,15 @@ const richMenuPayload = (ts) => JSON.stringify({ timestamp: ts, data: {
     R.eq(w.eval("JSON.stringify(parseNaturalCommand('jcl ycl ifa sq" + FLIGHT + " 26 dec').cabins)"), '["JCL","YCL"]', 'the ifa/lma/cop families parse the list fine — they just never read it');
     // the multi-cabin search opens both sheets with the first wanted leading
     await w.eval(`runNaturalCommand(parseNaturalCommand('jcl ycl menu sq${FLIGHT} 26 dec'))`);
+    d.getElementById('chat-container').lastElementChild.querySelector('.nat-cmd-btn-0').click();
     await wait(350);
-    R.eq(w.eval('currentMenuSearch.selectedCabin'), 'JCL', '"jcl ycl menu sq322 26 dec" opens straight onto Business — the first wanted cabin leads');
+    R.eq(w.eval('currentMenuSearch.selectedCabin'), 'JCL', '"jcl ycl menu sq322 26 dec" opens Business after date confirmation — the first wanted cabin leads');
     R.eq(d.querySelectorAll('#menu-cabin-list button').length, 2, 'the cabin switcher carries exactly the two wanted cabins');
     R.eq(d.getElementById('menu-cabin-label').textContent, 'Business', 'the gate label names the leading wanted cabin');
     w.eval('closeMenuViewer()'); await wait(150);
     // honest fallback with a list: the unpublished want drops out, the note says so
     await w.eval(`runNaturalCommand(parseNaturalCommand('fcl ycl menu sq${FLIGHT} 26 dec'))`);
+    d.getElementById('chat-container').lastElementChild.querySelector('.nat-cmd-btn-0').click();
     await wait(1800);   // the note rides the bot queue's own typing cadence
     R.eq(w.eval('currentMenuSearch.selectedCabin'), 'YCL', 'an unpublished wanted cabin drops out of the list — the published one shows, never a blank sheet');
     R.ok(d.getElementById('chat-container').textContent.indexOf('publish a FCL menu') >= 0, 'the honest note names the unpublished cabin');

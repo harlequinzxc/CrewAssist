@@ -14,6 +14,20 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.14:** `typed-date-safety.test.js` and `offline-menus.test.js`
+cover interpreted-date confirmation. `roster-pdf.test.js` checks expandable
+changes and initially visible attention warnings; `roster-reconcile.test.js`
+checks inspection, preserved selections, focus return and untrusted text.
+`typed-transit.test.js` and `trip-bar.test.js` check field attribution and edits.
+`archive-data-access.test.js` checks incomplete amounts, unreadable imports and
+inert focus handling; `storage-failures.test.js` tests failed preferences,
+tour choices and offline menu writes. `smoke/review-prefill-access.js` exercises
+keyboard and narrow-screen review and source labels. `smoke/menu-photo-export.js`
+checks both printer-return paths, direct close and menu selection combinations.
+`smoke/accessibility-audit.js` adds four fixture states. Browser fixtures do not
+verify live SQ, phone gallery delivery or screen-reader operation.
+
+
 **v1.72.13:** Backup tests simulate unreadable storage and export rejection;
 next-flight tests cover failed and silently refused expired-menu removal and
 retry. `smoke/accessibility-audit.js` checks 12 representative states with
