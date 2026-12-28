@@ -891,10 +891,11 @@ const MONTH = [
     R.eq(dBtn.textContent.trim(), 'Dismiss', 'dismissal describes the choices, not the already-imported roster');
     R.ok(bubble.textContent.includes('Import updates the calendar'), 'roster card distinguishes import from calculation choices');
     const tripList=bubble.querySelector('.roster-trip-list');
-    R.ok(tripList && !tripList.open, 'trip list is compact and closed on import');
-    R.ok(tripList.querySelector('summary').textContent.includes(parsed.trips.filter(t=>t.ok).length + ' trip'), 'trip list names its source and count');
-    tripList.open=true;
-    R.ok(tripList.textContent.includes('SIN'), 'expanding keeps the roster routes available');
+    const tripToggle=tripList && tripList.querySelector('.roster-trip-toggle'), tripPanel=tripList && tripList.querySelector('.roster-trip-panel');
+    R.ok(tripToggle && tripToggle.getAttribute('aria-expanded')==='false' && !tripPanel.classList.contains('is-open'), 'trip list is compact and closed on import');
+    R.ok(tripToggle.textContent.includes(parsed.trips.filter(t=>t.ok).length + ' trip'), 'trip list names its source and count');
+    tripToggle.click();
+    R.ok(tripPanel.classList.contains('is-open') && tripToggle.getAttribute('aria-expanded')==='true' && tripList.textContent.includes('SIN'), 'expanding keeps the roster routes available');
     R.ok(!bubble.querySelector('.roster-calc-all-btn').disabled, 'expanding trips does not spend calculation choices');
     dBtn.click();
     await wait(100);
