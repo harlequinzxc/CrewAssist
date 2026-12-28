@@ -14,6 +14,12 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.4:** `typed-command-safety.test.js` exercises roster durations,
+conflicting/missing records, UTC schedule durations and missing UTC in both
+command and calculator Fetch paths. Earnings archive tests cover cancelled and
+successful backup export reminder state.
+
+
 **v1.72.3:** `menu-photo-defaults.test.js` covers title balancing and its
 fallback, Compact printer snack parity, selectable snacks and unchanged saved
 menus. The focused Chromium workflow checks real canvas title widths and

@@ -42,6 +42,20 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.4 — flight duration and backup cancellation:** Typed commands now use
+a matching roster flight's printed duration or the schedule's UTC timestamps;
+missing or conflicting durations remain blank with a check-times prompt. Regular
+schedule Fetch also refuses to derive a duration from different airports' local
+clocks. No allowance formula changed. A cancelled backup share no longer advances
+the backup reminder; a completed share/download records the snapshot time, not
+the completion time. This does not prove a shared file was saved. The older
+same-day LMA-command guard is still present; investigate it against the later
+approved transit-meal rule separately, including COP prefill, before changing it.
+The owner approved the wider app-review suggestions in separate rounds; restore
+safety and the remaining proposals are not included in this release.
+Validation: 30/30 regression suites, 602/602 Chromium smoke checks, including the typed-command duration check. Census: 1,605,932 bytes, 3 inline scripts plus Lucide, 744 named functions.
+
+
 **v1.72.3 — menu image titles and snack defaults:** Canvas title lines are
 balanced using their measured width and the existing line count, preferring a
 multi-word final line when possible. Oversized words and exceptionally long

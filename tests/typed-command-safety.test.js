@@ -1,0 +1,21 @@
+const {boot,APP,R}=require('./_harness');
+(async()=>{
+ const {w}=await boot(APP,{});
+ w.eval(`localStorage.setItem('crewAssist.upcoming',JSON.stringify({'2026-12':[{fn:'1',ymd:'2026-12-01',dep:'SIN',arr:'LHR',std:'22:00',sta:'06:00',staYmd:'2026-12-02'}]}));
+ localStorage.setItem('crewAssist.allFlights',JSON.stringify({'2026-12':[{fn:'1',ymd:'2026-12-01',dep:'SIN',arr:'LHR',ft:'13:45'}]}));`);
+ R.eq(w.eval("natRosterInfo('1','2026-12-01').ft"),'13:45','typed command reads printed duration from matching roster flight');
+ R.eq(w.eval("natBuildTrip({pairs:[{fn:'1',ymd:'2026-12-01'}]},[natRosterInfo('1','2026-12-01')]).sectors[0].ftHm"),'13:45','typed calculator uses the printed duration, not local-clock difference');
+ w.eval("localStorage.removeItem('crewAssist.allFlights')");
+ R.eq(w.eval("natBuildTrip({pairs:[{fn:'1',ymd:'2026-12-01'}]},[natRosterInfo('1','2026-12-01')]).sectors[0].ftHm"),'','missing printed duration is left blank');
+ w.eval(`localStorage.setItem('crewAssist.allFlights',JSON.stringify({'2026-12':[{fn:'1',ymd:'2026-12-01',dep:'SIN',arr:'LHR',ft:'13:45'},{fn:'1',ymd:'2026-12-01',dep:'SIN',arr:'LHR',ft:'12:45'}]}));`);
+ R.eq(w.eval("natRosterInfo('1','2026-12-01').ft"),'','conflicting matching roster durations are not guessed');
+ w.eval(`window.__fd={departureAirportCode:'SIN',arrivalAirportCode:'LHR',departureLocalDate:'2026-12-01 22:00:00',arrivalLocalDate:'2026-12-02 06:00:00',departureUtcDate:'2026-12-01 14:00:00',arrivalUtcDate:'2026-12-02 03:45:00'};
+ sqApiFetch=async function(kind){return {json:async()=>kind==='getcabin'?{statusCode:200,cabinClasses:['JCL']}:{statusCode:200,legs:[{flightDetails:window.__fd}]}}};
+ fetchMenuForPrinter=async()=>({data:{legs:[{flightDetails:window.__fd}]}});`);
+ R.eq((await w.eval("natResolveOnline('1','2026-12-01')")).ft,'13:45','typed online command uses UTC elapsed time');
+ R.eq((await w.eval("fetchSectorSchedule('1','2026-12-01')")).legs[0].hours,13.75,'normal fetch uses UTC elapsed time');
+ w.eval('delete window.__fd.departureUtcDate; delete window.__fd.arrivalUtcDate');
+ R.eq((await w.eval("natResolveOnline('1','2026-12-01')")).ft,'','typed command leaves missing UTC duration blank');
+ R.eq((await w.eval("fetchSectorSchedule('1','2026-12-01')")).legs[0].hours,null,'normal fetch never subtracts two local airport clocks');
+ w.close();process.exitCode=R.done()?1:0;
+})().catch(e=>{console.error(e);process.exitCode=1});
