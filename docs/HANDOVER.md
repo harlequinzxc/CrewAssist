@@ -42,6 +42,20 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.11 — accessible archive and missing amounts:** Saved-flight route
+buttons are keyboard operable; collapsed month controls are inert, and hidden
+clear-search is disabled. The roster trip list uses an animated accessible
+button/panel with reduced-motion support (superseding the native details in
+v1.72.10). Missing saved amounts read Unavailable in the list and save review,
+raise an incomplete-totals/chart/insight warning, do not match zero searches or
+zero duplicate keys, and export blank to CSV. Actual zero imports and correction
+to zero remain valid. An unreadable earnings file is not called all-duplicate.
+Financial aggregates are unchanged and retain a warning where source amounts
+are missing. Remaining work includes wider accessibility/data audit and
+incremental cleanup; this is not a claim of universal accessibility. Census:
+1,629,353 bytes, 3 inline scripts plus Lucide, 751 named functions.
+
+
 **v1.72.10 — compact import and honest missing values:** The import card keeps
 warnings and actions visible while its trip list starts collapsed; the native
 summary is keyboard operable. Imported comparison labels and flagged text are

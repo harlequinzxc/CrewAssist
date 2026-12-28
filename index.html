@@ -1323,6 +1323,12 @@
         .ca-year-row strong { text-align:right; overflow-wrap:anywhere; }
         html.ca-reduced .ca-year-action, html.ca-reduced .ca-history-bar { transition:none; }
         html.ca-reduced .ca-history-graph, html.ca-reduced .ca-history-values { animation:none; }
+        .roster-trip-panel, .ca-arch-missing { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .3s ease, opacity .3s ease; }
+        .roster-trip-panel.is-open, .ca-arch-missing.is-open { grid-template-rows:1fr; opacity:1; }
+        .roster-trip-panel > div, .ca-arch-missing > div { min-height:0; overflow:hidden; }
+        .roster-trip-toggle::before { content:'▸'; margin-right:.4rem; display:inline-block; transition:transform .3s ease; }
+        .roster-trip-toggle[aria-expanded="true"]::before { transform:rotate(90deg); }
+        html.ca-reduced .roster-trip-panel, html.ca-reduced .roster-trip-toggle::before, html.ca-reduced .ca-arch-missing { transition:none; }
         .ca-mi-note { font-size:12px; line-height:1.5; color:var(--arch-muted); }
         @keyframes caMiAppear { from { opacity:0; } to { opacity:1; } }
         .ca-mi-group { animation:caMiAppear .2s ease; border:1px solid var(--arch-surface-border); border-radius:12px; padding:12px; background:var(--arch-surface); }
@@ -2752,6 +2758,7 @@
                     </div>
                     <div class="ca-year-action" id="ca-arch-year-action" aria-hidden="true"><div><button type="button" id="ca-arch-year-summary" disabled>Year summary</button></div></div>
                 </div>
+                <div id="ca-arch-missing" class="ca-arch-missing" aria-hidden="true"><div><p class="text-xs font-semibold mt-3" style="color: var(--arch-muted)">Some saved entries have no amount. Totals, charts and insights may be incomplete; correct the missing amounts in the flight list.</p></div></div>
                 <!-- 2. 12-month trend -->
                 <div class="ca-arch-surface rounded-xl p-4 mt-3" id="ca-arch-trend">
                     <div class="ca-arch-trend-head">
@@ -3507,7 +3514,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.10'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.11'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3529,6 +3536,12 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.11', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Missing saved amounts are marked unavailable.' },
+                { c: 'fix', t: 'Earnings imports preserve genuine zero amounts.' },
+                { c: 'imp', t: 'Saved flights are easier to open with a keyboard.' },
+                { c: 'imp', t: 'Roster trip lists open and close smoothly.' }
+            ] },
             { v: '1.72.10', d: '2026-09-15', items: [
                 { c: 'fix', t: 'Earnings changes are checked after saving.' },
                 { c: 'imp', t: 'Roster trip lists are easier to scan and expand.' },
@@ -11635,7 +11648,7 @@ SLOT|Special Lve others`;
             }).join('');
             const html = `
                 ${lines.map(l => `<p class="mb-1">${l}</p>`).join('')}
-                ${listHtml ? `<details class="mt-2 text-xs roster-trip-list"><summary class="min-h-[44px] flex items-center font-bold cursor-pointer">View ${tripsOk.length} trip${tripsOk.length === 1 ? '' : 's'} from roster</summary><div class="space-y-1.5 pb-1">${listHtml}</div></details>` : ''}
+                ${listHtml ? `<div class="mt-2 text-xs roster-trip-list"><button type="button" class="roster-trip-toggle min-h-[44px] font-bold text-left" aria-expanded="false">View ${tripsOk.length} trip${tripsOk.length === 1 ? '' : 's'} from roster</button><div class="roster-trip-panel" inert><div><div class="space-y-1.5 pb-1">${listHtml}</div></div></div></div>` : ''}
                 <div class="flex gap-2 mt-3">
                     <button type="button" class="roster-build-btn flex-1 py-2.5 rounded-full border border-black/10 dark:border-white/15 text-xs font-bold uppercase tracking-wide active:scale-95 transition-transform inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none">
                         <i data-lucide="hammer" class="w-3.5 h-3.5"></i>Build cards
@@ -11649,6 +11662,14 @@ SLOT|Special Lve others`;
                 </button>`;
             addMessage('bot', html, true);
             const bubble = document.getElementById('chat-container').lastElementChild;
+            const tripToggle = bubble.querySelector('.roster-trip-toggle');
+            if (tripToggle) tripToggle.addEventListener('click', () => {
+                const panel = bubble.querySelector('.roster-trip-panel');
+                const open = tripToggle.getAttribute('aria-expanded') !== 'true';
+                tripToggle.setAttribute('aria-expanded', String(open));
+                panel.inert = !open;
+                panel.classList.toggle('is-open', open);
+            });
             const buildBtn = bubble.querySelector('.roster-build-btn');
             const discardBtn = bubble.querySelector('.roster-discard-btn');
             const calcAllBtn = bubble.querySelector('.roster-calc-all-btn');
@@ -17126,8 +17147,8 @@ SLOT|Special Lve others`;
                 const p = r.payload;
                 const label = archiveDayLabel(p.sectorDate) + ' \u00b7 ' + (p.stationDisplay || '\u2014') + ' \u00b7 ' + (p.flightType || '');
                 const amt = (r.kind === 'upd')
-                    ? '<span class="opacity-50 line-through mr-1">' + formatMoney(Number(r.old.amount) || 0) + '</span><span class="font-bold">' + formatMoney(Number(p.amount) || 0) + '</span>'
-                    : '<span class="font-bold">' + formatMoney(Number(p.amount) || 0) + '</span>';
+                    ? '<span class="opacity-50 line-through mr-1">' + (archiveNumericAmount(r.old) === null ? 'Unavailable' : formatMoney(r.old.amount)) + '</span><span class="font-bold">' + (archiveNumericAmount(p) === null ? 'Unavailable' : formatMoney(p.amount)) + '</span>'
+                    : '<span class="font-bold">' + (archiveNumericAmount(p) === null ? 'Unavailable' : formatMoney(p.amount)) + '</span>';
                 return '<div class="ca-save-revrow flex items-center justify-between gap-2 py-1.5">'
                     + '<div class="flex items-center gap-2 min-w-0">'
                     + '<span class="shrink-0 px-1.5 py-0.5 rounded-md border ca-micro font-bold uppercase ' + tagCls[r.kind] + '">' + tagTxt[r.kind] + '</span>'
@@ -17145,7 +17166,7 @@ SLOT|Special Lve others`;
                 + '<p class="ca-micro font-bold mb-2">' + (parts.join(' \u00b7 ') || 'nothing to save') + '</p>'
                 + '<div class="divide-y divide-black/5 dark:divide-white/5 mb-3">' + rows + '</div>'
                 + (reconcile && !reconcile.complete ? '<p class="ca-micro mb-3">Some trips are incomplete or could not be calculated. No removals are offered; attach the missing roster or complete the cards and calculate again.</p>' : '')
-                + (candidates.length ? '<p class="ca-micro font-bold mb-2">These saved entries do not match this roster calculation. They may be manual or from another trip. Select only entries you want to remove.</p>' + candidates.map((r) => '<label class="flex items-start gap-2 py-2 text-xs"><input type="checkbox" data-archive-remove="' + r.index + '"><span class="min-w-0 break-words">' + rosterEsc(archiveDayLabel(r.entry.sectorDate) + ' ' + String(r.entry.sectorDate || '').slice(0, 4) + ' · ' + (r.entry.stationDisplay || '—') + ' · ' + (r.entry.flightType || '')) + ' · ' + formatMoney(Number(r.entry.amount) || 0) + '<span class="block ca-micro text-gray-500 dark:text-gray-400">' + rosterEsc(archiveReviewFlights(r.entry)) + '</span></span></label>').join('') : '')
+                + (candidates.length ? '<p class="ca-micro font-bold mb-2">These saved entries do not match this roster calculation. They may be manual or from another trip. Select only entries you want to remove.</p>' + candidates.map((r) => '<label class="flex items-start gap-2 py-2 text-xs"><input type="checkbox" data-archive-remove="' + r.index + '"><span class="min-w-0 break-words">' + rosterEsc(archiveDayLabel(r.entry.sectorDate) + ' ' + String(r.entry.sectorDate || '').slice(0, 4) + ' · ' + (r.entry.stationDisplay || '—') + ' · ' + (r.entry.flightType || '')) + ' · ' + (archiveNumericAmount(r.entry) === null ? 'Unavailable' : formatMoney(r.entry.amount)) + '<span class="block ca-micro text-gray-500 dark:text-gray-400">' + rosterEsc(archiveReviewFlights(r.entry)) + '</span></span></label>').join('') : '')
                 + '<div class="flex gap-2">'
                 + '<button id="ca-save-confirm" type="button" class="flex-1 py-2 rounded-lg bg-sia-gold text-black text-xs font-bold uppercase tracking-wide">Confirm save</button>'
                 + '<button id="ca-save-cancel" type="button" class="flex-1 py-2 rounded-lg border border-white/20 text-xs font-bold uppercase tracking-wide">Cancel</button>'
@@ -17432,8 +17453,8 @@ SLOT|Special Lve others`;
             return (payloads || []).filter(Boolean).map((p) => {
                 const old = firstBySignature.get(archiveSignature(p));
                 if (!old) return { kind: 'new', payload: p };
-                const oldAmt = Number(old.amount) || 0, newAmt = Number(p.amount) || 0;
-                return { kind: (Math.abs(oldAmt - newAmt) < 0.005) ? 'same' : 'upd', payload: p, old: old };
+                const oldAmt = archiveNumericAmount(old), newAmt = archiveNumericAmount(p);
+                return { kind: (oldAmt !== null && newAmt !== null && Math.abs(oldAmt - newAmt) < 0.005) ? 'same' : 'upd', payload: p, old: old };
             });
         }
 
@@ -17949,9 +17970,10 @@ SLOT|Special Lve others`;
                     sum = String(flightOverviewText(det) || '') + ' ' + det.sectors.map((x) => [x && x.fn, x && x.dep, x && x.arr, x && x.std, x && x.sta].join(' ')).join(' ');
                 } catch (err) { sum = ''; }
             }
+            const amount = archiveNumericAmount(e);
             const hay = [archRoute(e), String(e.stationDisplay || ''), archiveMonthLabel(e.monthKey), fullM,
                 String(e.sectorDate || ''), String(e.flightType || ''),
-                (isFinite(e.amount) ? String(Math.round(e.amount * 100) / 100) : ''), formatMoney(e.amount), sum].join(' ').toLowerCase();
+                (amount === null ? '' : String(Math.round(amount * 100) / 100)), amount === null ? '' : formatMoney(amount), sum].join(' ').toLowerCase();
             return hay.indexOf(q) !== -1;
         }
         function archFiltered() {
@@ -17976,7 +17998,7 @@ SLOT|Special Lve others`;
             if (!e) return;
             btn.dataset.editing = '1';
             const restore = btn.innerHTML;
-            btn.innerHTML = '<input type="text" inputmode="decimal" class="ca-arch-amt-input w-24 text-right bg-transparent outline-none border-b-2 border-sia-gold/70" style="color: var(--arch-fg)" value="' + (isFinite(e.amount) ? e.amount : '') + '" aria-label="New amount">';
+            btn.innerHTML = '<input type="text" inputmode="decimal" class="ca-arch-amt-input w-24 text-right bg-transparent outline-none border-b-2 border-sia-gold/70" style="color: var(--arch-fg)" value="' + (archiveNumericAmount(e) === null ? '' : archiveNumericAmount(e)) + '" aria-label="New amount">';
             const inp = btn.querySelector('input');
             inp.focus(); try { inp.select(); } catch (err) {}
             let done = false;
@@ -17986,7 +18008,7 @@ SLOT|Special Lve others`;
                 const v = parseFloat(String((inp && inp.value) || '').replace(/[^0-9.]/g, ''));
                 delete btn.dataset.editing;
                 btn.innerHTML = restore;
-                if (!commit || !isFinite(v) || Math.abs(v - e.amount) < 0.005) return;
+                if (!commit || !isFinite(v) || (archiveNumericAmount(e) !== null && Math.abs(v - archiveNumericAmount(e)) < 0.005)) return;
                 const prev = e.amount;
                 e.amount = Math.round(v * 100) / 100;
                 if (persistArchive(es)) {
@@ -18501,7 +18523,12 @@ SLOT|Special Lve others`;
                 clearBtn.classList.toggle('opacity-0', !archState.search);
                 clearBtn.classList.toggle('pointer-events-none', !archState.search);
                 clearBtn.setAttribute('aria-hidden', String(!archState.search));
+                clearBtn.disabled = !archState.search;
             }
+            const missingAmounts = all.some((e) => archiveNumericAmount(e) === null);
+            const missingNotice = archEl('ca-arch-missing');
+            missingNotice.classList.toggle('is-open', missingAmounts);
+            missingNotice.setAttribute('aria-hidden', String(!missingAmounts));
             const hasRoster = Object.keys(rosterFlights || {}).some(k => Array.isArray(rosterFlights[k]) && rosterFlights[k].length);
             archEl('ca-arch-trend').classList.toggle('hidden', !all.length);
             archEl('ca-arch-ins-toggle').classList.toggle('hidden', !all.length && !hasRoster);
@@ -18671,7 +18698,7 @@ SLOT|Special Lve others`;
                         + '</button>'
                         : '<span class="' + amtCls + ' shrink-0" style="color: var(--sia-gold-ink, #7d650f)">' + amtHtml + '</span>')
                     + '</div>'
-                    + '<div class="ca-arch-group-body px-3 pb-1">';
+                    + '<div class="ca-arch-group-body px-3 pb-1"' + (col ? ' inert' : '') + '>';
                 if (hasUnflown && (ms.total > 0.004 || rosterLeft > 0)) {
                     // v1.45.18 (owner order): the panel microcopy - the
                     // header reads REMAINING FLIGHTS (the count moves into
@@ -18692,6 +18719,7 @@ SLOT|Special Lve others`;
                         + '</div></div>';
                 }
                 rows.forEach((e) => {
+                    const hasAfterHours = archAfterHours(e, rosterFlights, archRenderContext.index).length > 0;
                     // v1.45.13: one text baseline. v1.45.14 (owner order):
                     // a strict three-track grid - [airport code + date] on
                     // the elastic track, the value right-aligned in its own
@@ -18699,13 +18727,13 @@ SLOT|Special Lve others`;
                     // sits 16px inside the card (body px-3 + row px-1), so
                     // the figures never shift with the icon's touch target
                     html += '<div class="ca-arch-row py-2.5 px-1 rounded-lg cursor-pointer" data-id="' + e.id + '">'
-                        + '<span class="ca-arch-rowmain min-w-0 flex items-center gap-2">'
+                        + '<button type="button" class="ca-arch-rowmain min-w-0 flex items-center gap-2 text-left" aria-label="Open flight details — ' + rosterEsc(archRoute(e) || 'Flight') + ' ' + rosterEsc(archiveDayLabel(e.sectorDate) || '') + (hasAfterHours ? ' — After-hours transport' : '') + '">'
                         + '<span class="ca-arch-dot"></span>'
-                        + '<span class="font-bold text-sm" style="color: var(--arch-fg)">' + archRoute(e) + '</span>'
-                        + (archAfterHours(e, rosterFlights, archRenderContext.index).length ? '<i data-lucide="car-taxi-front" class="w-3.5 h-3.5 shrink-0" role="img" aria-label="After-hours transport" style="color: var(--arch-muted); width: 14px; height: 14px; flex: none; display: block"></i>' : '')
+                        + '<span class="font-bold text-sm" style="color: var(--arch-fg)">' + rosterEsc(archRoute(e)) + '</span>'
+                        + (hasAfterHours ? '<i data-lucide="car-taxi-front" class="w-3.5 h-3.5 shrink-0" role="img" aria-label="After-hours transport" style="color: var(--arch-muted); width: 14px; height: 14px; flex: none; display: block"></i>' : '')
                         + '<span class="text-xs" style="color: var(--arch-muted); white-space: nowrap">' + (archiveDayLabel(e.sectorDate) || (e.flightType || '')) + '</span>'
-                        + '</span>'
-                        + '<button type="button" class="ca-arch-amt font-bold text-sm bg-transparent p-0" style="color: var(--arch-fg)" data-amt="' + e.id + '" aria-label="Correct amount — ' + archRoute(e) + '">' + formatMoney(e.amount) + '</button>'
+                        + '</button>'
+                        + '<button type="button" class="ca-arch-amt font-bold text-sm bg-transparent p-0" style="color: var(--arch-fg)" data-amt="' + e.id + '" aria-label="Correct amount — ' + archRoute(e) + '">' + (archiveNumericAmount(e) === null ? 'Unavailable' : formatMoney(e.amount)) + '</button>'
                         + '<button type="button" class="ca-arch-del ca-hit p-3 rounded-full" style="color: var(--arch-muted)" data-id="' + e.id + '" aria-label="Delete ' + archRoute(e) + '"><i data-lucide="x" class="w-4 h-4"></i></button></div>';
                 });
                 html += '</div></div>';
@@ -18728,11 +18756,12 @@ SLOT|Special Lve others`;
             if (scroll) scroll.scrollTop = keep;
             list.querySelectorAll('.ca-arch-group-head').forEach((hd) => hd.addEventListener('click', () => {
                 const k = hd.getAttribute('data-mk');
-                const eff = Object.prototype.hasOwnProperty.call(archState.collapsed, k) ? !!archState.collapsed[k] : (k !== archExpandMk());
-                archState.collapsed[k] = !eff;
                 const g = hd.closest('.ca-arch-group');
-                g.classList.toggle('ca-arch-collapsed');
-                hd.setAttribute('aria-expanded', String(!archState.collapsed[k]));
+                const collapsed = !g.classList.contains('ca-arch-collapsed');
+                archState.collapsed[k] = collapsed;
+                g.classList.toggle('ca-arch-collapsed', collapsed);
+                g.querySelector('.ca-arch-group-body').inert = collapsed;
+                hd.setAttribute('aria-expanded', String(!collapsed));
             }));
             // v1.45.24: the money tokens decode on tap. Bound on the tokens
             // themselves — a delegated list listener would fire AFTER the
@@ -18771,6 +18800,7 @@ SLOT|Special Lve others`;
                 if (open && g && g.classList.contains('ca-arch-collapsed')) {
                     archState.collapsed[k] = false;
                     g.classList.remove('ca-arch-collapsed');
+                    g.querySelector('.ca-arch-group-body').inert = false;
                     const head = g.querySelector('.ca-arch-group-head');
                     if (head) head.setAttribute('aria-expanded', 'true');
                 }
@@ -19690,8 +19720,9 @@ SLOT|Special Lve others`;
 
         function archNormalize(raw) {
             if (!raw || typeof raw !== 'object') return null;
-            const amount = Math.round((Number(raw.amount != null ? raw.amount : raw.value) || 0) * 100) / 100;
-            if (!isFinite(amount) || amount <= 0) return null;
+            const numeric = archiveNumericAmount({ amount: raw.amount != null ? raw.amount : raw.value });
+            if (numeric === null || numeric < 0) return null;
+            const amount = Math.round(numeric * 100) / 100;
             const route = raw.stationDisplay || raw.route || raw.station || '';
             const date = raw.sectorDate || raw.date || '';
             if (!route && !date) return null;
@@ -19706,7 +19737,7 @@ SLOT|Special Lve others`;
                 detail: (raw.detail && typeof raw.detail === 'object') ? raw.detail : undefined
             };
         }
-        function archKey(r, d, a) { return String(r || '').toLowerCase() + '|' + String(d || '') + '|' + Math.round((Number(a) || 0) * 100); }
+        function archKey(r, d, a) { const n = archiveNumericAmount({ amount: a }); return String(r || '').toLowerCase() + '|' + String(d || '') + '|' + (n === null ? 'missing' : Math.round(n * 100)); }
         // ---- v1.41.0: the one-shot backup and the one import door ----
         // Everything worth keeping on this device, as one file. Menu caches and
         // one-time flags are deliberately absent — caches re-fetch, flags are
@@ -19857,6 +19888,7 @@ SLOT|Special Lve others`;
             const have = {}; existing.forEach((e) => { have[archKey(e.stationDisplay, e.sectorDate, e.amount)] = 1; });
             const readable = []; const seen = {}; let dup = 0;
             arr.forEach((raw) => { const e = archNormalize(raw); if (!e) return; readable.push(e); const k = archKey(e.stationDisplay, e.sectorDate, e.amount); if (have[k] || seen[k]) dup++; else seen[k] = 1; });
+            if (!readable.length) { appAlert('No readable earnings entries were found in that file. Each entry needs a valid amount and a date or route.'); return; }
             const fresh = []; const fs2 = {};
             readable.forEach((e) => { const k = archKey(e.stationDisplay, e.sectorDate, e.amount); if (!have[k] && !fs2[k]) { fs2[k] = 1; fresh.push(e); } });
             if (!fresh.length) { appAlert('Everything in that earnings file is already on this device — nothing new to import.'); return; }
@@ -19913,7 +19945,7 @@ SLOT|Special Lve others`;
                 // could leave them behind). The app's on-screen expense
                 // surfaces stay Developer Mode's alone.
                 let csv = 'route,date,type,amount,expense\n';
-                data.forEach((e) => { csv += csvCell(e.stationDisplay) + ',' + (e.sectorDate || '') + ',' + csvCell(e.flightType || '') + ',' + (Number(e.amount) || 0).toFixed(2) + ',' + archEntryExp(e).toFixed(2) + '\n'; });
+                data.forEach((e) => { csv += csvCell(e.stationDisplay) + ',' + (e.sectorDate || '') + ',' + csvCell(e.flightType || '') + ',' + (archiveNumericAmount(e) === null ? '' : archiveNumericAmount(e).toFixed(2)) + ',' + archEntryExp(e).toFixed(2) + '\n'; });
                 archShareOrDownload(new Blob([csv], { type: 'text/csv' }), 'crewassist-earnings-' + suf + '.csv');
             }
             closeArchSub();

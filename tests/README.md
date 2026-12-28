@@ -14,6 +14,12 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.11:** `archive-data-access.test.js` checks missing versus zero amounts,
+import, search, CSV, save review, correction and collapsed-month focus state.
+The roster and archive focused Chromium checks exercise keyboard access,
+small-screen layout, animation and reduced motion.
+
+
 **v1.72.10:** Roster tests cover the compact trip list and escaping of imported
 labels. Rank tests distinguish unavailable rates and missing totals from zero.
 Storage tests include silent archive-write failure, failed menu clearing and

@@ -1,0 +1,41 @@
+// Missing saved amounts, genuine zeros, review and keyboard-accessible records.
+const {R,boot,wait,APP}=require('./_harness');
+(async()=>{
+ const {w,d}=await boot(APP,{now:'2026-09-20T12:00:00+08:00'});
+ const entries=[{id:'missing',monthKey:'2026-09',sectorDate:'2026-09-10',stationDisplay:'KUL',flightType:'Turnaround'}, {id:'zero',monthKey:'2026-09',sectorDate:'2026-09-11',stationDisplay:'HKG',flightType:'Layover',amount:0}];
+ w.localStorage.setItem('crewAssist.archive',JSON.stringify(entries));
+ R.eq(w.archNormalize({date:'2026-09-11',route:'HKG',amount:0}).amount,0,'import preserves genuine zero');
+ R.ok(!w.archNormalize({date:'2026-09-11',route:'HKG'}) && !w.archNormalize({date:'2026-09-11',route:'HKG',amount:''}),'import never turns missing amounts into zero');
+ R.eq(w.archiveSavePreview([{...entries[0],amount:0}])[0].kind,'upd','zero replacing missing data is an update');
+ R.ok(w.archKey('KUL','2026-09-10',undefined)!==w.archKey('KUL','2026-09-10',0),'missing saved amount is not a duplicate of zero');
+ R.ok(!w.archEntryMatches(entries[0], '$0.00') && w.archEntryMatches(entries[1], '$0.00'),'zero search matches genuine zero, not absent amounts');
+ let alert='';w.appAlert=m=>{alert=String(m);return Promise.resolve()};w.restoreEarningsJson([{route:'KUL',date:'2026-09-10'}]);R.ok(alert.includes('No readable earnings'),'unreadable file is not described as duplicate');
+
+ w.showArchiveOverlay();await wait(150);d.querySelector('.ca-arch-seg[data-scope="all"]').click();await wait(100);
+ w.archShareOrDownload=()=>{};w.eval("window.__csvText = null; const __RB = Blob; Blob = function (parts) { window.__csvText = parts.join(''); return {}; }; archDoExport('csv'); Blob = __RB;");
+ const csv=w.__csvText;R.ok(csv.includes('KUL,2026-09-10,Turnaround,,0.00') && csv.includes('HKG,2026-09-11,Layover,0.00,0.00'),'CSV keeps missing amount blank and genuine zero numeric');
+ const container=d.getElementById('results-content');w.openSaveReviewPanel(container,[{...entries[0],amount:0}],()=>{});const review=d.getElementById('ca-save-review');
+ R.ok(review.textContent.includes('Updated') && review.textContent.includes('Unavailable') && review.textContent.includes('$0.00'),'save review distinguishes missing amount from replacement zero');d.getElementById('ca-save-cancel').click();
+ R.ok(d.getElementById('ca-arch-clear').disabled,'invisible clear-search button is not keyboard focusable');
+ const note=d.getElementById('ca-arch-missing');
+ R.ok(note.classList.contains('is-open') && note.getAttribute('aria-hidden')==='false','archive warns that aggregate figures may be incomplete');
+ R.eq(d.querySelector('[data-amt="missing"]').textContent,'Unavailable','missing list amount is not shown as zero');
+ R.eq(d.querySelector('[data-amt="zero"]').textContent,'$0.00','real zero stays visible');
+ const group=d.querySelector('.ca-arch-group'),head=group.querySelector('.ca-arch-group-head'),groupBody=group.querySelector('.ca-arch-group-body');
+ if(group.classList.contains('ca-arch-collapsed'))head.click();
+ head.click();R.ok(group.classList.contains('ca-arch-collapsed') && groupBody.inert && head.getAttribute('aria-expanded')==='false','collapsed month removes its controls from keyboard access');
+ head.click();R.ok(!group.classList.contains('ca-arch-collapsed') && !groupBody.inert && head.getAttribute('aria-expanded')==='true','expanded month restores controls and state');
+ const main=d.querySelector('[data-id="missing"] .ca-arch-rowmain');
+ R.eq(main.tagName,'BUTTON','flight detail is reachable as a native button');
+ R.ok(main.getAttribute('aria-label').includes('Open flight details') && main.getAttribute('aria-label').includes('KUL'),'flight detail button has an informative label');
+ main.click();await wait(30);R.ok(d.getElementById('ca-arch-sub-body').textContent.includes('Grand TotalUnavailable'),'flight detail opens without inventing an amount');
+ w.closeArchSub();await wait(30);
+ const amt=d.querySelector('[data-amt="missing"]');amt.click();const input=amt.querySelector('input');R.eq(input.value,'','missing amount editor starts empty');
+ input.value='0';input.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await wait(50);
+ R.eq(JSON.parse(w.localStorage.getItem('crewAssist.archive'))[0].amount,0,'a missing amount can be corrected to genuine zero');
+ R.ok(!note.classList.contains('is-open') && note.getAttribute('aria-hidden')==='true','warning clears once all amounts are known');
+ w.appConfirm=()=>Promise.resolve(true);w.archToast=()=>{};w.closeSettings=()=>{};
+ w.restoreEarningsJson([{id:'import-zero',date:'2026-09-12',route:'NRT',amount:0}]);await wait(100);
+ R.ok(JSON.parse(w.localStorage.getItem('crewAssist.archive')).some(e=>e.id==='import-zero' && e.amount===0),'earnings import actually saves a genuine zero');
+ w.close();process.exit(R.done()?1:0);
+})().catch(e=>{console.error(e);process.exit(1)});
