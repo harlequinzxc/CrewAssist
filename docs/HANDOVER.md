@@ -42,6 +42,21 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.12 — accessibility and storage sweep:** Browser zoom is no longer
+blocked by the viewport. Both backup-restore doors are genuine buttons opening
+separate hidden file inputs, tested with Chromium file chooser events. Earnings
+filters expose pressed states; Passport/Stats filters and flight telemetry use
+matching group semantics. The calendar month header announces its visible
+month and supports Enter/Space to return to today while keeping the approved
+hold-only pointer gesture. Clear All Data verifies removal, warns on refused or
+unverified storage and does not reload on failure; partial clearing remains
+possible because browser storage is not transactional. Automated axe-core
+WCAG 2 A/AA and 2.1 A/AA checks found no violations in the tested onboarding,
+main, archive, settings, calendar, Passport and Stats fixture states, not a
+universal accessibility certification. Some device-specific behaviour and
+additional states remain unverified. Census: 1,630,833 bytes, 3 inline scripts plus Lucide, 751 named functions.
+
+
 **v1.72.11 — accessible archive and missing amounts:** Saved-flight route
 buttons are keyboard operable; collapsed month controls are inert, and hidden
 clear-search is disabled. The roster trip list uses an animated accessible

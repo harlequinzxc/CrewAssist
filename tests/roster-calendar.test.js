@@ -668,6 +668,10 @@ const synthItems = [].concat(
     await wait(1000);
     R.ok(d.getElementById('ca-rc-month').textContent.indexOf('Oct 2026') === 0, 'pressing and holding the month header returns to today\u2019s month');
     R.ok(d.querySelector('.ca-rc-day.is-selected') && d.querySelector('.ca-rc-day.is-selected').getAttribute('data-ymd') === TODAY, 'and lands the selection on today');
+    d.getElementById('ca-rc-next').click(); await wait(450);
+    R.ok(jump.getAttribute('aria-label').includes('Nov 2026') && jump.getAttribute('aria-label').includes('Enter or Space'), 'month jump names its visible month and keyboard action');
+    jump.dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:0})); await wait(450);
+    R.ok(d.getElementById('ca-rc-month').textContent.indexOf('Oct 2026') === 0 && d.querySelector('.ca-rc-day.is-selected').getAttribute('data-ymd')===TODAY, 'keyboard or assistive activation returns to today');
     d.getElementById('ca-rc-next').click();
     // hotfix 8 (owner report): the browser fires a scroll event for the
     // timeline's own reveal-scroll too — that must never flip the month

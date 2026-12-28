@@ -14,6 +14,12 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.12:** `smoke/accessibility-controls.js` checks both backup file
+choosers, zoom configuration, earnings pressed states and the keyboard calendar
+jump in Chromium. Calendar tests retain the hold-only pointer rule; storage
+tests cover thrown and silent clear-all failures.
+
+
 **v1.72.11:** `archive-data-access.test.js` checks missing versus zero amounts,
 import, search, CSV, save review, correction and collapsed-month focus state.
 The roster and archive focused Chromium checks exercise keyboard access,
