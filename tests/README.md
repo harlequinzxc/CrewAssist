@@ -14,6 +14,13 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.5:** `typed-transit.test.js` checks LMA-only and COP prefill,
+arrival-to-report thresholds of 2h59 and 3h, separate overseas visits,
+missing times and dates, airport transfers and the roster's six-hour classification.
+`smoke/typed-transit.js` drives both actual typed-command paths in Chromium
+and checks the saved archive remains unchanged.
+
+
 **v1.72.4:** `typed-command-safety.test.js` exercises roster durations,
 conflicting/missing records, UTC schedule durations and missing UTC in both
 command and calculator Fetch paths. Earnings archive tests cover cancelled and

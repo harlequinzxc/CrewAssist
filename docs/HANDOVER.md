@@ -42,6 +42,20 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.5 — typed same-day transit:** The old LMA command's same-day
+refusal predated the later approved transit-meal rule. Typed LMA-only and
+COP commands now pass matching overseas stops into the existing calculator.
+LMA-only retains even short or incomplete stops for review; COP turnaround
+prefill keeps the existing three-hour arrival-to-report gate. Flight type
+uses the roster parser's six-hour ground threshold only when adjacent airports
+match and all ground times are known; unknown connections remain for the crew
+to check. Missing arrival dates remain blank instead of inheriting defaults; a matching historical roster arrival date takes precedence over the upcoming-flight date. Separate visits are never merged and Singapore is not a meal station.
+No meal eligibility, rate, saved record or roster calculation was changed.
+The owner approved the wider review suggestions in separate rounds; safer
+backup restore and the remaining recommendations are still pending.
+Validation: 31/31 regression suites, 602/602 Chromium smoke checks and the focused typed-transit Chromium workflow. Census: 1,607,264 bytes, 3 inline scripts plus Lucide, 744 named functions.
+
+
 **v1.72.4 — flight duration and backup cancellation:** Typed commands now use
 a matching roster flight's printed duration or the schedule's UTC timestamps;
 missing or conflicting durations remain blank with a check-times prompt. Regular
@@ -49,8 +63,7 @@ schedule Fetch also refuses to derive a duration from different airports' local
 clocks. No allowance formula changed. A cancelled backup share no longer advances
 the backup reminder; a completed share/download records the snapshot time, not
 the completion time. This does not prove a shared file was saved. The older
-same-day LMA-command guard is still present; investigate it against the later
-approved transit-meal rule separately, including COP prefill, before changing it.
+same-day LMA-command guard was still present at this release; see v1.72.5 above.
 The owner approved the wider app-review suggestions in separate rounds; restore
 safety and the remaining proposals are not included in this release.
 Validation: 30/30 regression suites, 602/602 Chromium smoke checks, including the typed-command duration check. Census: 1,605,932 bytes, 3 inline scripts plus Lucide, 744 named functions.
