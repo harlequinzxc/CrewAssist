@@ -3499,7 +3499,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.6'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.7'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3521,6 +3521,11 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.7', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Review uncalculated roster trips without importing again.' },
+                { c: 'imp', t: 'Roster routes wrap instead of being cut off.' },
+                { c: 'fix', t: 'Typed commands reject day zero.' }
+            ] },
             { v: '1.72.6', d: '2026-09-15', items: [
                 { c: 'fix', t: 'Backup restore checks data and handles failed writes.' },
                 { c: 'fix', t: 'Typed dates accept years and reject invalid dates.' },
@@ -11573,10 +11578,10 @@ SLOT|Special Lve others`;
             const listHtml = tripsOk.map((t, i) => {
                 const s0 = t.sectors[0], sl = t.sectors[t.sectors.length - 1];
                 const route = t.sectors.map(s => s.dep).join('–') + '–' + sl.arr;
-                return `<div class="flex items-baseline gap-2 min-w-0">
+                return `<div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
                     <span class="text-gray-400">${i + 1}.</span>
-                    <span class="font-bold truncate">${route}</span>
-                    <span class="ml-auto shrink-0 text-gray-500">${rosterShortDate(s0.depDate)} – ${rosterShortDate(sl.arrDate)}</span>
+                    <span class="font-bold break-words min-w-0">${rosterEsc(route)}</span>
+                    <span class="ml-auto text-gray-500">${rosterShortDate(s0.depDate)} – ${rosterShortDate(sl.arrDate)}</span>
                     <span class="shrink-0 px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/10 ca-micro font-bold uppercase">${t.type === 'Turnaround' ? 'T/A' : 'Layover'}</span>
                 </div>`;
             }).join('');
@@ -11720,18 +11725,19 @@ SLOT|Special Lve others`;
                 holder.style.display = 'none';
                 holder.setAttribute('data-roster-batch-calc', '1');
                 document.body.appendChild(holder);
-                const results = [];
+                const results = [], needsReview = [];
                 let skipped = 0, rateBlocked = 0, i = 0;
                 const finish = () => {
                     holder.remove();
                     if (batch.onFinish) batch.onFinish();
                     if (!results.length) {
                         addBotMessage(rateBlocked
-                            ? `Every trip is blocked — your rank\u2019s rate isn\u2019t set. Settings \u2192 Rates, then Calculate again.`
-                            : "The trips couldn't be calculated. Re-attach the roster and choose Build cards to review the details.");
+                            ? `No trips were calculated. Check Settings \u2192 Rates and review the affected trips.`
+                            : "No trips were calculated. Review the affected trips in calculator cards.");
+                        rosterOfferReviewInChat(needsReview);
                         return;
                     }
-                    showRosterAllOverlay(results, skipped, rateBlocked, parsed, true);
+                    showRosterAllOverlay(results, skipped, rateBlocked, parsed, true, needsReview);
                 };
                 const next = () => {
                     if (i >= ok.length) { finish(); return; }
@@ -11748,13 +11754,13 @@ SLOT|Special Lve others`;
                                 const was = caBulkBuild; caBulkBuild = 0;
                                 try { card.dispatchEvent(new Event('input')); } finally { caBulkBuild = was; }
                             }
-                            if (!btn || btn.disabled) skipped++;
+                            if (!btn || btn.disabled) { skipped++; needsReview.push({ trip: trip, reason: 'Incomplete fields' }); }
                             else {
                                 const res = computeCardResults(id, 'both');
-                                if (res.rateMissing) rateBlocked++;
+                                if (res.rateMissing) { rateBlocked++; needsReview.push({ trip: trip, reason: 'Rank rate not set' }); }
                                 else results.push({ trip: trip, res: res });
                             }
-                        } catch (e) { skipped++; }
+                        } catch (e) { skipped++; needsReview.push({ trip: trip, reason: 'Could not calculate' }); }
                         finally {
                             caBulkBuild--;
                             holder.replaceChildren();
@@ -11797,7 +11803,33 @@ SLOT|Special Lve others`;
             return rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
         }
 
-        function showRosterAllOverlay(results, skipped, rateBlocked, parsed, backgroundBatch) {
+        // Failed background trips stay available for review without importing
+        // the roster again. The cards are ordinary unsaved calculators.
+        function rosterReviewHtml(items, inSummary) {
+            const lines = items.map(({ trip, reason }) => {
+                const sectors = trip.sectors || [];
+                const route = sectors.length ? sectors.map(s => s.dep || '?').join('–') + '–' + (sectors[sectors.length - 1].arr || '?') : 'Trip';
+                const date = sectors.length ? rosterShortDate(sectors[0].depDate, true) : '';
+                return '<li>' + rosterEsc(route) + (date ? ' · ' + rosterEsc(date) : '') + ' — ' + rosterEsc(reason) + '</li>';
+            }).join('');
+            return '<div class="p-3 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs font-bold rounded-xl border border-amber-500/20 mb-4"><p>These trips were not calculated:</p><ul class="mt-2 space-y-1">' + lines + '</ul>' + (inSummary ? '<p class="mt-2">Cards appear in chat. Save this summary before closing it if needed.</p>' : '') + '<button type="button" class="roster-review-failed mt-3 px-4 py-2 min-h-[44px] rounded-full border border-current active:scale-95 transition-transform disabled:opacity-50 disabled:pointer-events-none">Build cards for review</button></div>';
+        }
+        function rosterBindFailedReview(container, items) {
+            const btn = container.querySelector('.roster-review-failed');
+            if (!btn) return;
+            btn.addEventListener('click', () => {
+                if (btn.disabled) return;
+                btn.disabled = true;
+                rosterBuildCards({ trips: items.map(x => x.trip) }, null, false);
+            });
+        }
+        function rosterOfferReviewInChat(items) {
+            if (!items.length) return;
+            addMessage('bot', rosterReviewHtml(items), true);
+            rosterBindFailedReview(document.getElementById('chat-container').lastElementChild, items);
+        }
+
+        function showRosterAllOverlay(results, skipped, rateBlocked, parsed, backgroundBatch, needsReview) {
             const backdrop = document.getElementById('results-backdrop');
             const sheet = document.getElementById('results-sheet');
             const content = document.getElementById('results-content');
@@ -11808,11 +11840,12 @@ SLOT|Special Lve others`;
                     <p class="text-xs uppercase font-bold opacity-70 tracking-wider mb-1">Grand Total — ${n} trip${n === 1 ? '' : 's'}</p>
                     <p class="text-4xl font-bold ca-amt">${formatMoney(grand)}</p>
                 </div>`;
-            if (skipped) html += `
+            if (needsReview && needsReview.length) html += rosterReviewHtml(needsReview, true);
+            if (skipped && !(needsReview && needsReview.length)) html += `
                 <div class="p-3 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold rounded-xl border border-amber-500/20 text-center mb-4">${backgroundBatch
                     ? `${skipped} trip${skipped === 1 ? '' : 's'} could not be calculated. Re-attach the roster and choose Build cards to review the details.`
                     : `${skipped} card${skipped === 1 ? '' : 's'} skipped — incomplete fields. Calculate ${skipped === 1 ? 'it' : 'them'} individually once filled.`}</div>`;
-            if (rateBlocked) html += `
+            if (rateBlocked && !(needsReview && needsReview.length)) html += `
                 <div class="p-3 bg-red-500/10 text-[color:var(--ca-danger-strong)] text-xs font-bold rounded-xl border border-red-500/20 text-center mb-4">${rateBlocked} ${backgroundBatch ? 'trip' : 'card'}${rateBlocked === 1 ? '' : 's'} blocked — rank rate isn\u2019t set. Settings \u2192 Rates, then Calculate again.</div>`;
             // v1.33.0 (owner-approved): a multi-month batch groups by month —
             // each header carries the month's trip count and its subtotal, so
@@ -11859,6 +11892,7 @@ SLOT|Special Lve others`;
             });
             document.getElementById('results-title').textContent = 'Summary';
             content.innerHTML = html;
+            if (needsReview && needsReview.length) rosterBindFailedReview(content, needsReview);
             refreshIcons();
             const sticky = document.getElementById('ca-roster-sticky');
             if (sticky) {
@@ -12121,7 +12155,8 @@ SLOT|Special Lve others`;
                 if (a && /^\d{1,2}$/.test(a) && b && NAT_MONTHS[b]) { day = parseInt(a, 10); mon = NAT_MONTHS[b]; i += 2; }
                 else if (a && NAT_MONTHS[a] && b && /^\d{1,2}$/.test(b)) { day = parseInt(b, 10); mon = NAT_MONTHS[a]; i += 2; }
                 else if (a) { const m = a.match(/^(\d{1,2})([a-z]{3,9})$/); if (m && NAT_MONTHS[m[2]]) { day = parseInt(m[1], 10); mon = NAT_MONTHS[m[2]]; i += 1; } }
-                if (!day || !mon) return null;
+                if (!mon) return null;
+                if (!day) return {invalidDate:true};
                 // A year is unambiguous at the end, or before the next SQ
                 // flight. Bare four-digit flight numbers still work as before.
                 const yearToken=t[i], next=t[i+1];

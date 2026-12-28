@@ -42,6 +42,20 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.7 — roster review:** When a background Calculate all has incomplete,
+rate-blocked or failed trips, the summary lists the affected route, date and
+reason and can build ordinary editable calculator cards for those trips. If no
+trip succeeds, the same action appears in chat. The successful summary stays open for saving before the cards are reviewed.
+It never saves the uncalculated trips; partial batch reconciliation still cannot remove old earnings. The built-card
+path continues to leave its existing cards in chat. Roster-confirm routes wrap
+rather than truncate. Typed day zero is rejected explicitly. No allowance
+formula changed. Census: 1,616,422 bytes, 3 inline scripts plus Lucide,
+748 named functions. Remaining app-review work includes import summary and source
+labels, calendar-duty status and Passport coverage, unmatched-entry detail,
+no-data versus zero, image-service navigation and progress, broad accessibility,
+important-write failures beyond backup restore and incremental cleanup.
+
+
 **v1.72.6 — backup safety and workflow batch:** Full backups are structurally
 validated before replacement. Restore snapshots the existing backup keys,
 verifies writes and attempts rollback on failure; if rollback also fails, an
@@ -59,7 +73,7 @@ an entry or before the next SQ-prefixed flight), reject impossible dates and
 show the interpreted year in the command label. No allowance formulas changed.
 
 The owner approved the whole app-review list and asked for multiple independent
-items per round. Remaining work: direct review of skipped batch trips; compact
+items per round. Remaining work at v1.72.6: direct review of skipped batch trips (now addressed in v1.72.7); compact
 roster summary and source labels; calendar-duty status and Passport coverage;
 unmatched-entry detail; no-data versus zero audit; collapsible image services
 and preparation progress; printer navigation audit; broad accessibility checks;
