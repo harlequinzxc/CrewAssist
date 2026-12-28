@@ -14,6 +14,13 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.13:** Backup tests simulate unreadable storage and export rejection;
+next-flight tests cover failed and silently refused expired-menu removal and
+retry. `smoke/accessibility-audit.js` checks 12 representative states with
+axe-core; run after installing the smoke dependencies and building the app.
+It does not replace assistive-technology or device testing.
+
+
 **v1.72.12:** `smoke/accessibility-controls.js` checks both backup file
 choosers, zoom configuration, earnings pressed states and the keyboard calendar
 jump in Chromium. Calendar tests retain the hold-only pointer rule; storage

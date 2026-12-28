@@ -20,7 +20,7 @@ Saved flights show qualifying Singapore reports and arrivals for after-hours tra
 
 Browser zoom is allowed. Backup restore uses keyboard-operable picker buttons; calendar month and earnings filters expose their actions and selection states.
 
-Important profile, rates and earnings changes report storage failures rather than claiming success. Failed undo actions remain retryable while the undo is available.
+Important profile, rates and earnings changes report storage failures rather than claiming success. Backup export reports storage-read or delivery failures; expired-menu cleanup retries when storage refuses removal. Failed undo actions remain retryable while the undo is available.
 
 - **Next-flight card** — a rostered flight remains visible until its scheduled arrival in the destination’s time zone. A leg mistakenly removed by an older version can be recovered from a complete stored roster while it is in the air; already-deleted menu data cannot be recovered automatically.
 

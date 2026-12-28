@@ -42,6 +42,19 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.13 — backup failure handling and repeatable accessibility audit:**
+Backup export reports storage-read and delivery failures without marking a
+successful backup. An expired-menu deletion failure no longer aborts the next
+flight sweep; the landed flight stays hidden while its stored retry record is
+kept until menu cleanup succeeds. Thrown and silent deletion failures are
+tested. `smoke/accessibility-audit.js` runs axe-core WCAG 2 A/AA and 2.1 A/AA
+checks on 12 representative fixture states, including calculator, lookup,
+results, printer and Menu Images; none reported automated violations. This is
+not a screen-reader or real-device certification. Census: 1,631,996 bytes,
+3 inline scripts plus Lucide, 751 named functions. Live SQ photos and phone
+gallery delivery remain unverified with controlled sandbox fixtures.
+
+
 **v1.72.12 — accessibility and storage sweep:** Browser zoom is no longer
 blocked by the viewport. Both backup-restore doors are genuine buttons opening
 separate hidden file inputs, tested with Chromium file chooser events. Earnings

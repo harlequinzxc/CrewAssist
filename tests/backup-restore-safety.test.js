@@ -3,6 +3,15 @@ const {boot,APP,R,wait}=require('./_harness');
  const ls=w.localStorage;
  ls.setItem('crewAssist.profile',JSON.stringify({name:'Old',rank:'FS'}));ls.setItem('crewAssist.archive',JSON.stringify([{id:'old',amount:20}]));ls.setItem('crewAssist.dutyDays',JSON.stringify({'2026-12':[]}));ls.setItem('other.app','preserve');
  const before={profile:ls.getItem('crewAssist.profile'),archive:ls.getItem('crewAssist.archive'),duty:ls.getItem('crewAssist.dutyDays')};
+ let warning='',exported=false;const oldAlert=w.appAlert,oldExport=w.exportFile;w.appAlert=m=>{warning=String(m);return Promise.resolve()};w.exportFile=async()=>{exported=true;return 'backup.json'};
+ const readProto=Object.getPrototypeOf(ls),oldGet=readProto.getItem;readProto.getItem=function(k){if(k==='crewAssist.archive')throw Error('blocked');return oldGet.call(this,k)};
+ let exportedResult;try{exportedResult=await w.exportFullBackup()}finally{readProto.getItem=oldGet}
+ R.ok(exportedResult===false && !exported && warning.includes('could not read'),'unreadable storage prevents backup success and explains the failure');
+ R.eq(ls.getItem('crewAssist.lastBackupAt'),null,'unreadable backup never stamps a successful backup');
+ warning='';w.exportFile=async()=>{throw Error('blocked')};exportedResult=await w.exportFullBackup();
+ R.ok(exportedResult===false && warning.includes('could not be exported'),'failed delivery warns instead of claiming a backup');
+ R.eq(ls.getItem('crewAssist.lastBackupAt'),null,'failed backup delivery does not stamp success');w.appAlert=oldAlert;w.exportFile=oldExport;
+
  w.__bad={'crewAssist.profile':{name:'New'},'crewAssist.archive':{not:'an array'}};
  let bad=w.applyFullBackupData(w.__bad);R.ok(!bad.ok&&bad.recovered,'invalid backup is rejected');R.eq(ls.getItem('crewAssist.profile'),before.profile,'invalid backup leaves profile unchanged');R.eq(ls.getItem('crewAssist.archive'),before.archive,'invalid backup leaves earnings unchanged');
  R.ok(!w.applyFullBackupData({}).ok,'empty full backup is rejected');

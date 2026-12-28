@@ -59,6 +59,25 @@ const path = require('path');
     x.localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-12':[savedLeg]}));
     x.localStorage.setItem(key, 'saved-menu');
   }});
+  const retry = await boot(APP, {now:'2026-12-16T06:00:00+08:00', seed:x => {
+    x.localStorage.setItem('crewAssist.upcoming', JSON.stringify({'2026-12':[savedLeg]}));
+    x.localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-12':[savedLeg]}));
+    x.localStorage.setItem(key, 'saved-menu');
+  }});
+  const proto=retry.w.Storage.prototype,remove=proto.removeItem;
+  proto.removeItem=function(k){if(k===key)throw Error('blocked');return remove.call(this,k)};
+  try{retry.w.nextFlightExpirySweep()}finally{proto.removeItem=remove}
+  R.eq(retry.w.localStorage.getItem(key),'saved-menu','refused expired-menu deletion does not crash the sweep');
+  R.ok(JSON.stringify(retry.w.localStorage.getItem('crewAssist.upcoming')).includes('23'),'failed cleanup keeps its retry record');
+  R.ok(!retry.w.upcomingList().some(f=>f.fn==='23'),'landed flight stays hidden while cleanup waits');
+  proto.removeItem=function(k){if(k===key)return;return remove.call(this,k)};
+  try{retry.w.nextFlightExpirySweep()}finally{proto.removeItem=remove}
+  R.eq(retry.w.localStorage.getItem(key),'saved-menu','silently refused menu deletion is detected');
+  R.ok(String(retry.w.localStorage.getItem('crewAssist.upcoming')).includes('23'),'silent failure keeps the retry record');
+  retry.w.nextFlightExpirySweep();
+  R.eq(retry.w.localStorage.getItem(key),null,'next sweep retries expired-menu deletion');
+  R.ok(!String(retry.w.localStorage.getItem('crewAssist.upcoming')).includes('23'),'successful retry retires the stored flight');
+  retry.w.close();
   landed.w.nextFlightExpirySweep();
   R.ok(!landed.w.upcomingList().some(f => f.fn === '23'), 'landed flight is not reintroduced by recovery');
   R.eq(landed.w.localStorage.getItem(key), null, 'menu retires at the scheduled arrival');
