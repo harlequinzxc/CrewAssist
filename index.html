@@ -2536,7 +2536,8 @@
                                 <!-- v1.41.0: the one-shot backup — every piece of crew data
                                      on this device in a single file, and one import door that
                                      also reads the old earnings/rates exports. -->
-                                <button type="button" id="btn-backup-export" class="w-full h-[42px] rounded-full bg-transparent text-sia-gold border border-sia-gold/70 hover:bg-sia-gold/10 inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors" aria-label="Export everything as one backup file"><i data-lucide="download" class="w-4 h-4"></i>Export backup</button>
+                                <button type="button" id="btn-backup-export" class="w-full h-[42px] rounded-full bg-transparent text-sia-gold border border-sia-gold/70 hover:bg-sia-gold/10 inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors" aria-label="Export a backup file"><i data-lucide="download" class="w-4 h-4"></i>Export backup</button>
+                                <p class="ca-micro text-gray-500">Backups include roster and earnings data, but not saved offline menus.</p>
                                 <button type="button" id="btn-backup-restore" class="relative overflow-hidden w-full h-[42px] rounded-full ca-inset text-gray-600 dark:text-gray-300 border border-black/10 dark:border-white/15 inline-flex items-center justify-center gap-2 text-xs font-bold" aria-label="Restore from a backup file"><i data-lucide="upload" class="w-4 h-4"></i>Restore backup<input type="file" id="backup-file-restore" class="absolute inset-0 opacity-0 cursor-pointer" accept=".json,.txt,application/json,text/plain"></button>
                                 <button id="btn-clear-data" class="w-full h-[42px] rounded-full bg-transparent text-[color:var(--ca-danger-strong)] border border-[color:var(--ca-danger-strong-line)] hover:bg-red-500/10 inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i> Clear All Data
@@ -3498,7 +3499,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.5'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.6'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3520,6 +3521,12 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.6', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Backup restore checks data and handles failed writes.' },
+                { c: 'fix', t: 'Typed dates accept years and reject invalid dates.' },
+                { c: 'fix', t: 'Saved trips are no longer described as days off.' },
+                { c: 'imp', t: 'Roster choices, save review and menu selections are clearer.' }
+            ] },
             { v: '1.72.5', d: '2026-09-15', items: [
                 { c: 'fix', t: 'Typed flight commands include eligible same-day transit meals.' }
             ] },
@@ -11539,6 +11546,7 @@ SLOT|Special Lve others`;
             const sectors = tripsOk.reduce((n, t) => n + t.sectors.length, 0);
             const lines = [];
             lines.push(`<b>${rosterEsc(fileName)}</b> — ${rosterEsc(displayMonth || rosterMonthName(parsed.monthLabel))}: <b>${tripsOk.length} trip${tripsOk.length === 1 ? '' : 's'} · ${sectors} sector${sectors === 1 ? '' : 's'}</b> across ${parsed.flyingDays} flying day${parsed.flyingDays === 1 ? '' : 's'}.`);
+            lines.push('Import updates the calendar. These choices are for calculating allowances.');
             if (parsed.skippedDays) lines.push(`Skipped ${parsed.skippedDays} non-flying day${parsed.skippedDays === 1 ? '' : 's'} (leave, off and standby rows).`);
             // v1.44.0: the what-changed line rides the same card, right under
             // the summary — silent on a first import, one line per replaced
@@ -11580,7 +11588,7 @@ SLOT|Special Lve others`;
                         <i data-lucide="hammer" class="w-3.5 h-3.5"></i>Build cards
                     </button>
                     <button type="button" class="roster-discard-btn flex-1 py-2.5 rounded-full border border-black/10 dark:border-white/15 text-xs font-bold uppercase tracking-wide active:scale-95 transition-transform transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none">
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>Discard
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>Dismiss
                     </button>
                 </div>
                 <button type="button" class="roster-calc-all-btn mt-2 w-full py-2.5 rounded-full bg-gradient-to-r from-sia-goldlt to-sia-gold text-black text-xs font-bold uppercase tracking-wide shadow-md active:scale-95 transition-transform inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none">
@@ -11608,7 +11616,7 @@ SLOT|Special Lve others`;
             discardBtn.addEventListener('click', () => {
                 armTwoTap(discardBtn, {
                     armedHtml: 'Confirm',
-                    confirm: () => { spendAll(); addBotMessage('Discarded — nothing was built. Attach the roster again anytime.'); }
+                    confirm: () => { spendAll(); addBotMessage('Calculation choices dismissed. The roster import is unchanged.'); }
                 });
             });
             calcAllBtn.addEventListener('click', () => {
@@ -12113,11 +12121,17 @@ SLOT|Special Lve others`;
                 if (a && /^\d{1,2}$/.test(a) && b && NAT_MONTHS[b]) { day = parseInt(a, 10); mon = NAT_MONTHS[b]; i += 2; }
                 else if (a && NAT_MONTHS[a] && b && /^\d{1,2}$/.test(b)) { day = parseInt(b, 10); mon = NAT_MONTHS[a]; i += 2; }
                 else if (a) { const m = a.match(/^(\d{1,2})([a-z]{3,9})$/); if (m && NAT_MONTHS[m[2]]) { day = parseInt(m[1], 10); mon = NAT_MONTHS[m[2]]; i += 1; } }
-                if (!day || !mon || day > 31) return null;
-                // no year in the phrasing: the nearest upcoming date is the one meant
-                let y = parseInt(todayLocalYMD().slice(0, 4), 10);
-                let ymd = y + '-' + String(mon).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-                if (ymd < todayLocalYMD()) { y++; ymd = y + '-' + String(mon).padStart(2, '0') + '-' + String(day).padStart(2, '0'); }
+                if (!day || !mon) return null;
+                // A year is unambiguous at the end, or before the next SQ
+                // flight. Bare four-digit flight numbers still work as before.
+                const yearToken=t[i], next=t[i+1];
+                const explicit=yearToken && /^(?:19|20|21)\d{2}$/.test(yearToken) && (!next || /^sq(?:\d{1,4})?$/.test(next));
+                let y=explicit ? Number(yearToken) : Number(todayLocalYMD().slice(0,4));
+                if (explicit) i++;
+                let ymd=y+'-'+String(mon).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+                if (!explicit && ymd < todayLocalYMD()) { y++; ymd=y+'-'+String(mon).padStart(2,'0')+'-'+String(day).padStart(2,'0'); }
+                const valid=new Date(Date.UTC(y,mon-1,day));
+                if (day > 31 || valid.getUTCFullYear() !== y || valid.getUTCMonth() !== mon-1 || valid.getUTCDate() !== day) return {invalidDate:true};
                 pairs.push({ fn: String(parseInt(fn, 10)), ymd });
             }
             if (!pairs.length || i !== t.length) return null;
@@ -12211,8 +12225,9 @@ SLOT|Special Lve others`;
             buttons.forEach((b, k) => { if (els[k]) els[k].addEventListener('click', () => { retire(); b.act(); }); });
             if (typeof lucide !== 'undefined') { refreshIcons(); }
         }
-        function natPairLabel(p) { return 'SQ ' + p.fn + ' \u00b7 ' + rosterShortDate(p.ymd); }
+        function natPairLabel(p) { return 'SQ ' + p.fn + ' \u00b7 ' + rosterShortDate(p.ymd, true); }
         async function runNaturalCommand(cmd) {
+            if (cmd.invalidDate) { addBotMessage('That date is not valid. Please check the day, month and year.'); return; }
             const label = cmd.pairs.map(natPairLabel).join(' \u2192 ');
             // --- the LMA guards (owner rulings) ---
             if (cmd.mode === 'lma' && cmd.pairs.length < 2) {
@@ -17021,7 +17036,7 @@ SLOT|Special Lve others`;
                 return '<div class="ca-save-revrow flex items-center justify-between gap-2 py-1.5">'
                     + '<div class="flex items-center gap-2 min-w-0">'
                     + '<span class="shrink-0 px-1.5 py-0.5 rounded-md border ca-micro font-bold uppercase ' + tagCls[r.kind] + '">' + tagTxt[r.kind] + '</span>'
-                    + '<span class="text-xs font-bold truncate">' + label + '</span></div>'
+                    + '<span class="text-xs font-bold min-w-0 break-words">' + rosterEsc(label) + '</span></div>'
                     + '<span class="shrink-0 text-sm text-sia-gold ca-amt">' + amt + '</span></div>';
             }).join('');
             const parts = [];
@@ -19284,17 +19299,17 @@ SLOT|Special Lve others`;
                     : card('trending-down', 'Lowest earning month', s.lowMk ? archiveMonthLabel(s.lowMk) : '\u2014', s.lowMk ? formatMoney(s.lowTotal) : 'No records yet', RED),
                 avg: isSal && S ? card('calendar', 'Average monthly net', S.monthCount ? formatMoney(S.avgNet) : '\u2014', S.monthCount ? 'across ' + S.monthCount + ' complete month' + (S.monthCount === 1 ? '' : 's') : 'No complete months yet')
                     : card('calendar', 'Monthly average', s.monthCount ? formatMoney(s.avgMonth) : '\u2014', s.monthCount ? 'across ' + s.monthCount + ' month' + (s.monthCount === 1 ? '' : 's') : 'No complete months yet'),
-                busiest: card('plane', 'Busiest month', s.busiestMk ? archiveMonthLabel(s.busiestMk) : '\u2014', s.busiestMk ? s.busiestCount + ' flight' + (s.busiestCount === 1 ? '' : 's') : 'No records yet'),
+                busiest: card('plane', 'Busiest month', s.busiestMk ? archiveMonthLabel(s.busiestMk) : '\u2014', s.busiestMk ? s.busiestCount + ' saved trip' + (s.busiestCount === 1 ? '' : 's') : 'No records yet'),
                 streak: card('flame', 'Current streak', s.streak ? s.streak + ' month' + (s.streak === 1 ? '' : 's') : '\u2014', s.streak ? 'above ' + s.avgMonthLabel : 'Clear ' + s.avgMonthLabel + ' to start'),
-                flyrun: card('timer', 'Longest flight streak', s.flyRun.len ? s.flyRun.len + ' day' + (s.flyRun.len === 1 ? '' : 's') : '\u2014', s.flyRun.len ? 'since ' + dayLbl(s.flyRun.start) : 'No back-to-back days yet'),
-                offrun: card('umbrella', 'Longest break', s.offRun.len ? s.offRun.len + ' day' + (s.offRun.len === 1 ? '' : 's') + ' off' : '\u2014', s.offRun.len ? '\u00b7 ' + offFrom + '\u2013' + offTo : 'No break between flying days'),
+                flyrun: card('timer', 'Consecutive saved trip dates', s.flyRun.len ? s.flyRun.len + ' day' + (s.flyRun.len === 1 ? '' : 's') : '\u2014', s.flyRun.len ? 'since ' + dayLbl(s.flyRun.start) : 'No back-to-back days yet'),
+                offrun: card('umbrella', 'Longest gap between saved trips', s.offRun.len ? s.offRun.len + ' day' + (s.offRun.len === 1 ? '' : 's') : '\u2014', s.offRun.len ? '\u00b7 ' + offFrom + '\u2013' + offTo : 'No gap between saved trip dates'),
                 topflight: card('briefcase', 'Highest single flight', s.topEntry ? formatMoney(s.topEntry.amount) : '\u2014', s.topEntry ? '\u00b7 ' + archRoute(s.topEntry.e) + ' ' + dayLbl(String(s.topEntry.e.sectorDate || '').slice(0, 10)) : 'No records yet'),
                 perday: isSal && S
-                    ? card('dollar-sign', 'Net per flying day', s.flyDays ? formatMoney(S.netPerFlyDay) : '\u2014', s.flyDays ? 'across ' + s.flyDays + ' flying day' + (s.flyDays === 1 ? '' : 's') : 'No flying days yet')
-                    : card('dollar-sign', 'Per flying day', s.flyDays ? formatMoney(s.allTotal / s.flyDays) : '\u2014', s.flyDays ? 'across ' + s.flyDays + ' flying day' + (s.flyDays === 1 ? '' : 's') : 'No flying days yet'),
+                    ? card('dollar-sign', 'Net per saved trip date', s.flyDays ? formatMoney(S.netPerFlyDay) : '\u2014', s.flyDays ? 'across ' + s.flyDays + ' saved trip date' + (s.flyDays === 1 ? '' : 's') : 'No saved trip dates yet')
+                    : card('dollar-sign', 'Per saved trip date', s.flyDays ? formatMoney(s.allTotal / s.flyDays) : '\u2014', s.flyDays ? 'across ' + s.flyDays + ' saved trip date' + (s.flyDays === 1 ? '' : 's') : 'No saved trip dates yet'),
                 nights: card('hotel', 'Nights away YTD', s.nightsYtd ? String(s.nightsYtd) : '\u2014', s.nightsYtd ? 'avg ' + (Math.round((s.nightsYtd / s.ytdMonths) * 10) / 10) + ' / month' : 'No layovers this year yet'),
-                flydays: card('calendar-days', 'Flying days this year', s.flyDaysYtd ? s.flyDaysYtd + ' / ' + s.yearLen : '\u2014', s.flyDaysYtd ? Math.round(100 * (1 - s.flyDaysYtd / s.yearLen)) + '% of days off' : 'None yet this year', GOLD, GREEN),
-                weekday: card('bar-chart-3', 'Busiest weekday', s.wdPct ? s.wdName : '\u2014', s.wdPct ? Math.round(s.wdPct) + '% of all flights' : 'No records yet'),
+                flydays: card('calendar-days', 'Saved trips this year', s.flyDaysYtd ? String(s.flyDaysYtd) : '\u2014', s.flyDaysYtd ? 'Based on saved earnings' : 'No saved trips this year', GOLD, GREEN),
+                weekday: card('bar-chart-3', 'Busiest weekday', s.wdPct ? s.wdName : '\u2014', s.wdPct ? Math.round(s.wdPct) + '% of saved trips' : 'No records yet'),
                 cpf: card('piggy-bank', 'CPF this year', (isSal && S) ? formatMoney(S.cpfYtd) : '\u2014', (isSal && S) ? 'contributed YTD' : 'No records yet'),
                 share: card('plane', 'Flying share', (isSal && S && S.shareYtd) ? Math.round(S.shareYtd * 100) + '%' : '\u2014', (isSal && S && S.shareYtd) ? 'of this year\u2019s gross' : 'No records yet'),
                 midnight: card('moon', 'Midnight reports', (isSal && S) ? String(S.midYtd) : '\u2014', (isSal && S) ? '\u00b7 ' + formatMoney(S.midYtd * SALARY_CONFIG.midnight) + ' in transport' : 'No records yet'),
@@ -19622,6 +19637,7 @@ SLOT|Special Lve others`;
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (ev) => backupRestoreRead(file.name, String(ev.target.result), opts);
+            reader.onerror = () => appAlert('Could not read that file. Nothing was changed.');
             reader.readAsText(file);
         }
         function backupRestoreRead(name, text, opts) {
@@ -19647,8 +19663,33 @@ SLOT|Special Lve others`;
             }
             appAlert('That file isn’t a CrewAssist backup — expected a full backup, an earnings export or a rates export.');
         }
+        // Validate the structure before touching the current device. Older
+        // backups may hold a JSON value as a raw string, so accept either form.
+        function backupPrepareData(data) {
+            if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid backup data');
+            const keys=BACKUP_KEYS.filter(k=>Object.prototype.hasOwnProperty.call(data,k));
+            if (!keys.length) throw new Error('Empty backup');
+            const arrays=new Set(['crewAssist.archive','crewAssist.recentFlights']);
+            const objects=new Set(['crewAssist.profile','crewAssist.prefs','crewAssist.rates','crewAssist.dutyDays','crewAssist.allFlights','crewAssist.upcoming']);
+            const result={};
+            keys.forEach(k=>{
+                const value=data[k]; let parsed=value;
+                if ((arrays.has(k) || objects.has(k)) && typeof value === 'string') {
+                    try { parsed=JSON.parse(value); } catch(e) { throw new Error('Invalid backup field'); }
+                }
+                if (arrays.has(k) && !Array.isArray(parsed)) throw new Error('Invalid backup list');
+                if (objects.has(k) && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) throw new Error('Invalid backup object');
+                if (k === 'crewAssist.archive' && parsed.some(v=>!v || typeof v !== 'object' || Array.isArray(v))) throw new Error('Invalid earnings entry');
+                if (['crewAssist.dutyDays','crewAssist.allFlights','crewAssist.upcoming'].includes(k) && Object.values(parsed).some(v=>!Array.isArray(v))) throw new Error('Invalid roster months');
+                if (value === null || typeof value === 'undefined') throw new Error('Invalid backup value');
+                result[k]=typeof value === 'string' ? value : JSON.stringify(value);
+                if (typeof result[k] !== 'string') throw new Error('Invalid backup value');
+            });
+            return result;
+        }
         function restoreFullBackup(payload, opts) {
             const d = (payload && payload.data) || {};
+            try { backupPrepareData(d); } catch(e) { appAlert('This backup is incomplete or invalid. Nothing was changed.'); return; }
             const arch = Array.isArray(d['crewAssist.archive']) ? d['crewAssist.archive'] : [];
             const duty = (d['crewAssist.dutyDays'] && typeof d['crewAssist.dutyDays'] === 'object') ? Object.keys(d['crewAssist.dutyDays']).length : 0;
             const prof = d['crewAssist.profile'] || null;
@@ -19656,28 +19697,54 @@ SLOT|Special Lve others`;
             const whenTxt = (when && !isNaN(when.getTime())) ? when.toLocaleDateString() : 'an unknown date';
             appConfirm('Full backup from ' + whenTxt + ' — ' + arch.length + ' earnings entries, ' + duty + ' months of roster duties' + (prof && prof.name ? ', profile ' + prof.name : '') + '. Restore? This replaces the CrewAssist data on this device.').then((ok) => {
                 if (!ok) return;
-                // v1.42.0 hotfix → v1.49.2: someone restoring from the
-                // welcome screen is not a new user — stamp the spotlight
-                // tour as done before the reload. v1.50.0: the per-walk
-                // store joins the legacy mirror (main reads done at the
-                // walk's current content version).
+                const result=applyFullBackupData(d);
+                if (!result.ok) {
+                    if (result.recovered) appAlert('Restore failed. Your previous data was kept. Check device storage and try again.');
+                    else {
+                        // Keep the original snapshot in memory, and offer it as
+                        // a normal backup if storage also refused the rollback.
+                        window.__caRestoreRecovery=result.recovery;
+                        let button=document.getElementById('ca-restore-recovery');
+                        if (!button) {
+                            button=document.createElement('button'); button.type='button'; button.id='ca-restore-recovery';
+                            button.className='chat-anim-in px-4 py-3 rounded-full bg-sia-gold text-black font-bold shadow-lg';
+                            button.style.cssText='position:fixed;bottom:calc(16px + env(safe-area-inset-bottom, 0px));left:16px;right:16px;margin:auto;max-width:320px;z-index:999;';
+                            button.textContent='Save recovery backup';
+                            button.addEventListener('click',()=>exportFile(new Blob([JSON.stringify(window.__caRestoreRecovery,null,2)],{type:'application/json'}),'crewassist-recovery.json'));
+                            document.body.appendChild(button);
+                        }
+                        appAlert('Restore failed and the previous data could not be fully recovered on this device. Keep this page open and tap Save recovery backup.');
+                    }
+                    return;
+                }
                 if (opts && opts.fromOnboarding) {
                     try { localStorage.setItem('crewAssist.spotMainDone', '1'); } catch (e) {}
                     if (typeof caSpotMarkDone === 'function') { try { caSpotMarkDone('main'); } catch (e2) {} }
                 }
-                applyFullBackupData(d);
                 try { location.reload(); } catch (e) {}
             });
         }
-        // The write step, on its own so tests can round-trip without a reload:
-        // the backed-up keys are replaced wholesale; everything else on this
-        // device (dev mode, tour flags, What’s-New seen) stays as it is.
+        // Replace only backup keys; retain and verify an in-memory snapshot so
+        // a failed write can roll back. LocalStorage has no atomic transaction.
         function applyFullBackupData(d) {
-            BACKUP_KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
-            Object.keys(d || {}).forEach((k) => {
-                if (BACKUP_KEYS.indexOf(k) === -1) return;
-                try { localStorage.setItem(k, (typeof d[k] === 'string') ? d[k] : JSON.stringify(d[k])); } catch (e) {}
-            });
+            let target, before={};
+            try { target=backupPrepareData(d); BACKUP_KEYS.forEach(k=>{ before[k]=localStorage.getItem(k); }); }
+            catch(e) { return {ok:false,recovered:true}; }
+            try {
+                BACKUP_KEYS.forEach(k=>localStorage.removeItem(k));
+                Object.keys(target).forEach(k=>localStorage.setItem(k,target[k]));
+                if (!BACKUP_KEYS.every(k=>localStorage.getItem(k)===(Object.prototype.hasOwnProperty.call(target,k)?target[k]:null))) throw new Error('Restore verification failed');
+                return {ok:true};
+            } catch(e) {
+                try { if (BACKUP_KEYS.every(k=>localStorage.getItem(k)===before[k])) return {ok:false,recovered:true}; } catch(readError) {}
+                try {
+                    BACKUP_KEYS.forEach(k=>localStorage.removeItem(k));
+                    BACKUP_KEYS.forEach(k=>{if(before[k]!==null)localStorage.setItem(k,before[k]);});
+                    if (BACKUP_KEYS.every(k=>localStorage.getItem(k)===before[k])) return {ok:false,recovered:true};
+                } catch(rollbackError) {}
+                const data={}; BACKUP_KEYS.forEach(k=>{if(before[k]!==null){try{data[k]=JSON.parse(before[k]);}catch(err){data[k]=before[k];}}});
+                return {ok:false,recovered:false,recovery:{v:1,app:'CrewAssist',exportedAt:new Date().toISOString(),data:data}};
+            }
         }
         function restoreEarningsJson(arr) {
             const existing = loadArchive();
@@ -22973,8 +23040,15 @@ SLOT|Special Lve others`;
                 + (state.stale ? '<p class="ca-mi-note">Some saved menu data may be out of date.</p>' : '')
                 + (state.groups.length ? state.groups.map((g,gi) => !menuPhotoVisible(state,g) ? '' : '<section class="ca-mi-group"><label class="ca-mi-service"><input type="checkbox" data-mi-group="'+gi+'" '+(g.selected?'checked':'')+'><span><strong>'+escape(g.service)+'</strong><small>SQ '+escape(g.flight)+' · '+escape(g.date)+' · '+escape(g.sector)+' · '+escape(g.cabinName)+'</small></span></label>'
                     + g.items.map((it,ii)=>'<label class="ca-mi-item"><input type="checkbox" data-mi-item="'+gi+':'+ii+'" '+(it.selected?'checked':'')+'><span>'+escape(it.name)+(it.course ? '<small>'+escape(it.course)+'</small>' : '')+'</span></label>').join('')+'</section>').join('') : '<p class="ca-mi-note">No meal services were found in the available menus.</p>')
+                + '<p class="ca-mi-note" id="ca-mi-count" aria-live="polite"></p>'
                 + '<button type="button" class="ca-mi-primary" id="ca-mi-preview">Preview selected images</button>';
-            function sync() { const b=body.querySelector('#ca-mi-preview'); b.disabled=!state.groups.some(g=>menuPhotoVisible(state,g) && g.selected && g.items.some(i=>i.selected)); }
+            function sync() {
+                const chosen=state.groups.filter(g=>menuPhotoVisible(state,g) && g.selected && g.items.some(i=>i.selected));
+                const items=chosen.reduce((n,g)=>n+g.items.filter(i=>i.selected).length,0);
+                const count=body.querySelector('#ca-mi-count'), text=chosen.length+' service'+(chosen.length===1?'':'s')+' · '+items+' dish'+(items===1?'':'es')+' selected';
+                if (count.textContent!==text) { count.textContent=text; playChatAnim(count); }
+                body.querySelector('#ca-mi-preview').disabled=!chosen.length;
+            }
             [['flight','filterFlight'],['sector','filterSector']].forEach(([id,key])=>body.querySelector('#ca-mi-filter-'+id).addEventListener('change',e=>{state[key]=e.target.value;menuPhotoSelection(state,session);body.querySelector('#ca-mi-filter-'+id).focus();}));
             body.querySelectorAll('[data-mi-cabin]').forEach(el=>el.addEventListener('change',()=>{const code=el.dataset.miCabin;if(el.checked)state.selectedCabins.add(code);else state.selectedCabins.delete(code);menuPhotoSelection(state,session);const target=body.querySelector('[data-mi-cabin="'+code+'"]');if(target)target.focus();}));
             body.querySelectorAll('[data-mi-group]').forEach(el=>el.addEventListener('change',()=>{const gi=Number(el.dataset.miGroup),g=state.groups[gi];g.selected=el.checked;g.items.forEach(i=>i.selected=el.checked);body.querySelectorAll('[data-mi-item^="'+gi+':"]').forEach(item=>{item.checked=el.checked;});el.indeterminate=false;sync();}));

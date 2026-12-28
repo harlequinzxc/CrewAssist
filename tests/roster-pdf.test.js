@@ -831,6 +831,8 @@ const MONTH = [
     const bubble = d.getElementById('chat-container').lastElementChild;
     // v1.29.0: two-tap discard — the first tap arms, the second fires
     const dBtn = bubble.querySelector('.roster-discard-btn');
+    R.eq(dBtn.textContent.trim(), 'Dismiss', 'dismissal describes the choices, not the already-imported roster');
+    R.ok(bubble.textContent.includes('Import updates the calendar'), 'roster card distinguishes import from calculation choices');
     dBtn.click();
     await wait(100);
     R.ok(dBtn.classList.contains('ca-twotap-armed'), 'first tap arms a red confirm instead of discarding');

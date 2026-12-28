@@ -42,6 +42,34 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.6 — backup safety and workflow batch:** Full backups are structurally
+validated before replacement. Restore snapshots the existing backup keys,
+verifies writes and attempts rollback on failure; if rollback also fails, an
+in-memory recovery file is offered with an on-screen save button. localStorage
+is not transactional, so recovery cannot be guaranteed if storage refuses all
+writes and the page is closed before the recovery file is saved. No reload or
+onboarding completion occurs after failed restore. Settings now says offline
+menu caches are not included. The roster action reads Dismiss and explains it
+is for calculation choices. Archive-based insights now identify saved trips, saved trip dates and gaps
+rather than describing those figures as flying days or time off; their source
+counts saved earnings entries and entry dates, not the full roster. Values and
+time windows are unchanged. Save-review routes wrap; Menu Images shows a live count
+under the active filters. Typed commands accept explicit years (at the end of
+an entry or before the next SQ-prefixed flight), reject impossible dates and
+show the interpreted year in the command label. No allowance formulas changed.
+
+The owner approved the whole app-review list and asked for multiple independent
+items per round. Remaining work: direct review of skipped batch trips; compact
+roster summary and source labels; calendar-duty status and Passport coverage;
+unmatched-entry detail; no-data versus zero audit; collapsible image services
+and preparation progress; printer navigation audit; broad accessibility checks;
+important-write failure audit beyond backup restore; and incremental internal
+cleanup. Typed menu commands still open directly, without an extra date
+confirmation. Rank comparison already explains the estimate and unchanged saved
+amount. Work through these in grouped rounds without implying all are done.
+Census: 1,613,519 bytes, 3 inline scripts plus Lucide, 745 named functions.
+
+
 **v1.72.5 — typed same-day transit:** The old LMA command's same-day
 refusal predated the later approved transit-meal rule. Typed LMA-only and
 COP commands now pass matching overseas stops into the existing calculator.

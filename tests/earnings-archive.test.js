@@ -319,15 +319,15 @@ const fs = require('fs');
     R.ok(card('Top earning month').indexOf('Mar 2026') !== -1 && card('Top earning month').indexOf('$1,000.00') !== -1, 'top earning month card');
     R.ok(card('Lowest earning month').indexOf('Apr 2026') !== -1 && card('Lowest earning month').indexOf('$200.00') !== -1, 'lowest earning month card');
     R.ok(card('Monthly average').indexOf('$576.94') !== -1 && card('Monthly average').indexOf('across 12 months') !== -1, 'monthly average over complete months only');
-    R.ok(card('Busiest month').indexOf('Jul 2026') !== -1 && card('Busiest month').indexOf('3 flights') !== -1, 'busiest month card');
+    R.ok(card('Busiest month').indexOf('Jul 2026') !== -1 && card('Busiest month').indexOf('3 saved trips') !== -1, 'busiest month card');
     R.ok(card('Current streak').indexOf('2 months') !== -1 && card('Current streak').indexOf('above $576.94') !== -1, 'streak counts months above average');
-    R.ok(card('Longest flight streak').indexOf('3 days') !== -1 && card('Longest flight streak').indexOf('since 20 Jul') !== -1, 'longest back-to-back flying days');
-    R.ok(card('Longest break').indexOf('70 days off') !== -1 && card('Longest break').indexOf('11 Oct\u201319 Dec') !== -1, 'longest break between flying days');
+    R.ok(card('Consecutive saved trip dates').indexOf('3 days') !== -1 && card('Consecutive saved trip dates').indexOf('since 20 Jul') !== -1, 'longest back-to-back flying days');
+    R.ok(card('Longest gap between saved trips').indexOf('70 days') !== -1 && card('Longest gap between saved trips').indexOf('11 Oct\u201319 Dec') !== -1, 'longest break between flying days');
     R.ok(card('Highest single flight').indexOf('$900.00') !== -1 && card('Highest single flight').indexOf('SYD 20 Dec') !== -1, 'highest single flight card');
-    R.ok(card('Per flying day').indexOf('$390.70') !== -1 && card('Per flying day').indexOf('across 19 flying days') !== -1, 'earnings per flying day');
+    R.ok(card('Per saved trip date').indexOf('$390.70') !== -1 && card('Per saved trip date').indexOf('across 19 saved trip dates') !== -1, 'earnings per flying day');
     R.ok(card('Nights away YTD').indexOf('7') !== -1 && card('Nights away YTD').indexOf('avg 0.8 / month') !== -1, 'nights away this year');
-    R.ok(card('Flying days this year').indexOf('14 / 365') !== -1 && card('Flying days this year').indexOf('96% of days off') !== -1, 'flying days this year');
-    R.ok(card('Busiest weekday').indexOf('Fridays') !== -1 && card('Busiest weekday').indexOf('16% of all flights') !== -1, 'busiest weekday card');
+    R.ok(card('Saved trips this year').indexOf('14') !== -1 && card('Saved trips this year').indexOf('Based on saved earnings') !== -1, 'saved trips this year are not labelled as days off');
+    R.ok(card('Busiest weekday').indexOf('Fridays') !== -1 && card('Busiest weekday').indexOf('16% of saved trips') !== -1, 'busiest weekday card');
     const insTxt = d.getElementById('ca-arch-insights').textContent;
     R.ok(!/annual goal|long-haul|longhaul/i.test(insTxt), 'no annual-goal or long-haul leftovers from the old design');
     // v1.31.0: curation — the top four lead, the rest unfold on demand
@@ -719,6 +719,7 @@ const fs = require('fs');
     R.eq(rows.length, 3, 'one row per payload');
     R.ok(rows[0].textContent.indexOf('Updated') !== -1 && rows[0].textContent.indexOf('$300.00') !== -1 && rows[0].textContent.indexOf('$350.00') !== -1, 'updated row shows the old and new amounts');
     R.ok(rows[0].querySelector('.line-through'), 'the old amount is struck through');
+    R.ok(!rows[0].querySelector('span.truncate'), 'save review does not truncate the route label');
     R.ok(rows[1].textContent.indexOf('No change') !== -1, 'an identical re-save reads No change');
     R.ok(rows[2].textContent.indexOf('New') !== -1 && rows[2].textContent.indexOf('$120.00') !== -1, 'a fresh duty reads New with its amount');
     R.ok(d.getElementById('btn-results-action').classList.contains('hidden'), 'the header Save steps aside while the review is open');
@@ -1397,7 +1398,7 @@ function todayYmd() {
       d.querySelector('.ca-arch-seg[data-mode="salary"]').click(); await wait(150);
       d.getElementById('ca-arch-ins-toggle').click(); await wait(150);
       const labels = d.getElementById('ca-arch-insights').textContent;
-      ['Average monthly net', 'Best month (net)', 'CPF this year', 'Flying share', 'Midnight reports', 'Net per flying day', 'Net vs LY'].forEach((t) => {
+      ['Average monthly net', 'Best month (net)', 'CPF this year', 'Flying share', 'Midnight reports', 'Net per saved trip date', 'Net vs LY'].forEach((t) => {
         R.ok(labels.indexOf(t) !== -1, 'insight card present: ' + t);
       });
       R.ok(labels.indexOf('Top earning month') === -1, 'the COP-only money cards step aside in salary mode');

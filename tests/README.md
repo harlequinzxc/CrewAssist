@@ -14,6 +14,15 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.6:** `backup-restore-safety.test.js` covers malformed files, verified
+replacement, write failure and rollback, persistent failure with emergency
+recovery, and unaffected unrelated keys. `typed-date-safety.test.js` covers
+years, leap days and ambiguous four-digit flight numbers. Roster, earnings and
+Menu Images tests pin the saved-trip labels, untruncated review and live selection counts.
+The focused Chromium workflow checks narrow review layout and real storage
+rollback; the Menu Images browser workflow checks count updates.
+
+
 **v1.72.5:** `typed-transit.test.js` checks LMA-only and COP prefill,
 arrival-to-report thresholds of 2h59 and 3h, separate overseas visits,
 missing times and dates, airport transfers and the roster's six-hour classification.

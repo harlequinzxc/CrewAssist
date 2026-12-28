@@ -1,0 +1,25 @@
+// Run after build-app.js with the smoke server on port 8799.
+const assert=require('assert'),puppeteer=require('puppeteer-core');
+process.env.LD_LIBRARY_PATH=['/tmp/chr-libs/lib',process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
+const chromium=require('@sparticuz/chromium').default;
+(async()=>{const browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:320,height:844,hasTouch:true}});
+ try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.evaluateOnNewDocument(()=>{localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.72.6');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');window.lucide={createIcons(){}};});
+ await page.goto('http://127.0.0.1:8799/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof backupPrepareData==='function');
+ assert(await page.evaluate(()=>document.querySelector('#ca-dm-section').textContent.includes('not saved offline menus')),'backup limitations are visible in settings');
+ assert(await page.evaluate(()=>parseNaturalCommand('ifa sq802 31 feb 2026').invalidDate && parseNaturalCommand('ifa sq802 4 oct 2025').pairs[0].ymd==='2025-10-04'),'typed dates validate in Chromium');
+ await page.evaluate(()=>{const parsed={trips:[],days:[],flyingDays:0,skippedDays:0,monthLabel:'2026-10',reconcileMonths:[]};renderRosterConfirm(parsed,'Roster.pdf');});
+ assert(await page.evaluate(()=>{const b=document.querySelector('.roster-discard-btn');return b && b.textContent.trim()==='Dismiss' && b.closest('.glass-bubble').textContent.includes('Import updates the calendar')}),'roster dismiss explains its scope');
+ await page.evaluate(()=>{const p={id:'t',savedAt:'2026-09-25T10:00:00Z',monthKey:'2026-09',sectorDate:'2026-09-25',flightType:'Layover',stationDisplay:'SIN/LOS/JFK/LHR/SFO/SYD/NRT/SIN',amount:120};showResultsOverlay(120,120,0,[],[],true,'both',p,null);openSaveReviewPanel(document.getElementById('results-content'),[p],()=>{});});
+ await new Promise(r=>setTimeout(r,500));
+ for(const width of [320,390]){await page.setViewport({width,height:844,hasTouch:true});const r=await page.evaluate(()=>{const row=document.querySelector('.ca-save-revrow'),label=row.querySelector('span.break-words'),amount=row.lastElementChild,a=label.getBoundingClientRect(),b=amount.getBoundingClientRect(),c=row.getBoundingClientRect();return {text:label.textContent,height:a.height,clipped:label.scrollWidth>label.clientWidth||a.right>b.left+1||b.right>c.right+1,wrapped:getComputedStyle(label).whiteSpace};});assert(r.text.includes('SIN/LOS/JFK/LHR/SFO/SYD/NRT/SIN')&&!r.clipped&&r.wrapped!=='nowrap',JSON.stringify(r));}
+ await page.evaluate(()=>{document.getElementById('ca-save-cancel').click();localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'old',amount:20}]));window.__before=localStorage.getItem('crewAssist.archive');window.__orig=Storage.prototype.setItem;let once=false;Storage.prototype.setItem=function(k,v){if(k==='crewAssist.archive'&&String(v).includes('"new"')&&!once){once=true;throw new Error('quota')}return window.__orig.call(this,k,v)};appConfirm=()=>Promise.resolve(true);appAlert=m=>{window.__message=m};restoreFullBackup({app:'CrewAssist',v:1,data:{'crewAssist.profile':{name:'New'},'crewAssist.archive':[{id:'new',amount:99}]}},{});});
+ await page.waitForFunction(()=>window.__message);const rollback=await page.evaluate(()=>{Storage.prototype.setItem=window.__orig;return {same:localStorage.getItem('crewAssist.archive')===window.__before,message:window.__message}});assert(rollback.same&&rollback.message.includes('previous data was kept'),JSON.stringify(rollback));
+ await page.setViewport({width:320,height:844,hasTouch:true});
+ await page.evaluate(()=>{window.__message='';Storage.prototype.setItem=function(){throw new Error('storage blocked')};exportFile=async(b,n)=>{window.__recoveryName=n;return n};restoreFullBackup({app:'CrewAssist',v:1,data:{'crewAssist.profile':{name:'New'},'crewAssist.archive':[{id:'new',amount:99}]}},{});});
+ await page.waitForFunction(()=>window.__message.includes('could not be fully recovered'));await new Promise(r=>setTimeout(r,400));
+ const recovery=await page.evaluate(()=>{Storage.prototype.setItem=window.__orig;const b=document.getElementById('ca-restore-recovery'),r=b.getBoundingClientRect();return {visible:!!b && r.left>=0 && r.right<=innerWidth && r.width>44, data:window.__caRestoreRecovery.data['crewAssist.archive'][0].id}});
+ assert(recovery.visible&&recovery.data==='old','the emergency recovery button fits and retains the old data');await page.click('#ca-restore-recovery');assert.equal(await page.evaluate(()=>window.__recoveryName),'crewassist-recovery.json');
+ assert.deepEqual(errors,[]);console.log('Workflow and backup Chromium checks passed');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
