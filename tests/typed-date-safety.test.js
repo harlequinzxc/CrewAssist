@@ -5,6 +5,8 @@ const {boot,APP,R,wait}=require('./_harness');
  R.eq(w.parseNaturalCommand('cop sq802 6 oct 2026 sq807 8 oct 2026').pairs[1].ymd,'2026-10-08','each flight can have an explicit year');
  R.eq(w.parseNaturalCommand('ifa 802 6 oct 2026 7 oct').pairs[1].fn,'2026','four-digit bare flight number is not consumed as a year');
  R.ok(w.parseNaturalCommand('ifa sq802 31 feb 2026').invalidDate,'impossible February date is rejected');
+ R.ok(w.parseNaturalCommand('ifa sq802 0 oct 2026').invalidDate,'day zero is rejected explicitly');
+ R.ok(w.parseNaturalCommand('ifa sq802 oct 00 2026').invalidDate,'zero day in month-first form is rejected');
  R.ok(w.parseNaturalCommand('ifa sq802 29 feb 2027').invalidDate,'non-leap year date is rejected');
  R.eq(w.parseNaturalCommand('ifa sq802 29 feb 2028').pairs[0].ymd,'2028-02-29','valid leap date is accepted');
  await w.runNaturalCommand(w.parseNaturalCommand('ifa sq802 31 feb 2026'));await wait(1000);

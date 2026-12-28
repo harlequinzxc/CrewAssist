@@ -325,6 +325,8 @@ const MONTH = [
     R.ok(/6 trips/.test(btxt), 'bubble reports the trip count');
     R.ok(/SIN–AMD/.test(btxt) && /not built/.test(btxt), 'flagged trip reported in the bubble');
     R.ok(/SIN–AMD \(31 Oct 2026\) — /.test(btxt), 'flagged line dates the trip to the day and year');
+    const route = bubble.querySelector('.space-y-1\\.5 .font-bold');
+    R.ok(!!route && !route.classList.contains('truncate') && route.parentElement.classList.contains('flex-wrap'), 'trip routes can wrap rather than being cut off');
     const buildBtn = bubble.querySelector('.roster-build-btn');
     const discardBtn = bubble.querySelector('.roster-discard-btn');
     R.ok(!!buildBtn && !!discardBtn, 'Build and Discard buttons exist');
@@ -495,11 +497,16 @@ const MONTH = [
     w.computeCardResults = function (...args) { if (calls++ === 0) throw new Error('test failure'); return compute.apply(this, args); };
     w.rosterCalculateAll(parsed, { ids: [], built: false });
     for (let i = 0; i < 400 && d.getElementById('results-backdrop').classList.contains('hidden'); i++) await wait(50);
-    R.ok(d.getElementById('results-content').textContent.includes('1 trip could not be calculated. Re-attach the roster and choose Build cards'), 'background failure explains how to review the missing trip');
+    R.ok(d.getElementById('results-content').textContent.includes('Could not calculate') && d.getElementById('results-content').textContent.includes('not calculated'), 'background failure identifies trips omitted from the total');
     R.eq(d.querySelectorAll('.ca-trip-head').length, 5, 'other trips still calculate');
     R.ok(!d.querySelector('[data-roster-batch-calc]'), 'failed trip still cleans up the temporary holder');
     d.getElementById('btn-results-action').click(); await wait(50);
     R.eq(d.querySelectorAll('[data-archive-remove]').length, 0, 'incomplete background batch offers no removals');
+    d.getElementById('ca-save-cancel').click();
+    d.querySelector('#results-content .roster-review-failed').click(); await wait(700);
+    R.eq(d.querySelectorAll('#chat-container [data-calc-card]').length, 1, 'review opens only the failed trip as an editable card');
+    R.ok(!d.getElementById('results-backdrop').classList.contains('hidden') && !d.getElementById('btn-results-action').disabled, 'building review cards keeps the successful summary available to save');
+    R.eq(JSON.parse(w.localStorage.getItem('crewAssist.archive')).length, 1, 'reviewing a failed trip never saves earnings');
   }
   {
     const { w, d } = await boot(APP);
@@ -507,10 +514,12 @@ const MONTH = [
     w.computeCardResults = () => ({ rateMissing: true });
     w.rosterCalculateAll(parsed, { ids: [], built: false });
     let text = '';
-    for (let i = 0; i < 400 && !text.includes('Every trip is blocked'); i++) { await wait(50); text = d.getElementById('chat-container').textContent; }
-    R.ok(text.includes('Every trip is blocked'), 'missing rates are reported without visible cards');
+    for (let i = 0; i < 400 && !text.includes('No trips were calculated'); i++) { await wait(50); text = d.getElementById('chat-container').textContent; }
+    R.ok(text.includes('No trips were calculated') && text.includes('Rank rate not set'), 'missing rates are reported with affected trips');
     R.ok(!d.querySelector('[data-roster-batch-calc]'), 'rate-blocked batch removes its temporary holder');
     R.ok(d.getElementById('results-backdrop').classList.contains('hidden'), 'rate-blocked batch does not open a partial summary');
+    d.querySelector('#chat-container .roster-review-failed').click(); await wait(1000);
+    R.eq(d.querySelectorAll('#chat-container [data-calc-card]').length, 6, 'fully blocked batch can build affected cards without reimporting');
   }
 
   // Replacement roster save: selected removal and whole-save undo.

@@ -14,6 +14,12 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.7:** `roster-pdf.test.js` checks partial and fully blocked background
+batches, affected-trip review cards and unchanged saved earnings; the focused
+`smoke/roster-review.js` exercises the review button in Chromium. Typed-date
+checks include zero-day forms, and roster routes are no longer truncated.
+
+
 **v1.72.6:** `backup-restore-safety.test.js` covers malformed files, verified
 replacement, write failure and rollback, persistent failure with emergency
 recovery, and unaffected unrelated keys. `typed-date-safety.test.js` covers
