@@ -867,6 +867,18 @@ const MONTH = [
     R.ok(/The big one:/.test(sheet), 'overview regenerated from the frozen snapshot');
   }
 
+  // Imported failure labels are text, never executable markup.
+  {
+    const { w, d } = await boot(APP);
+    w.renderRosterConfirm({trips:[{ok:false,sectors:[{dep:'<img src=x onerror=alert(1)>',arr:'SIN',depDate:'2026-10-01'}],reason:'<b>bad</b>'}],days:[],flyingDays:0,skippedDays:0,monthLabel:'2026-10'}, 'Roster.pdf');
+    const bubble=d.getElementById('chat-container').lastElementChild;
+    R.ok(bubble.textContent.includes('<b>bad</b>') && !bubble.querySelector('img') && !bubble.querySelector('b b'), 'flagged routes and reasons are escaped');
+    R.ok(!bubble.querySelector('.roster-trip-list'), 'no empty trip list is shown when all trips are flagged');
+    w.renderRosterConfirm({trips:[],days:[{ymd:'2026-10-01',kind:'other',code:'<img src=x>'}],flyingDays:0,skippedDays:0,monthLabel:'2026-10'}, 'Roster.pdf', '', {'2026-10':[{ymd:'2026-10-01',kind:'other',code:'OLD'}]});
+    const diff=d.getElementById('chat-container').lastElementChild;
+    R.ok(diff.textContent.includes('<img src=x>') && !diff.querySelector('img'), 'reimport comparison escapes roster-provided labels');
+  }
+
   // ---- UI: Discard builds nothing ----
   {
     const { w, d } = await boot(APP);
@@ -878,6 +890,12 @@ const MONTH = [
     const dBtn = bubble.querySelector('.roster-discard-btn');
     R.eq(dBtn.textContent.trim(), 'Dismiss', 'dismissal describes the choices, not the already-imported roster');
     R.ok(bubble.textContent.includes('Import updates the calendar'), 'roster card distinguishes import from calculation choices');
+    const tripList=bubble.querySelector('.roster-trip-list');
+    R.ok(tripList && !tripList.open, 'trip list is compact and closed on import');
+    R.ok(tripList.querySelector('summary').textContent.includes(parsed.trips.filter(t=>t.ok).length + ' trip'), 'trip list names its source and count');
+    tripList.open=true;
+    R.ok(tripList.textContent.includes('SIN'), 'expanding keeps the roster routes available');
+    R.ok(!bubble.querySelector('.roster-calc-all-btn').disabled, 'expanding trips does not spend calculation choices');
     dBtn.click();
     await wait(100);
     R.ok(dBtn.classList.contains('ca-twotap-armed'), 'first tap arms a red confirm instead of discarding');

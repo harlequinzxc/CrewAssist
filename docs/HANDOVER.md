@@ -42,6 +42,22 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.10 — compact import and honest missing values:** The import card keeps
+warnings and actions visible while its trip list starts collapsed; the native
+summary is keyboard operable. Imported comparison labels and flagged text are
+escaped. Rank estimates list missing ranks as unavailable, preserve genuine
+zero estimates and explain when a saved entry cannot support comparison; a
+missing saved grand total no longer displays as zero in the detail sheet.
+Earnings writes are read back and failures or uncertain verification do not
+claim success. Menu-clear failures are reported (some items may already have
+been removed), and a failed optional recent-flight save no longer aborts menu
+lookup or prunes caches against stale recents. Printer return was verified in
+the existing focused Chromium checks; live SQ images and phone gallery saving
+are not verified by the controlled fixtures. Broader accessibility and
+no-data/important-write review and incremental cleanup remain. Census:
+1,625,880 bytes, 3 inline scripts plus Lucide, 751 named functions.
+
+
 **v1.72.9 — calendar provenance and failed writes:** Calendar cards identify
 saved amounts, unsaved estimates, checking and unavailable data; card matching
 uses the same cross-date route logic as the opened detail. A zero remains zero and a missing saved amount is not guessed.

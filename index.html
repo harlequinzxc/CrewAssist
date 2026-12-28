@@ -3507,7 +3507,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.9'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.10'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3529,6 +3529,11 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.10', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Earnings changes are checked after saving.' },
+                { c: 'imp', t: 'Roster trip lists are easier to scan and expand.' },
+                { c: 'imp', t: 'Rank estimates show unavailable rates and missing details.' }
+            ] },
             { v: '1.72.9', d: '2026-09-15', items: [
                 { c: 'fix', t: 'Storage failures no longer report successful changes.' },
                 { c: 'fix', t: 'Calendar flight times no longer guess from local clocks.' },
@@ -10085,7 +10090,7 @@ SLOT|Special Lve others`;
                 openArchSub(html, rosterEsc(head), rosterShortDate(legs[0].ymd) + ' \u00b7 ' + (res.isTurnaround ? 'Turnaround' : 'Layover'));
             });
         }
-        function rosterCalSavedAmount(entry) {
+        function archiveNumericAmount(entry) {
             const raw=entry && entry.amount;
             if ((typeof raw !== 'number' && typeof raw !== 'string') || String(raw).trim() === '') return null;
             const value=Number(raw); return Number.isFinite(value) ? value : null;
@@ -10102,7 +10107,7 @@ SLOT|Special Lve others`;
                 // a SAVED entry always outranks the live figure — the filed
                 // number is the one the crew keeps
                 const savedNow = rosterCalSavedEntry(dk, loadArchive());
-                const savedAmount=rosterCalSavedAmount(savedNow);
+                const savedAmount=archiveNumericAmount(savedNow);
                 const txt = savedNow ? (savedAmount === null ? '' : '$' + savedAmount.toFixed(2))
                     : (rcEarnCache[dk] != null ? '$' + rcEarnCache[dk].toFixed(2) : '');
                 const status = savedNow ? (savedAmount === null ? 'No amount' : 'Saved') : (rcEarnCache[dk] != null ? 'Estimate' : 'Unavailable');
@@ -10138,7 +10143,7 @@ SLOT|Special Lve others`;
                 const dk = el.getAttribute('data-rc-amt');
                 const saved = rosterCalSavedEntry(dk, arch);
                 if (saved) {
-                    const savedAmount=rosterCalSavedAmount(saved);
+                    const savedAmount=archiveNumericAmount(saved);
                     const txt = savedAmount === null ? '' : '$' + savedAmount.toFixed(2);
                     if (el.textContent !== txt) el.textContent = txt;
                     el.setAttribute('data-rc-done', '1');
@@ -11599,7 +11604,7 @@ SLOT|Special Lve others`;
             // v1.44.0: the what-changed line rides the same card, right under
             // the summary — silent on a first import, one line per replaced
             // month otherwise
-            rosterImportDiffLines(oldByMonth || {}, parsed.days).forEach((l) => lines.push(l));
+            rosterImportDiffLines(oldByMonth || {}, parsed.days).forEach((l) => lines.push(rosterEsc(l)));
             if ((parsed.reconcileMonths || []).some(m => loadArchive().some(e => e.monthKey === m))) {
                 lines.push('Saved earnings may be out of date. Calculate all and review the save to update them.');
             }
@@ -11608,7 +11613,7 @@ SLOT|Special Lve others`;
             // paper roster before deciding what to do about it.
             flagged.forEach(t => {
                 const fd = rosterShortDate((t.sectors[0] || {}).depDate, true);
-                lines.push(`<i data-lucide="alert-triangle" class="inline-block w-3.5 h-3.5 align-[-2px] mr-1 text-amber-600 dark:text-amber-400"></i>${t.sectors.map(s => s.dep + '–' + s.arr).join(' ')}${fd ? ' (' + fd + ')' : ''} — ${t.reason}; not built.`);
+                lines.push(`<i data-lucide="alert-triangle" class="inline-block w-3.5 h-3.5 align-[-2px] mr-1 text-amber-600 dark:text-amber-400" aria-hidden="true"></i>${rosterEsc(t.sectors.map(s => s.dep + '–' + s.arr).join(' '))}${fd ? ' (' + rosterEsc(fd) + ')' : ''} — ${rosterEsc(t.reason || 'Unable to read trip')}; not built.`);
             });
             // v1.32.1: positioning trips BUILD (paxing) instead of refusing —
             // say so, date them (the crew can find the duty on the paper
@@ -11630,7 +11635,7 @@ SLOT|Special Lve others`;
             }).join('');
             const html = `
                 ${lines.map(l => `<p class="mb-1">${l}</p>`).join('')}
-                ${listHtml ? `<div class="mt-2 space-y-1.5 text-xs">${listHtml}</div>` : ''}
+                ${listHtml ? `<details class="mt-2 text-xs roster-trip-list"><summary class="min-h-[44px] flex items-center font-bold cursor-pointer">View ${tripsOk.length} trip${tripsOk.length === 1 ? '' : 's'} from roster</summary><div class="space-y-1.5 pb-1">${listHtml}</div></details>` : ''}
                 <div class="flex gap-2 mt-3">
                     <button type="button" class="roster-build-btn flex-1 py-2.5 rounded-full border border-black/10 dark:border-white/15 text-xs font-bold uppercase tracking-wide active:scale-95 transition-transform inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none">
                         <i data-lucide="hammer" class="w-3.5 h-3.5"></i>Build cards
@@ -12574,8 +12579,8 @@ SLOT|Special Lve others`;
                         const m = /^SQ\d{1,4}[A-Z]?(?::(\d{4}-\d{2}-\d{2}):)/.exec(k);
                         if (m && !keep[k.slice(0, k.indexOf(':')) + '|' + m[1]]) drop.push(k);
                     }
-                    drop.forEach((k) => localStorage.removeItem(k));
-                } catch (e) {}
+                    drop.forEach((k) => { localStorage.removeItem(k); if (localStorage.getItem(k) !== null) throw new Error('Storage verification failed'); });
+                } catch (e) { appAlert('Some saved menus could not be cleared or verified. Check device storage and try again.'); }
                 renderStoragePanel();
             } }));
         }
@@ -17329,10 +17334,15 @@ SLOT|Special Lve others`;
             // v1.29.0: a refused write must not pass silently — the crew is
             // told honestly, and the caller knows not to claim "saved".
             try {
-                localStorage.setItem(ARCHIVE_KEY, JSON.stringify(arr));
+                const value = JSON.stringify(arr);
+                localStorage.setItem(ARCHIVE_KEY, value);
+                if (localStorage.getItem(ARCHIVE_KEY) !== value) {
+                    appAlert("Couldn't verify the earnings change. Check device storage and review your entries before trying again.");
+                    return false;
+                }
                 return true;
             } catch (e) {
-                appAlert("Couldn't save — your phone's storage is full or unavailable. The change wasn't saved.");
+                appAlert("Couldn't save or verify the change — your phone's storage may be full or unavailable. Check your entries before trying again.");
                 return false;
             }
         }
@@ -19539,7 +19549,7 @@ SLOT|Special Lve others`;
             const rates = period && period.rates && period.rates.ifa && period.rates.ifa.baseRates;
             if (!rates) return null;
             const choices = Object.keys(rates).filter(k => Number.isFinite(Number(rates[k])) && Number(rates[k]) > 0);
-            return choices.length ? { rates, choices, weightedHours, fixed: Number(s.lmaTotal) + Number(s.bonusAmount) } : null;
+            return { rates, choices, weightedHours, fixed: Number(s.lmaTotal) + Number(s.bonusAmount) };
         }
         function archRankComparisonRows(c) {
             const pairs = [['Jr. FS', 'Jr. FSS'], ['FS', 'FSS'], ['LS', 'LSS'], ['CS', 'CSS']];
@@ -19550,18 +19560,19 @@ SLOT|Special Lve others`;
                     rows.push({ label: a + ' / ' + b, rate: Number(c.rates[a]) });
                     used.add(a); used.add(b);
                 } else {
-                    [a, b].forEach(k => { if (c.choices.includes(k)) { rows.push({ label: k, rate: Number(c.rates[k]) }); used.add(k); } });
+                    [a, b].forEach(k => { rows.push({ label: k, rate: c.choices.includes(k) ? Number(c.rates[k]) : null }); used.add(k); });
                 }
             });
+            if (!used.has('IFM')) { rows.push({ label: 'IFM', rate: c.choices.includes('IFM') ? Number(c.rates.IFM) : null }); used.add('IFM'); }
             c.choices.forEach(k => { if (!used.has(k)) rows.push({ label: k, rate: Number(c.rates[k]) }); });
-            return rows.map(row => ({ label: row.label, amount: c.weightedHours * row.rate + c.fixed }));
+            return rows.map(row => ({ label: row.label, amount: row.rate === null ? null : c.weightedHours * row.rate + c.fixed }));
         }
         function archRankComparisonHtml(c) {
             const rows = archRankComparisonRows(c);
             return '<div class="mt-6 border-t ca-hairline pt-4"><button type="button" id="ca-rank-compare-btn" aria-expanded="false" aria-controls="ca-rank-compare-panel" class="w-full p-3 rounded-xl ca-inset border ca-hairline text-left font-bold">Earnings by rank</button>'
                 + '<div id="ca-rank-compare-panel" inert style="display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 300ms ease,opacity 300ms ease"><div style="min-height:0;overflow:hidden"><div class="mt-3">'
                 + '<p class="text-sm font-bold mb-2">Estimated flight allowance</p>'
-                + rows.map(row => '<div data-ca-rank-row class="flex justify-between gap-2 py-1.5 text-sm"><span class="min-w-0">' + rosterEsc(row.label) + '</span><strong class="ca-amt shrink-0">' + formatMoney(row.amount) + '</strong></div>').join('')
+                + rows.map(row => '<div data-ca-rank-row class="flex justify-between gap-2 py-1.5 text-sm"><span class="min-w-0">' + rosterEsc(row.label) + '</span><strong class="ca-amt shrink-0">' + (row.amount === null ? 'Unavailable' : formatMoney(row.amount)) + '</strong></div>').join('')
                 + '<p class="text-xs text-gray-500 mt-2">Estimate using rates available on this device for the flight date. Saved meals and turnaround bonus are unchanged. Basic salary is not included; saved earnings stay the same.</p></div></div></div></div>';
         }
         // Tap a saved flight: reopen its whole summary — gold total, Flight
@@ -19575,10 +19586,13 @@ SLOT|Special Lve others`;
             const subLine = ((archiveDayLabel(e.sectorDate) || '') + (e.flightType ? ' · ' + e.flightType : '')).replace(/^[\s·]+/, '');
             let html = '';
             const s = e.detail;
+            const detailTotal = archiveNumericAmount({ amount: s && s.grandTotal });
+            const savedTotal = detailTotal === null ? archiveNumericAmount(e) : detailTotal;
+            const totalText = savedTotal === null ? 'Unavailable' : formatMoney(savedTotal);
             if (s && s.sectors && s.sectors.length) {
                 html += '<div class="p-6 bg-gradient-to-r from-sia-goldlt to-sia-gold rounded-2xl text-black shadow-lg mb-6">'
                     + '<p class="text-xs uppercase font-bold opacity-70 tracking-wider mb-1">Grand Total</p>'
-                    + '<p class="text-4xl font-bold ca-amt">' + formatMoney(s.grandTotal != null ? s.grandTotal : e.amount) + '</p></div>';
+                    + '<p class="text-4xl font-bold ca-amt">' + totalText + '</p></div>';
                 // v1.45.31: the expense row rides BETWEEN the grand total
                 // card and the Flight Overview — above the keyboard's reach
                 html += archExpenseRowHtml(e);
@@ -19586,15 +19600,17 @@ SLOT|Special Lve others`;
                 if (comparison) html += archRankComparisonHtml(comparison);
                 const afterHours = archAfterHours(e);
                 html += overviewBlock(flightOverviewText(s), afterHours.length ? archAfterHoursText(afterHours) : '');
+                if (!comparison) html += '<p class="text-xs text-gray-500 mt-4">Earnings by rank unavailable: this saved flight or device rates lack details needed for an estimate.</p>';
                 html += archAfterHoursHtml(afterHours);
                 html += overviewDetailHtml(s);
             } else {
                 html += '<div class="p-6 bg-gradient-to-r from-sia-goldlt to-sia-gold rounded-2xl text-black shadow-lg mb-6">'
                     + '<p class="text-xs uppercase font-bold opacity-70 tracking-wider mb-1">Grand Total</p>'
-                    + '<p class="text-4xl font-bold ca-amt">' + formatMoney(e.amount) + '</p></div>'
-                    + "<p class=\"text-xs text-gray-500 text-center\">Saved before detailed summaries — the numbers are here, the story isn't.</p>";
+                    + '<p class="text-4xl font-bold ca-amt">' + totalText + '</p></div>'
+                    + '<p class="text-xs text-gray-500 text-center">' + (savedTotal === null ? 'This saved entry has no amount or detailed summary.' : "Saved before detailed summaries — the numbers are here, the story isn't.") + '</p>';
                 // v1.45.31: old entries get the row right under the card too
                 html += archExpenseRowHtml(e);
+                html += '<p class="text-xs text-gray-500 mt-4">Earnings by rank unavailable: this saved flight lacks details needed for an estimate.</p>';
             }
             const saved = String(e.savedAt || '').slice(0, 10);
             if (saved) html += '<p class="ca-micro text-gray-400 text-center pt-3">Saved ' + ovDay(saved) + '</p>';
@@ -20062,7 +20078,13 @@ SLOT|Special Lve others`;
             const date = String(dateStr || '');
             if (!num || !date) return;
             const next = [{ flight: num, date: date }].concat(loadRecentFlights().filter((x) => !(x.flight === num && x.date === date))).slice(0, 5);
-            localStorage.setItem('crewAssist.recentFlights', JSON.stringify(next));
+            // Recent searches are optional: a storage failure must not stop
+            // the menu lookup or prune cached menus using an outdated list.
+            try {
+                const value = JSON.stringify(next);
+                localStorage.setItem('crewAssist.recentFlights', value);
+                if (localStorage.getItem('crewAssist.recentFlights') !== value) return;
+            } catch (e) { return; }
             pruneSqMenuCache();
         }
 

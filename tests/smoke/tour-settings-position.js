@@ -16,7 +16,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     page.on('request', r => /^http:\/\/127\.0\.0\.1:8799\//.test(r.url()) ? r.continue() : r.abort());
     await page.evaluateOnNewDocument(() => {
       localStorage.setItem('crewAssist.profile', JSON.stringify({name:'Test',gender:'M',rank:'FS'}));
-      localStorage.setItem('crewAssist.wnSeen','1.72.9');
+      localStorage.setItem('crewAssist.wnSeen','1.72.10');
       localStorage.setItem('crewAssist.spotMainDone','1');
       localStorage.setItem('crewAssist.installHintDone','1');
     });

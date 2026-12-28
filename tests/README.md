@@ -14,6 +14,13 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.10:** Roster tests cover the compact trip list and escaping of imported
+labels. Rank tests distinguish unavailable rates and missing totals from zero.
+Storage tests include silent archive-write failure, failed menu clearing and
+recent-flight write failure. Focused Chromium checks exercise keyboard access,
+small screens, missing rank rates and printer return.
+
+
 **v1.72.9:** `storage-failures.test.js` simulates refused profile, rate,
 earnings import, deletion and undo writes; failed undo remains retryable.
 Calendar tests cover saved versus estimated or unavailable values, zero, and

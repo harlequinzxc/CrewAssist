@@ -4,7 +4,7 @@ process.env.LD_LIBRARY_PATH=['/tmp/chr-libs/lib',process.env.LD_LIBRARY_PATH].fi
 const chromium=require('@sparticuz/chromium').default;
 (async()=>{const browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:320,height:844,hasTouch:true}});
  try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.evaluateOnNewDocument(()=>{localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.72.9');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');window.lucide={createIcons(){}};});
+ await page.evaluateOnNewDocument(()=>{localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.72.10');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');window.lucide={createIcons(){}};});
  await page.goto('http://127.0.0.1:8799/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof backupPrepareData==='function');
  assert(await page.evaluate(()=>document.querySelector('#ca-dm-section').textContent.includes('not saved offline menus')),'backup limitations are visible in settings');
  assert(await page.evaluate(()=>parseNaturalCommand('ifa sq802 31 feb 2026').invalidDate && parseNaturalCommand('ifa sq802 4 oct 2025').pairs[0].ymd==='2025-10-04'),'typed dates validate in Chromium');
