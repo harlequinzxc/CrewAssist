@@ -42,6 +42,21 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.8 — storage, review and coverage:** Roster imports verify each of the
+three roster-store writes. Any failure warns that calendar/next-flight data may
+be incomplete and prevents unmatched-earnings removals for that import; the
+three writes are not atomic, so some may already have succeeded. Reimport after
+fixing device storage. Save review displays flight numbers only when stored;
+legacy entries explicitly say when numbers are unavailable. Passport and My
+Flight Stats state that records come from imported rosters and may be
+incomplete. Menu Images services can collapse without changing selections;
+photo checks and service rendering show honest progress and stale errors cannot
+replace a later view. Census: 1,620,072 bytes, 3 inline scripts plus Lucide,
+749 named functions. Remaining review items include compact import summary and
+other source labels, calendar-duty status, wider no-data versus zero audit,
+additional storage-failure paths, broad accessibility and incremental cleanup.
+
+
 **v1.72.7 — roster review:** When a background Calculate all has incomplete,
 rate-blocked or failed trips, the summary lists the affected route, date and
 reason and can build ordinary editable calculator cards for those trips. If no

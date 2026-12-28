@@ -1317,6 +1317,7 @@ const synthItems = [].concat(
     R.ok(tabs[0].textContent === 'All Flights' && tabs[0].classList.contains('ca-rc-pod-tabon') && tabs[0].getAttribute('aria-pressed') === 'true', 'All Flights is the default tab, navy on the gold pill');
     R.ok(tabs[0].classList.contains('ca-rc-pod-tabon') && !tabs[1].classList.contains('ca-rc-pod-tabon') && !d.querySelector('.ca-rc-pod-tabs .ca-rc-pod-glider'), 'v1.45.54: the selected tab IS the bright pill — the glider is gone from the segtrack');
     R.eq(d.getElementById('ca-rc-pod-subtitle').textContent, 'All-time \u00b7 since Sept 2026', 'the subtitle names the all-time window from the earliest flown leg');
+    R.ok(d.querySelector('#ca-rc-pod-sheet .ca-passport-coverage').textContent.includes('may be incomplete') && d.querySelector('#ca-rc-stat-sheet .ca-passport-coverage').textContent.includes('imported rosters'), 'passport and stats explain their roster coverage');
     let cards = d.querySelectorAll('#ca-rc-pod-body .ca-rc-pod-card');
     R.eq(cards.length, 3, 'the podium grid carries the top three');
     R.ok(cards[1].classList.contains('ca-rc-pod-hero') && cards[1].textContent.indexOf('JNB') >= 0 && cards[1].textContent.indexOf('\u00d72') >= 0, 'the CENTER column is rank one — the hero card wears the gold frame and the crown, with the count');
