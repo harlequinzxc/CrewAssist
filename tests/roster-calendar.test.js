@@ -545,6 +545,8 @@ const synthItems = [].concat(
     const ldnCard = rowN(9).querySelector('[data-rc-earn]');
     const ldnAmt = ldnCard && ldnCard.querySelector('[data-rc-amt]');
     R.ok(ldnAmt && ldnAmt.textContent === '$1511.94', 'an UNSAVED duty shows its live earnings — the London trip prices at $1511.94');
+    R.eq(ldnCard.querySelector('[data-rc-amt-status]').textContent, 'Estimate', 'unsaved earnings are labelled as an estimate');
+    R.ok(ldnCard.getAttribute('role')==='button' && ldnCard.tabIndex===0, 'earnings cards are keyboard-focusable buttons');
     R.ok(!!ldnCard.querySelector('.text-sm.font-bold.text-sia-gold') && !!ldnCard.querySelector('.text-sm.font-bold.text-gray-500'), 'the aircraft uses the flight number\u2019s type size in its own colour');
     ldnCard.click();
     await wait(900);
@@ -585,6 +587,9 @@ const synthItems = [].concat(
         await wait(250);
         let earn11 = d.querySelector('.ca-rc-row[data-rc-ymd="2026-11-09"] [data-rc-earn]');
         R.ok(!!earn11, 'the overnight departure\u2019s flight card carries the drill-in chevron');
+        w.rosterCalScheduleEarnsRun();
+        R.eq(earn11.querySelector('[data-rc-amt-status]').textContent,'Saved','cross-date saved entry is labelled saved');
+        R.eq(earn11.querySelector('[data-rc-amt]').textContent,'$1511.94','card amount matches the saved entry that opens');
         earn11.click();
         await wait(600);
         let sub11 = d.getElementById('ca-arch-sub');
@@ -1317,6 +1322,7 @@ const synthItems = [].concat(
     R.ok(tabs[0].textContent === 'All Flights' && tabs[0].classList.contains('ca-rc-pod-tabon') && tabs[0].getAttribute('aria-pressed') === 'true', 'All Flights is the default tab, navy on the gold pill');
     R.ok(tabs[0].classList.contains('ca-rc-pod-tabon') && !tabs[1].classList.contains('ca-rc-pod-tabon') && !d.querySelector('.ca-rc-pod-tabs .ca-rc-pod-glider'), 'v1.45.54: the selected tab IS the bright pill — the glider is gone from the segtrack');
     R.eq(d.getElementById('ca-rc-pod-subtitle').textContent, 'All-time \u00b7 since Sept 2026', 'the subtitle names the all-time window from the earliest flown leg');
+    R.ok(d.querySelector('#ca-rc-pod-sheet .ca-passport-coverage').textContent.includes('may be incomplete') && d.querySelector('#ca-rc-stat-sheet .ca-passport-coverage').textContent.includes('imported rosters'), 'passport and stats explain their roster coverage');
     let cards = d.querySelectorAll('#ca-rc-pod-body .ca-rc-pod-card');
     R.eq(cards.length, 3, 'the podium grid carries the top three');
     R.ok(cards[1].classList.contains('ca-rc-pod-hero') && cards[1].textContent.indexOf('JNB') >= 0 && cards[1].textContent.indexOf('\u00d72') >= 0, 'the CENTER column is rank one — the hero card wears the gold frame and the crown, with the count');
@@ -2181,6 +2187,31 @@ const synthItems = [].concat(
     await wait(600);
     R.ok(d.getElementById('ca-rc-podcapwrap').classList.contains('hidden'), 'closing the passport closes its picker — a child never outlives its parent');
     void w;
+  }
+
+  // Calendar values explain their provenance and do not infer block time from local clocks.
+  {
+    const {w,d}=await boot(APP);
+    R.eq(w.rosterCalBlockHm({std:'2300',sta:'0500'}),'','different airports’ local clocks never invent a flight duration');
+    R.eq(w.rosterCalBlockHm({ft:'08:35'}),'8H 35M','printed block time is retained');
+    const borrowed=w.rosterCalFlightCard({fn:'1',dep:'SIN',arr:'SYD',ftBorrow:'08:35'},'2026-08-01');
+    R.ok(borrowed.includes('estimated from SIN leg'),'borrowed positioning duration is identified as an estimate');
+    const unknown=w.rosterCalFlightCard({fn:'2',dep:'SIN',arr:'LHR',std:'23:00',sta:'05:00'},'2026-08-02');
+    R.ok(unknown.includes('Flight time unavailable') && !unknown.includes('6H 00M'),'missing block time is explicitly unavailable');
+    const det=d.getElementById('ca-rc-detail');det.innerHTML=w.rosterCalFlightCard({fn:'3',dep:'SIN',arr:'LHR'},'2026-08-03');
+    w.localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'saved',sectorDate:'2026-08-03',amount:0,stationDisplay:'LHR'}]));
+    const live=w.rosterCalLiveEarnings;w.rosterCalLiveEarnings=(dk,cb)=>cb(null);
+    w.rosterCalScheduleEarnsRun();
+    const card=det.querySelector('[data-rc-earn]');
+    R.eq(card.querySelector('[data-rc-amt]').textContent,'$0.00','saved zero remains a real zero');
+    R.eq(card.querySelector('[data-rc-amt-status]').textContent,'Saved','filed amount is labelled saved');
+    w.localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'missing',sectorDate:'2026-08-03',stationDisplay:'LHR'}]));w.rosterCalScheduleEarnsRun();
+    R.eq(card.querySelector('[data-rc-amt]').textContent,'','missing saved amount is not treated as zero');
+    R.eq(card.querySelector('[data-rc-amt-status]').textContent,'No amount','missing saved amount is labelled honestly');
+    w.localStorage.removeItem('crewAssist.archive');w.rosterCalScheduleEarnsRun();
+    R.eq(card.querySelector('[data-rc-amt]').textContent,'','a deleted saved value is not displayed as an estimate');
+    R.eq(card.querySelector('[data-rc-amt-status]').textContent,'Unavailable','unpriceable duty is distinguished from zero');
+    w.rosterCalLiveEarnings=live;w.close();
   }
 
   process.exit(R.done() ? 1 : 0);

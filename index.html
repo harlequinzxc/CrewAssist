@@ -1334,6 +1334,12 @@
         .ca-mi-service input, .ca-mi-item input { width:20px; height:20px; flex:none; accent-color:#b18936; }
         .ca-mi-service small, .ca-mi-item small { display:block; font-size:12px; line-height:1.4; color:var(--arch-muted); }
         .ca-mi-item { padding-left:30px; border-top:1px solid var(--arch-surface-border); }
+        .ca-mi-dishes summary { min-height:44px; display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; font-weight:700; color:var(--arch-muted); }
+        .ca-mi-dishes summary::before { content:'▸'; transition:transform .2s ease; }
+        .ca-mi-dishes[open] summary::before { transform:rotate(90deg); }
+        .ca-mi-dishes[open] .ca-mi-item { animation:caMiAppear .2s ease; }
+        html.ca-reduced .ca-mi-dishes summary::before { transition:none; }
+        html.ca-reduced .ca-mi-dishes[open] .ca-mi-item { animation:none; }
         .ca-mi-primary, .ca-mi-secondary { width:100%; min-height:44px; border-radius:12px; font-size:14px; font-weight:700; padding:10px; }
         .ca-mi-primary { color:#1a1300; background:#d4af37; } .ca-mi-primary:disabled { opacity:.45; }
         .ca-mi-secondary { border:1px solid var(--arch-surface-border); background:var(--arch-surface); }
@@ -2912,6 +2918,7 @@
                     <div class="min-w-0">
                         <h3 class="text-xl font-bold truncate">My Flight Stats</h3>
                         <p id="ca-rc-stat-subtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate"></p>
+                        <p class="ca-passport-coverage text-xs text-gray-500 dark:text-gray-400 mt-0.5">From imported rosters. Records may be incomplete.</p>
                     </div>
                     <button type="button" data-ca-rc-stat-close class="p-3.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors shrink-0" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
@@ -2937,6 +2944,7 @@
                     <div class="min-w-0">
                         <h3 class="text-xl font-bold truncate">Passport</h3>
                         <p id="ca-rc-pod-subtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate"></p>
+                        <p class="ca-passport-coverage text-xs text-gray-500 dark:text-gray-400 mt-0.5">From imported rosters. Records may be incomplete.</p>
                     </div>
                     <!-- v1.46.1 hotfix (owner order): the camera rides in ONE
                          right cluster with the close button — a title/subtitle
@@ -3499,7 +3507,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.7'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.9'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3521,6 +3529,18 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.9', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Storage failures no longer report successful changes.' },
+                { c: 'fix', t: 'Calendar flight times no longer guess from local clocks.' },
+                { c: 'imp', t: 'Calendar earnings identify saved and estimated amounts.' },
+                { c: 'imp', t: 'Calendar earnings cards support keyboard navigation.' }
+            ] },
+            { v: '1.72.8', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Roster storage failures are shown instead of hidden.' },
+                { c: 'imp', t: 'Save review shows available flight numbers.' },
+                { c: 'imp', t: 'Passport explains its imported-roster coverage.' },
+                { c: 'imp', t: 'Menu Images gains service navigation and preparation progress.' }
+            ] },
             { v: '1.72.7', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Review uncalculated roster trips without importing again.' },
                 { c: 'imp', t: 'Roster routes wrap instead of being cut off.' },
@@ -5126,8 +5146,12 @@
                 const basicRaw = parseFloat(String(document.getElementById('ob-basic').value || '').replace(/[^0-9.]/g, ''));
                 tempProfile.basicSalary = (isFinite(basicRaw) && basicRaw > 0) ? Math.round(basicRaw * 100) / 100 : 0;
 
-                appProfile = { ...tempProfile };
-                localStorage.setItem('crewAssist.profile', JSON.stringify(appProfile));
+                const nextProfile = { ...tempProfile };
+                try {
+                    const value=JSON.stringify(nextProfile); localStorage.setItem('crewAssist.profile', value);
+                    if(localStorage.getItem('crewAssist.profile')!==value) throw new Error('Storage verification failed');
+                } catch(e) { appAlert('Profile could not be saved or verified. Check device storage and try again.'); return; }
+                appProfile = nextProfile;
 
                 document.getElementById('settings-profile-name').textContent = appProfile.name;
                 const avatar2 = document.getElementById('settings-avatar');
@@ -6830,6 +6854,7 @@
             return legs.sort((a, b) => String((a.stdYmd || a.ymd) + (a.std || '')).localeCompare(String((b.stdYmd || b.ymd) + (b.std || ''))));
         }
         function upcomingRemember(parsed) {
+            if (parsed) parsed.rosterStorageError = false;
             const flights = (parsed && parsed.flights || []).filter((f) => f.ymd && f.fn && !f.pos);
             const store = loadUpcoming();
             // A re-import replaces the months it covers — stale entries from
@@ -6847,7 +6872,7 @@
                 store[String(f.ymd).slice(0, 7)].push({ fn: f.fn, dep: f.dep, arr: f.arr, ymd: f.ymd, std: f.stdHm || '', sta: f.staHm || '', stdYmd: f.stdRowYmd || f.ymd, staYmd: f.staRowYmd || '' });
             });
             const pruned = upcomingPrune(store);
-            try { localStorage.setItem(UP_KEY, JSON.stringify(pruned)); } catch (e) {}
+            try { const value=JSON.stringify(pruned); localStorage.setItem(UP_KEY, value); if(localStorage.getItem(UP_KEY)!==value) throw new Error('Storage verification failed'); } catch (e) { if(parsed) parsed.rosterStorageError=true; }
             // v1.39.0 hotfix 4 (owner order: "generate roster calendar for
             // past flights"): the next-flight card prunes legs once they
             // land — but the calendar must retell FLOWN duties too. This
@@ -6872,7 +6897,7 @@
                 if (allSeen[k]) return; allSeen[k] = 1;
                 allStore[String(f.ymd).slice(0, 7)].push({ fn: f.fn, dep: f.dep, arr: f.arr, ymd: f.ymd, std: f.stdHm || '', sta: f.staHm || '', stdYmd: f.depDate || '', staYmd: f.arrDate || '', ft: f.ft || '', ac: f.ac || '', rpt: f.rpt || '', pos: !!f.pos });
             });
-            try { localStorage.setItem(ALL_KEY, JSON.stringify(allStore)); } catch (e) {}
+            try { const value=JSON.stringify(allStore); localStorage.setItem(ALL_KEY, value); if(localStorage.getItem(ALL_KEY)!==value) throw new Error('Storage verification failed'); } catch (e) { if(parsed) parsed.rosterStorageError=true; }
             dutyRemember(parsed);
             Object.keys(rcLegCache).forEach(k => delete rcLegCache[k]);
             Object.keys(rcEarnCache).forEach(k => delete rcEarnCache[k]);
@@ -6899,7 +6924,7 @@
             days.forEach(d => { months[String(d.ymd).slice(0, 7)] = 1; });
             Object.keys(months).forEach((mk) => { store[mk] = []; });
             days.forEach(d => { store[String(d.ymd).slice(0, 7)].push(d); });
-            try { localStorage.setItem(DUTY_KEY, JSON.stringify(store)); } catch (e) {}
+            try { const value=JSON.stringify(store); localStorage.setItem(DUTY_KEY, value); if(localStorage.getItem(DUTY_KEY)!==value) throw new Error('Storage verification failed'); } catch (e) { if(parsed) parsed.rosterStorageError=true; }
             return store;
         }
 
@@ -10011,6 +10036,22 @@ SLOT|Special Lve others`;
                 then(res || null);
             }, holder);
         }
+        // Use the same saved-entry match for the card and its opened detail.
+        function rosterCalSavedEntry(dkey, arch) {
+            const legs = rcDutyLegs(dkey) || [];
+            const dates = {};
+            dates[dkey] = 1;
+            legs.forEach((l) => [l.ymd, l.stdYmd, l.staYmd].forEach((x) => { if (x) dates[x] = 1; }));
+            const stations = {};
+            legs.forEach((l) => { if (l.dep && l.dep !== 'SIN') stations[l.dep] = 1; if (l.arr && l.arr !== 'SIN') stations[l.arr] = 1; });
+            arch = arch || loadArchive();
+            const inSpan = arch.filter((e) => e && dates[e.sectorDate]);
+            const namesOwnStation = (e) => String(e.stationDisplay || '').split('/').some((s) => stations[String(s).trim().toUpperCase()]);
+            const routeless = (e) => !e.stationDisplay || String(e.stationDisplay).trim() === '\u2014';
+            return arch.find((e) => e && e.sectorDate === dkey)
+                || inSpan.find(namesOwnStation)
+                || inSpan.find(routeless);
+        }
         function rosterCalOpenEarnings(dkey) {
             // hotfix 11 (owner report: "some flights can't be tapped open, but
             // I can open them from the earnings page"): the save flow files an
@@ -10025,19 +10066,7 @@ SLOT|Special Lve others`;
             // entry whose route has no codes to compare — a routed entry on
             // a shared date must name one of the duty's own stations, so a
             // neighbour duty's filing never opens from the wrong tap.
-            const legs = rcDutyLegs(dkey) || [];
-            const dates = {};
-            dates[dkey] = 1;
-            legs.forEach((l) => [l.ymd, l.stdYmd, l.staYmd].forEach((x) => { if (x) dates[x] = 1; }));
-            const stations = {};
-            legs.forEach((l) => { if (l.dep && l.dep !== 'SIN') stations[l.dep] = 1; if (l.arr && l.arr !== 'SIN') stations[l.arr] = 1; });
-            const arch = loadArchive();
-            const inSpan = arch.filter((e) => e && dates[e.sectorDate]);
-            const namesOwnStation = (e) => String(e.stationDisplay || '').split('/').some((s) => stations[String(s).trim().toUpperCase()]);
-            const routeless = (e) => !e.stationDisplay || String(e.stationDisplay).trim() === '\u2014';
-            const saved = arch.find((e) => e && e.sectorDate === dkey)
-                || inSpan.find(namesOwnStation)
-                || inSpan.find(routeless);
+            const saved = rosterCalSavedEntry(dkey);
             if (saved) { openArchEntry(saved.id); return; }
             rosterCalLiveEarnings(dkey, (res) => {
                 if (!res) { archToast('This duty can\u2019t be priced yet \u2014 its times or pairing don\u2019t fit the calculator.', null); return; }
@@ -10056,6 +10085,11 @@ SLOT|Special Lve others`;
                 openArchSub(html, rosterEsc(head), rosterShortDate(legs[0].ymd) + ' \u00b7 ' + (res.isTurnaround ? 'Turnaround' : 'Layover'));
             });
         }
+        function rosterCalSavedAmount(entry) {
+            const raw=entry && entry.amount;
+            if ((typeof raw !== 'number' && typeof raw !== 'string') || String(raw).trim() === '') return null;
+            const value=Number(raw); return Number.isFinite(value) ? value : null;
+        }
         let rcEarnQ = [], rcEarnBusy = false;
         function rcEarnPump() {
             if (rcEarnBusy || !rcEarnQ.length) return;
@@ -10067,13 +10101,17 @@ SLOT|Special Lve others`;
                 rcEarnBusy = false;
                 // a SAVED entry always outranks the live figure — the filed
                 // number is the one the crew keeps
-                const savedNow = loadArchive().find((e) => e && e.sectorDate === dk);
-                const txt = savedNow ? ('$' + Number(savedNow.amount || 0).toFixed(2))
+                const savedNow = rosterCalSavedEntry(dk, loadArchive());
+                const savedAmount=rosterCalSavedAmount(savedNow);
+                const txt = savedNow ? (savedAmount === null ? '' : '$' + savedAmount.toFixed(2))
                     : (rcEarnCache[dk] != null ? '$' + rcEarnCache[dk].toFixed(2) : '');
+                const status = savedNow ? (savedAmount === null ? 'No amount' : 'Saved') : (rcEarnCache[dk] != null ? 'Estimate' : 'Unavailable');
                 const sel = '#ca-rc-detail [data-rc-amt="' + dk + '"]';
                 document.querySelectorAll(sel).forEach((e2) => {
                     e2.setAttribute('data-rc-done', '1');
+                    e2.setAttribute('data-rc-source', savedNow ? 'saved' : 'estimate');
                     e2.textContent = txt;
+                    const label=e2.parentElement.querySelector('[data-rc-amt-status]'); if(label) label.textContent=status;
                 });
                 rcEarnPump();
             });
@@ -10098,17 +10136,26 @@ SLOT|Special Lve others`;
             const arch = loadArchive();
             document.querySelectorAll('#ca-rc-detail [data-rc-amt]').forEach((el) => {
                 const dk = el.getAttribute('data-rc-amt');
-                const saved = arch.find((e) => e && e.sectorDate === dk);
+                const saved = rosterCalSavedEntry(dk, arch);
                 if (saved) {
-                    const txt = '$' + Number(saved.amount || 0).toFixed(2);
+                    const savedAmount=rosterCalSavedAmount(saved);
+                    const txt = savedAmount === null ? '' : '$' + savedAmount.toFixed(2);
                     if (el.textContent !== txt) el.textContent = txt;
                     el.setAttribute('data-rc-done', '1');
+                    el.setAttribute('data-rc-source', 'saved');
+                    const label=el.parentElement.querySelector('[data-rc-amt-status]'); if(label) label.textContent=savedAmount === null ? 'No amount' : 'Saved';
                     return;
+                }
+                if (el.getAttribute('data-rc-source') === 'saved') {
+                    el.removeAttribute('data-rc-done'); el.removeAttribute('data-rc-source'); el.textContent='';
+                    const label=el.parentElement.querySelector('[data-rc-amt-status]'); if(label) label.textContent='Checking';
                 }
                 if (el.getAttribute('data-rc-done')) return;
                 if (rcEarnCache[dk] !== undefined) {
                     el.setAttribute('data-rc-done', '1');
+                    el.setAttribute('data-rc-source', 'estimate');
                     el.textContent = rcEarnCache[dk] != null ? '$' + rcEarnCache[dk].toFixed(2) : '';
+                    const label=el.parentElement.querySelector('[data-rc-amt-status]'); if(label) label.textContent=rcEarnCache[dk] != null ? 'Estimate' : 'Unavailable';
                     return;
                 }
                 if (rcEarnQ.indexOf(dk) < 0) rcEarnQ.push(dk);
@@ -10123,18 +10170,10 @@ SLOT|Special Lve others`;
                 + '</span></div>';
         }
         function rosterCalBlockHm(l) {
-            // the roster's own FT is the truth (port-local subtraction lies
-            // across time zones); a paxing sector with none borrows its SIN
-            // sibling's (v1.45.8); only then does it fall back to the
-            // printed times
+            // Local clocks at different airports cannot give a flight duration.
+            // Preserve the approved positioning-sector sibling estimate.
             const m = String(l.ft || l.ftBorrow || '').match(/^(\d{1,2}):(\d{2})$/);
             if (m) { const h = parseInt(m[1], 10), mi = parseInt(m[2], 10); if (h || mi) return (h ? h + 'H ' : '') + String(mi).padStart(2, '0') + 'M'; }
-            const a = String(l.std || '').replace(':', ''), b = String(l.sta || '').replace(':', '');
-            if (/^\d{3,4}$/.test(a) && /^\d{3,4}$/.test(b)) {
-                let mins = (parseInt(b.slice(0, 2), 10) * 60 + parseInt(b.slice(2), 10)) - (parseInt(a.slice(0, 2), 10) * 60 + parseInt(a.slice(2), 10));
-                if (mins <= 0) mins += 1440;
-                if (mins > 0) { const h = Math.floor(mins / 60), mi = mins % 60; return (h ? h + 'H ' : '') + String(mi).padStart(2, '0') + 'M'; }
-            }
             return '';
         }
         function rosterCalFlightCard(l, dkey) {
@@ -10145,13 +10184,13 @@ SLOT|Special Lve others`;
             // corner. The whole card drills into the earnings overlay.
             const dur = rosterCalBlockHm(l);
             const crosses = l.sta && String(l.staYmd || '') > String(l.stdYmd || l.ymd || '');
-            return '<div class="glass-panel rounded-2xl px-4 py-3 mt-2 relative flex items-center gap-2 cursor-pointer active:scale-[.98] transition-transform" data-rc-earn="' + rosterEsc(String(dkey)) + '">'
+            return '<div class="glass-panel rounded-2xl px-4 py-3 mt-2 relative flex items-center gap-2 cursor-pointer active:scale-[.98] transition-transform" role="button" tabindex="0" data-rc-earn="' + rosterEsc(String(dkey)) + '">'
                 + '<div class="flex-1 min-w-0">'
                 + '<div class="grid grid-cols-[1fr_auto_1fr] items-baseline gap-2">'
                 + '<span></span>'
                 + '<span class="flex items-baseline gap-1.5 whitespace-nowrap"><span class="text-sm font-bold text-sia-gold">SQ ' + rosterEsc(l.fn) + '</span>'
                 + (l.ac ? '<span class="text-sm font-bold text-gray-500 dark:text-gray-400">· ' + rosterEsc(l.ac) + '</span>' : '') + '</span>'
-                + '<span class="flex justify-end"><span class="ca-micro font-bold text-sia-gold whitespace-nowrap" data-rc-amt="' + rosterEsc(String(dkey)) + '"></span></span>'
+                + '<span class="flex flex-col items-end"><span class="ca-micro font-bold text-sia-gold whitespace-nowrap" data-rc-amt="' + rosterEsc(String(dkey)) + '"></span><span class="ca-micro font-bold text-gray-500 dark:text-gray-400" data-rc-amt-status>Checking</span></span>'
                 + '</div>'
                 + '<div class="flex items-center justify-between gap-2 mt-1.5">'
                 + '<span class="text-center shrink-0"><span class="block text-xl font-extrabold tracking-wide leading-none">' + rosterEsc(l.dep) + '</span>'
@@ -10160,7 +10199,7 @@ SLOT|Special Lve others`;
                 + '<span class="text-center shrink-0"><span class="block text-xl font-extrabold tracking-wide leading-none">' + rosterEsc(l.arr) + '</span>'
                 + (l.sta ? '<span class="block ca-micro font-bold text-gray-500 dark:text-gray-400 mt-1">' + (crosses ? '(+1) ' : '') + hmH(l.sta) + '</span>' : '') + '</span>'
                 + '</div>'
-                + (dur ? '<p class="text-center text-xs font-bold tracking-wider mt-1.5 text-gray-600 dark:text-gray-300">' + dur + '</p>' : '')
+                + '<p class="text-center text-xs font-bold mt-1.5 text-gray-600 dark:text-gray-300">' + (dur ? dur + (!l.ft && l.ftBorrow ? ' · estimated from SIN leg' : '') : 'Flight time unavailable') + '</p>'
                 + '</div>'
                 + '<i data-lucide="chevron-right" class="w-5 h-5 text-sia-gold shrink-0 self-center" aria-hidden="true"></i>'
                 + '</div>';
@@ -10752,6 +10791,10 @@ SLOT|Special Lve others`;
                             rcTlTopKnown = top;
                             if (ymd && ymd.slice(0, 7) !== rcViewYm) { rcViewYm = ymd.slice(0, 7); renderRosterCalendar(0, true); }
                         }, 140);
+                    });
+                    det.addEventListener('keydown', (ev) => {
+                        const earn=ev.target && ev.target.closest ? ev.target.closest('[data-rc-earn]') : null;
+                        if (earn && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); earn.click(); }
                     });
                     det.addEventListener('click', (ev) => {
                         const earn = ev.target && ev.target.closest ? ev.target.closest('[data-rc-earn]') : null;
@@ -11551,7 +11594,7 @@ SLOT|Special Lve others`;
             const sectors = tripsOk.reduce((n, t) => n + t.sectors.length, 0);
             const lines = [];
             lines.push(`<b>${rosterEsc(fileName)}</b> — ${rosterEsc(displayMonth || rosterMonthName(parsed.monthLabel))}: <b>${tripsOk.length} trip${tripsOk.length === 1 ? '' : 's'} · ${sectors} sector${sectors === 1 ? '' : 's'}</b> across ${parsed.flyingDays} flying day${parsed.flyingDays === 1 ? '' : 's'}.`);
-            lines.push('Import updates the calendar. These choices are for calculating allowances.');
+            lines.push(parsed.rosterStorageError ? 'Some roster data could not be saved. Calendar and next-flight details may be incomplete. Check device storage and import again. These choices are for calculating allowances.' : 'Import updates the calendar. These choices are for calculating allowances.');
             if (parsed.skippedDays) lines.push(`Skipped ${parsed.skippedDays} non-flying day${parsed.skippedDays === 1 ? '' : 's'} (leave, off and standby rows).`);
             // v1.44.0: the what-changed line rides the same card, right under
             // the summary — silent on a first import, one line per replaced
@@ -11936,7 +11979,7 @@ SLOT|Special Lve others`;
                     const reconcile = parsed && parsed.reconcileMonths ? {
                         months: parsed.reconcileMonths,
                         rosterSnapshot: parsed.reconcileRosterSnapshot,
-                        complete: !skipped && !rateBlocked && results.length === payloads.length && !(parsed.trips || []).some(t => !t.ok)
+                        complete: !parsed.rosterStorageError && !skipped && !rateBlocked && results.length === payloads.length && !(parsed.trips || []).some(t => !t.ok)
                     } : null;
                     openSaveReviewPanel(content, payloads, (removeIndices) => {
                         // v1.32.0 (E1, owner ruling): the same ten-second Undo as a
@@ -11946,8 +11989,8 @@ SLOT|Special Lve others`;
                         if (res.ok === false) { setResultsAction('save', false); return; } // persistArchive already explained; the review closed, so Save re-arms for a retry
                         let rearm = null;
                         archToast(`${payloads.length} trip${payloads.length === 1 ? "'s" : "s'"} earnings saved${res.updated ? ' (' + res.updated + ' updated)' : ''}`, () => {
+                            if (!persistArchive(before)) return false;
                             clearTimeout(rearm);
-                            persistArchive(before);
                             if (!archEl('ca-arch-backdrop').classList.contains('hidden')) renderArch();
                             // The whole save comes back ACTIVE — correct and re-save.
                             delete ab.dataset.done;
@@ -14066,8 +14109,11 @@ SLOT|Special Lve others`;
             // v1.57.0 (B3): a device save is a flat override — one
             // always-current period that wins for every date. Publishing a
             // timeline stays the Export door's job.
+            try {
+                const value=JSON.stringify(parsed); localStorage.setItem('crewAssist.rates', value);
+                if(localStorage.getItem('crewAssist.rates')!==value) throw new Error('Storage verification failed');
+            } catch(e) { await appAlert('Rates could not be saved or verified. Check device storage and try again.'); return; }
             applyTimelineToEngine([{ validFrom: '0000-01-01', label: '', note: '', rates: parsed }]);
-            localStorage.setItem('crewAssist.rates', JSON.stringify(parsed));
             try { localStorage.setItem('crewAssist.ratesUpdatedAt', String(Date.now())); } catch (e) {} // v1.33.0: honest staleness
             devSnapshot = cloneRates(parsed);
             activeRates = cloneRates(parsed);
@@ -14088,7 +14134,11 @@ SLOT|Special Lve others`;
             // goes, the freshest known timeline returns — the served one
             // when it loaded, DEFAULT_RATES otherwise — and the engine
             // idles on its current period.
-            try { localStorage.removeItem('crewAssist.rates'); localStorage.removeItem('crewAssist.ratesUpdatedAt'); } catch (e) {}
+            try {
+                localStorage.removeItem('crewAssist.rates');
+                if(localStorage.getItem('crewAssist.rates')!==null) throw new Error('Storage verification failed');
+            } catch(e) { await appAlert('Rates could not be reset or verified. Check device storage and try again.'); return; }
+            try { localStorage.removeItem('crewAssist.ratesUpdatedAt'); } catch(e) {}
             const tl = (shippedTimeline && shippedTimeline.length) ? shippedTimeline : [{ validFrom: '0000-01-01', label: '', note: '', rates: cloneRates(DEFAULT_RATES) }];
             applyTimelineToEngine(tl);
             devSnapshot = null;
@@ -17041,6 +17091,11 @@ SLOT|Special Lve others`;
         // The review panel lists what the save will do — NEW entries, UPDATED
         // duties (old -> new amount) and NO CHANGE re-saves — and Confirm
         // commits it. Cancel closes the review and re-arms the Save button.
+        function archiveReviewFlights(entry) {
+            const sectors = entry && entry.detail && Array.isArray(entry.detail.sectors) ? entry.detail.sectors : [];
+            const flights = Array.from(new Set(sectors.map(s => String((s && s.fn) || '').trim()).filter(Boolean)));
+            return flights.length ? 'Flights: ' + flights.join(', ') : 'Flight numbers unavailable';
+        }
         function openSaveReviewPanel(content, payloads, onConfirm, reconcile) {
             const prev = content.querySelector('#ca-save-review');
             if (prev) prev.remove();
@@ -17071,7 +17126,7 @@ SLOT|Special Lve others`;
                 return '<div class="ca-save-revrow flex items-center justify-between gap-2 py-1.5">'
                     + '<div class="flex items-center gap-2 min-w-0">'
                     + '<span class="shrink-0 px-1.5 py-0.5 rounded-md border ca-micro font-bold uppercase ' + tagCls[r.kind] + '">' + tagTxt[r.kind] + '</span>'
-                    + '<span class="text-xs font-bold min-w-0 break-words">' + rosterEsc(label) + '</span></div>'
+                    + '<span class="text-xs font-bold min-w-0 break-words">' + rosterEsc(label) + '<span class="block ca-micro text-gray-500 dark:text-gray-400">' + rosterEsc(archiveReviewFlights(p)) + '</span></span></div>'
                     + '<span class="shrink-0 text-sm text-sia-gold ca-amt">' + amt + '</span></div>';
             }).join('');
             const parts = [];
@@ -17085,7 +17140,7 @@ SLOT|Special Lve others`;
                 + '<p class="ca-micro font-bold mb-2">' + (parts.join(' \u00b7 ') || 'nothing to save') + '</p>'
                 + '<div class="divide-y divide-black/5 dark:divide-white/5 mb-3">' + rows + '</div>'
                 + (reconcile && !reconcile.complete ? '<p class="ca-micro mb-3">Some trips are incomplete or could not be calculated. No removals are offered; attach the missing roster or complete the cards and calculate again.</p>' : '')
-                + (candidates.length ? '<p class="ca-micro font-bold mb-2">These saved entries do not match this roster calculation. They may be manual or from another trip. Select only entries you want to remove.</p>' + candidates.map((r) => '<label class="flex items-center gap-2 py-2 text-xs"><input type="checkbox" data-archive-remove="' + r.index + '"><span>' + rosterEsc(archiveDayLabel(r.entry.sectorDate) + ' ' + String(r.entry.sectorDate || '').slice(0, 4) + ' · ' + (r.entry.stationDisplay || '—') + ' · ' + (r.entry.flightType || '')) + ' · ' + formatMoney(Number(r.entry.amount) || 0) + '</span></label>').join('') : '')
+                + (candidates.length ? '<p class="ca-micro font-bold mb-2">These saved entries do not match this roster calculation. They may be manual or from another trip. Select only entries you want to remove.</p>' + candidates.map((r) => '<label class="flex items-start gap-2 py-2 text-xs"><input type="checkbox" data-archive-remove="' + r.index + '"><span class="min-w-0 break-words">' + rosterEsc(archiveDayLabel(r.entry.sectorDate) + ' ' + String(r.entry.sectorDate || '').slice(0, 4) + ' · ' + (r.entry.stationDisplay || '—') + ' · ' + (r.entry.flightType || '')) + ' · ' + formatMoney(Number(r.entry.amount) || 0) + '<span class="block ca-micro text-gray-500 dark:text-gray-400">' + rosterEsc(archiveReviewFlights(r.entry)) + '</span></span></label>').join('') : '')
                 + '<div class="flex gap-2">'
                 + '<button id="ca-save-confirm" type="button" class="flex-1 py-2 rounded-lg bg-sia-gold text-black text-xs font-bold uppercase tracking-wide">Confirm save</button>'
                 + '<button id="ca-save-cancel" type="button" class="flex-1 py-2 rounded-lg border border-white/20 text-xs font-bold uppercase tracking-wide">Cancel</button>'
@@ -17177,8 +17232,8 @@ SLOT|Special Lve others`;
                     if (res.ok === false) { setResultsAction('save', false); return; } // persistArchive already explained; the review closed, so Save re-arms for a retry
                     let rearm = null;
                     archToast((archivePayload.stationDisplay || 'Earnings') + ' earnings ' + (res.updated ? 'updated' : 'saved'), () => {
+                        if (!persistArchive(before)) return false;
                         clearTimeout(rearm);
-                        persistArchive(before);
                         if (!archEl('ca-arch-backdrop').classList.contains('hidden')) renderArch();
                         // A regretted save is fixable: the header button comes back
                         // ACTIVE, so the crew can correct and re-save.
@@ -17926,7 +17981,7 @@ SLOT|Special Lve others`;
                 e.amount = Math.round(v * 100) / 100;
                 if (persistArchive(es)) {
                     renderArch();
-                    archToast('Amount corrected', () => { e.amount = prev; persistArchive(es); renderArch(); });
+                    archToast('Amount corrected', () => { e.amount = prev; if (!persistArchive(es)) return false; renderArch(); });
                 } else {
                     e.amount = prev;
                 }
@@ -17941,7 +17996,7 @@ SLOT|Special Lve others`;
             const t = archEl('ca-arch-toast'); t.innerHTML = '';
             const s = document.createElement('span'); s.textContent = msg; t.appendChild(s);
             if (undoFn) {
-                const u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.className = 'ca-toast-undo'; u.onclick = () => { hideArchToast(); undoFn(); }; t.appendChild(u);
+                const u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.className = 'ca-toast-undo'; u.onclick = () => { if (undoFn() !== false) hideArchToast(); }; t.appendChild(u);
                 // v1.33.0: the undo is TIMED — screen readers need the deadline
                 // in words, not a countdown they can't see.
                 const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = ' \u2014 Undo available for ' + Math.round((ms || 6000) / 1000) + ' seconds.'; t.appendChild(sr);
@@ -18125,8 +18180,8 @@ SLOT|Special Lve others`;
         function archDeleteOne(id) {
             const all = loadArchive(); const removed = all.filter((x) => x.id === id);
             if (!removed.length) return;
-            persistArchive(all.filter((x) => x.id !== id));
-            archToast('Deleted ' + (archRoute(removed[0]) || 'entry'), () => { persistArchive(loadArchive().concat(removed)); renderArch(); });
+            if (!persistArchive(all.filter((x) => x.id !== id))) return;
+            archToast('Deleted ' + (archRoute(removed[0]) || 'entry'), () => { if (!persistArchive(loadArchive().concat(removed))) return false; renderArch(); });
             renderArch();
         }
         function openArchSub(html, title, subtitle) {
@@ -19601,7 +19656,7 @@ SLOT|Special Lve others`;
                     archToast('Expense saved', () => {
                         if (prev > 0) { e.detail = e.detail || {}; e.detail.expense = prev; }
                         else if (e.detail) { delete e.detail.expense; }
-                        persistArchive(es);
+                        if (!persistArchive(es)) return false;
                         paint();
                         if (!archEl('ca-arch-backdrop').classList.contains('hidden')) renderArch();
                     });
@@ -19793,16 +19848,20 @@ SLOT|Special Lve others`;
             appConfirm('Earnings file — ' + readable.length + ' readable · ' + formatMoney(sum) + ' · ' + dup + ' duplicate' + (dup === 1 ? '' : 's') + '. Import ' + fresh.length + ' new?').then((ok) => {
                 if (!ok) return;
                 const imported = fresh.slice();
-                persistArchive(loadArchive().concat(imported));
+                if (!persistArchive(loadArchive().concat(imported))) return;
                 closeSettings();
-                archToast('Imported ' + imported.length + ' entries', () => { const ids = {}; imported.forEach((x) => { ids[x.id] = 1; }); persistArchive(loadArchive().filter((x) => !ids[x.id])); renderArch(); });
+                archToast('Imported ' + imported.length + ' entries', () => { const ids = {}; imported.forEach((x) => { ids[x.id] = 1; }); if (!persistArchive(loadArchive().filter((x) => !ids[x.id]))) return false; renderArch(); });
                 renderArch();
             });
         }
         function restoreRatesJson(parsed) {
             appConfirm('Rates file — apply these rates to this device? You can review or reset them in Developer mode.').then((ok) => {
                 if (!ok) return;
-                try { localStorage.setItem('crewAssist.rates', JSON.stringify(parsed)); localStorage.setItem('crewAssist.ratesUpdatedAt', String(Date.now())); } catch (e) {}
+                try {
+                    const value=JSON.stringify(parsed); localStorage.setItem('crewAssist.rates', value);
+                    if(localStorage.getItem('crewAssist.rates')!==value) throw new Error('Storage verification failed');
+                } catch(e) { appAlert('Rates could not be restored or verified. Check device storage and try again.'); return; }
+                try { localStorage.setItem('crewAssist.ratesUpdatedAt', String(Date.now())); } catch(e) {}
                 // v1.57.0 (B3): a v2 file restores as a live timeline; a
                 // flat file restores as this device's override.
                 const tl = parseRatesTimeline(parsed) || [{ validFrom: '0000-01-01', label: '', note: '', rates: cloneRates(DEFAULT_RATES) }];
@@ -19886,11 +19945,11 @@ SLOT|Special Lve others`;
                 if (!ok) return;
                 const ids = {}; vis.forEach((e) => { ids[e.id] = 1; });
                 const removed = loadArchive().filter((x) => ids[x.id]);
-                persistArchive(loadArchive().filter((x) => !ids[x.id]));
+                if (!persistArchive(loadArchive().filter((x) => !ids[x.id]))) return;
                 // v1.34.2: the whole-archive delete is the biggest action
                 // there is — it holds its Undo for the full ten seconds, the
                 // E1 window a whole-roster save gets.
-                archToast('Deleted ' + removed.length + ' entr' + (removed.length === 1 ? 'y' : 'ies'), () => { persistArchive(loadArchive().concat(removed)); renderArch(); }, 10000);
+                archToast('Deleted ' + removed.length + ' entr' + (removed.length === 1 ? 'y' : 'ies'), () => { if (!persistArchive(loadArchive().concat(removed))) return false; renderArch(); }, 10000);
                 renderArch();
             });
         }
@@ -23074,7 +23133,8 @@ SLOT|Special Lve others`;
                 + (state.failed ? '<p class="ca-mi-note">Some menus could not be loaded. Only available menus are shown.</p>' : '')
                 + (state.stale ? '<p class="ca-mi-note">Some saved menu data may be out of date.</p>' : '')
                 + (state.groups.length ? state.groups.map((g,gi) => !menuPhotoVisible(state,g) ? '' : '<section class="ca-mi-group"><label class="ca-mi-service"><input type="checkbox" data-mi-group="'+gi+'" '+(g.selected?'checked':'')+'><span><strong>'+escape(g.service)+'</strong><small>SQ '+escape(g.flight)+' · '+escape(g.date)+' · '+escape(g.sector)+' · '+escape(g.cabinName)+'</small></span></label>'
-                    + g.items.map((it,ii)=>'<label class="ca-mi-item"><input type="checkbox" data-mi-item="'+gi+':'+ii+'" '+(it.selected?'checked':'')+'><span>'+escape(it.name)+(it.course ? '<small>'+escape(it.course)+'</small>' : '')+'</span></label>').join('')+'</section>').join('') : '<p class="ca-mi-note">No meal services were found in the available menus.</p>')
+                    + '<details class="ca-mi-dishes" data-mi-dishes="'+gi+'"'+(g.dishesOpen===false?'':' open')+'><summary aria-label="Dishes for '+escape(g.service)+'">Dishes ('+g.items.length+')</summary>'
+                    + g.items.map((it,ii)=>'<label class="ca-mi-item"><input type="checkbox" data-mi-item="'+gi+':'+ii+'" '+(it.selected?'checked':'')+'><span>'+escape(it.name)+(it.course ? '<small>'+escape(it.course)+'</small>' : '')+'</span></label>').join('')+'</details></section>').join('') : '<p class="ca-mi-note">No meal services were found in the available menus.</p>')
                 + '<p class="ca-mi-note" id="ca-mi-count" aria-live="polite"></p>'
                 + '<button type="button" class="ca-mi-primary" id="ca-mi-preview">Preview selected images</button>';
             function sync() {
@@ -23086,6 +23146,7 @@ SLOT|Special Lve others`;
             }
             [['flight','filterFlight'],['sector','filterSector']].forEach(([id,key])=>body.querySelector('#ca-mi-filter-'+id).addEventListener('change',e=>{state[key]=e.target.value;menuPhotoSelection(state,session);body.querySelector('#ca-mi-filter-'+id).focus();}));
             body.querySelectorAll('[data-mi-cabin]').forEach(el=>el.addEventListener('change',()=>{const code=el.dataset.miCabin;if(el.checked)state.selectedCabins.add(code);else state.selectedCabins.delete(code);menuPhotoSelection(state,session);const target=body.querySelector('[data-mi-cabin="'+code+'"]');if(target)target.focus();}));
+            body.querySelectorAll('[data-mi-dishes]').forEach(el=>el.addEventListener('toggle',()=>{state.groups[Number(el.dataset.miDishes)].dishesOpen=el.open;}));
             body.querySelectorAll('[data-mi-group]').forEach(el=>el.addEventListener('change',()=>{const gi=Number(el.dataset.miGroup),g=state.groups[gi];g.selected=el.checked;g.items.forEach(i=>i.selected=el.checked);body.querySelectorAll('[data-mi-item^="'+gi+':"]').forEach(item=>{item.checked=el.checked;});el.indeterminate=false;sync();}));
             body.querySelectorAll('[data-mi-item]').forEach(el=>el.addEventListener('change',()=>{const p=el.dataset.miItem.split(':').map(Number),g=state.groups[p[0]];g.items[p[1]].selected=el.checked;g.selected=g.items.some(i=>i.selected);const check=body.querySelector('[data-mi-group="'+p[0]+'"]');check.checked=g.selected;check.indeterminate=g.selected && g.items.some(i=>!i.selected);sync();}));
             body.querySelectorAll('[data-mi-group]').forEach(el=>{const g=state.groups[Number(el.dataset.miGroup)];el.indeterminate=g.selected && g.items.some(i=>!i.selected);});
@@ -23251,12 +23312,14 @@ SLOT|Special Lve others`;
             return output;
         }
         async function menuPhotoMakePreviews(state,session) {
-            const body=archEl('ca-arch-sub-body');body.innerHTML='<p class="ca-mi-note" role="status">Preparing images. This can take a moment…</p>';
+            const body=archEl('ca-arch-sub-body');body.innerHTML='<p class="ca-mi-note" role="status" aria-live="polite" id="ca-mi-progress">Preparing images…</p>';
+            const progress = text => { if (session===menuPhotoSession && !archEl('ca-arch-sub').classList.contains('hidden')) { const el=body.querySelector('#ca-mi-progress'); if(el) el.textContent=text; } };
             try {
                 const chosen=state.groups.filter(g=>menuPhotoVisible(state,g) && g.selected && g.items.some(i=>i.selected));const outputs=[],deadline=Date.now()+30000;
                 const batches=chosen.map(group=>({group:group,items:group.items.filter(i=>i.selected),images:[],unverified:[]}));
                 const jobs=[]; batches.forEach(batch=>batch.items.forEach((item,i)=>jobs.push({batch:batch,item:item,index:i})));
-                let next=0;const inflight=new Map();
+                let next=0, checked=0;const inflight=new Map();
+                progress('Checking photos: 0 of '+jobs.length+'.');
                 await Promise.all(Array.from({length:Math.min(6,jobs.length)},async()=>{while(next<jobs.length){
                     const job=jobs[next++],observed=menuPhotoObserved(job.item),key=observed.paths.join('\n');
                     let image=state.photoCache.get(key);
@@ -23268,11 +23331,12 @@ SLOT|Special Lve others`;
                     }
                     job.batch.images[job.index]=image || null;
                     job.batch.unverified[job.index]=!!(image && (observed.shown ? !observed.verified : job.item.viewerPaths != null));
+                    progress('Checking photos: '+(++checked)+' of '+jobs.length+'.');
                 }}));
-                for(const batch of batches){if(session!==menuPhotoSession || archEl('ca-arch-sub').classList.contains('hidden'))return;outputs.push(...await menuPhotoRender(batch.group,batch.items,batch.images,batch.unverified));}
+                for(let i=0;i<batches.length;i++){if(session!==menuPhotoSession || archEl('ca-arch-sub').classList.contains('hidden'))return;const batch=batches[i];progress('Preparing service '+(i+1)+' of '+batches.length+'.');outputs.push(...await menuPhotoRender(batch.group,batch.items,batch.images,batch.unverified));}
                 const used=new Set(); outputs.forEach(o=>{let name=o.name,n=2;while(used.has(name))name=o.name.replace(/\.png$/, '-'+(n++)+'.png');o.name=name;used.add(name);});
                 state.outputs=outputs;menuPhotoPreview(state,session);
-            }catch(e){body.innerHTML='<p class="ca-mi-note">Could not prepare the images: '+rosterEsc(String(e.message || e))+'</p><button type="button" id="ca-mi-back" class="ca-mi-secondary">Back to selection</button>';body.querySelector('#ca-mi-back').onclick=()=>menuPhotoSelection(state,session);}
+            }catch(e){if(session!==menuPhotoSession || archEl('ca-arch-sub').classList.contains('hidden'))return;body.innerHTML='<p class="ca-mi-note">Could not prepare the images: '+rosterEsc(String(e.message || e))+'</p><button type="button" id="ca-mi-back" class="ca-mi-secondary">Back to selection</button>';body.querySelector('#ca-mi-back').onclick=()=>menuPhotoSelection(state,session);}
         }
         function menuPhotoPreview(state,session) {
             const body=archEl('ca-arch-sub-body');if(!body || session!==menuPhotoSession)return;

@@ -14,6 +14,21 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.9:** `storage-failures.test.js` simulates refused profile, rate,
+earnings import, deletion and undo writes; failed undo remains retryable.
+Calendar tests cover saved versus estimated or unavailable values, zero, and
+unavailable versus borrowed flight durations. `smoke/calendar-provenance.js`
+checks small-screen layout and keyboard operation in Chromium.
+
+
+**v1.72.8:** Roster PDF tests simulate failures and silent write mismatches in
+each roster store, and pin the no-removal safeguard. Reconciliation tests cover
+stored versus unavailable flight identifiers. Passport tests cover source
+wording; `smoke/passport-coverage.js` checks narrow layouts. Menu Images tests
+cover collapsible selection state, progress and stale-session errors; the
+focused photo-export browser workflow checks the real controls.
+
+
 **v1.72.7:** `roster-pdf.test.js` checks partial and fully blocked background
 batches, affected-trip review cards and unchanged saved earnings; the focused
 `smoke/roster-review.js` exercises the review button in Chromium. Typed-date

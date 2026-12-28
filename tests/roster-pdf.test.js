@@ -486,6 +486,42 @@ const MONTH = [
     R.ok(!fast.d.querySelector('[data-roster-batch-calc]'), mode + ': temporary holder is removed');
   }
 
+  // A storage failure is visible and prevents treating the import as complete.
+  for (const failedKey of ['crewAssist.upcoming', 'crewAssist.allFlights', 'crewAssist.dutyDays']) {
+    const { w, d } = await boot(APP);
+    const parsed = w.rosterParse(buildRoster(MONTH));
+    const proto=w.Storage.prototype, original=proto.setItem;
+    proto.setItem=function(k,v){if(k===failedKey) throw new Error('storage full');return original.call(this,k,v)};
+    try { w.upcomingRemember(parsed); } finally { proto.setItem=original; }
+    R.ok(parsed.rosterStorageError, failedKey + ': failed storage is detected');
+    w.renderRosterConfirm(parsed,'Roster.pdf'); await wait(50);
+    const warning=d.getElementById('chat-container').lastElementChild.textContent;
+    R.ok(warning.includes('Some roster data could not be saved') && !warning.includes('Import updates the calendar'), failedKey + ': import does not falsely claim calendar was updated');
+    w.upcomingRemember(parsed);
+    R.ok(!parsed.rosterStorageError, failedKey + ': successful retry clears the error');
+    w.close();
+  }
+  {
+    const { w } = await boot(APP);
+    const parsed = w.rosterParse(buildRoster(MONTH));
+    const proto=w.Storage.prototype, original=proto.setItem;
+    proto.setItem=function(k,v){if(k==='crewAssist.allFlights') return;return original.call(this,k,v)};
+    try { w.upcomingRemember(parsed); } finally { proto.setItem=original; }
+    R.ok(parsed.rosterStorageError,'silent write mismatch is detected');
+    w.close();
+  }
+  {
+    const { w, d } = await boot(APP);
+    const parsed = w.rosterParse(buildRoster(MONTH.slice(0,-2)));
+    w.upcomingRemember(parsed); parsed.rosterStorageError=true; parsed.reconcileMonths=['2026-07']; parsed.reconcileRosterSnapshot=w.rosterReconcileSnapshot();
+    w.localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'previous',monthKey:'2026-07',sectorDate:'2026-07-31',stationDisplay:'ZZZ',flightType:'Layover',amount:30}]));
+    w.rosterCalculateAll(parsed,{ids:[],built:false});
+    for(let i=0;i<400&&d.getElementById('results-backdrop').classList.contains('hidden');i++) await wait(50);
+    d.getElementById('btn-results-action').click();await wait(50);
+    R.eq(d.querySelectorAll('[data-archive-remove]').length,0,'failed roster storage never offers removals from saved earnings');
+    w.close();
+  }
+
   // A failed hidden calculation is reported, never offered for removal as a complete batch.
   {
     const { w, d } = await boot(APP);
