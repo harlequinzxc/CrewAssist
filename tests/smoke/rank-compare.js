@@ -7,7 +7,7 @@ const chromium = require('@sparticuz/chromium').default;
   const browser = await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});
   try {
     const page = await browser.newPage();
-    await page.evaluateOnNewDocument(() => { localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'})); localStorage.setItem('crewAssist.wnSeen','1.72.1'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1'); });
+    await page.evaluateOnNewDocument(() => { localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'})); localStorage.setItem('crewAssist.wnSeen','1.72.2'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1'); });
     await page.goto('http://127.0.0.1:8799/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => typeof openArchEntry === 'function');
     await page.evaluate(() => {
@@ -15,6 +15,7 @@ const chromium = require('@sparticuz/chromium').default;
       localStorage.setItem('crewAssist.archive',JSON.stringify([entry])); window.__before=localStorage.getItem('crewAssist.archive'); openArchEntry('compare');
     });
     await page.waitForSelector('#ca-rank-compare-btn');
+    assert.equal(await page.$eval('#ca-rank-compare-btn',e=>e.textContent),'Earnings by rank');
     await page.evaluate(() => document.getElementById('ca-rank-compare-btn').click());
     await new Promise(r=>setTimeout(r,400));
     for (const width of [320,360,390,430]) {

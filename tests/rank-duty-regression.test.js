@@ -36,7 +36,7 @@ const { boot, APP } = require('./_harness');
   w.localStorage.setItem('crewAssist.archive',JSON.stringify([entry]));
   const before=w.localStorage.getItem('crewAssist.archive');
   w.openArchEntry('compare');
-  const button=d.getElementById('ca-rank-compare-btn'); assert(button); button.click();
+  const button=d.getElementById('ca-rank-compare-btn'); assert(button); assert.equal(button.textContent,'Earnings by rank'); button.click();
   const cmp=w.archRankComparison(entry);
   const shown=Array.from(d.querySelectorAll('[data-ca-rank-row]'));
   assert.deepEqual(shown.map(row=>row.querySelector('span').textContent),['Jr. FS / Jr. FSS','FS / FSS','LS / LSS','CS / CSS','IFM']);

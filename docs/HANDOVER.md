@@ -42,6 +42,18 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.2 — menu image row alignment:** The owner requested aligned two-column
+dishes, vertically centred unavailable-photo text and the Earnings by rank
+label. Each rendered row reserves the longer title height before both photos,
+and a shared uncertainty-label slot before both descriptions when needed.
+The row grows for the longer description; warnings, selection, image matching,
+pagination rules and all saved values remain unchanged. Larger rows can change
+where pages split. The rank comparison button
+is renamed without changing its grouped calculations.
+Validation: 28/28 regression suites, 601/601 Chromium smoke checks, 59/59
+focused Menu Images browser checks and the rank-comparison browser check.
+Census: 1,602,360 bytes, 3 inline scripts plus Lucide, 743 named functions.
+
 **v1.72.1 — all ranks at once:** The owner requested replacing the clipped
 rank dropdown with all estimates shown in a list. Junior, FS/FSS, LS/LSS and
 CS/CSS share rows only when both available rates match; different or missing
