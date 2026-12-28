@@ -7,7 +7,7 @@ const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promis
  try{
   browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});const page=await browser.newPage(),errors=[];let photoRequests=0,photoPaths=[];page.on('pageerror',e=>errors.push(e.stack));
   await page.setRequestInterception(true);page.on('request',r=>{if(r.url().includes('/api/menu-photo?')){photoRequests++;photoPaths.push(new URL(r.url()).searchParams.get('path'));}if(r.url().startsWith('https://inflightmenu.singaporeair.com/') && r.url().includes('DH026749-001_FCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:jpegFixture});if(r.url().startsWith('https://inflightmenu.singaporeair.com/') && r.url().includes('DH021259_JCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64')});if(r.url().includes('DH044444_JCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.alloc(40)});if(r.url().startsWith('https://inflightmenu.singaporeair.com/') && r.url().includes('DH033333_JCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:jpegFixture});if(r.url().includes('DH099999_JCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64')});return /^http:\/\/127\.0\.0\.1:8799\//.test(r.url())?r.continue():r.abort()});
-  await page.evaluateOnNewDocument(()=>{const D=Date,f=D.parse('2026-11-30T08:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.72.2');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
+  await page.evaluateOnNewDocument(()=>{const D=Date,f=D.parse('2026-11-30T08:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.72.3');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
    const data={statusCode:200,legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR',departureLocalDate:'2026-12-01 22:00:00',arrivalLocalDate:'2026-12-02 06:00:00'},menu:{language:{EN_UK:{meals:[{mealServiceName:'Lunch',selectionDetails:[{mealCourses:[{category:'Main',items:[{id:'DH021259-v3-JCL',name:'Chicken rice',description:'Served with vegetables and sauce'},{id:'DH026749-001-JCL',name:'Fish',description:'Steamed rice'}]}]}]},{mealServiceName:'Dinner',selectionDetails:[{mealCourses:[{category:'Dessert',items:[{name:'Cake',description:'Chocolate'}]}]}]}]}}}}]};
    localStorage.setItem('SQ123:2026-12-01:JCL',JSON.stringify({timestamp:Date.now(),data}));
    localStorage.setItem('SQ123:2026-12-01:CABINS',JSON.stringify({timestamp:Date.now(),data:{statusCode:200,cabinClasses:['JCL'],aircraftType:'A350',legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR'}}]}}));
@@ -60,6 +60,18 @@ const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promis
   check(grid.photoCount===2 && grid.titleLines>=3 && grid.photoY[0]===grid.photoY[1], 'different title lengths keep both photo boxes aligned '+JSON.stringify(grid));
   check(grid.left===grid.right && grid.unverified && grid.ending && grid.ending.y<grid.ending.canvasH && grid.output===1, 'descriptions align despite a warning and the long description stays complete');
   check(grid.placeholder && grid.placeholder.baseline==='middle' && grid.placeholder.y===grid.photoY[0]+grid.photoH/2, 'unavailable-photo text is vertically centered');
+  const balancedTitle=await page.evaluate(async()=>{
+    const ctx=document.createElement('canvas').getContext('2d');ctx.font='700 34px "Plus Jakarta Sans", sans-serif';
+    const width=(1200-88-30)/2-24;let title='',before=[],after=[];
+    for(let n=2;n<=30;n++) {const v=Array(n).fill('chicken').join(' ')+' sauce',a=menuPhotoWrap(ctx,v,width),b=menuPhotoBalanceTitle(ctx,v,width);if(a.length>1 && a[a.length-1]==='sauce' && b[b.length-1].split(' ').length>1){title=v;before=a;after=b;break;}}
+    if(!title)return null;
+    const P=CanvasRenderingContext2D.prototype,original=P.fillText,drawn=[];
+    P.fillText=function(t,x,y,...rest){if(this.font.includes('34px'))drawn.push({text:t,width:this.measureText(t).width});return original.call(this,t,x,y,...rest)};
+    try {const out=await menuPhotoRender({flight:'123',date:'2026-12-01',sector:'SIN-LHR',cabin:'JCL',cabinName:'Business',service:'Lunch'},[{name:title,desc:'description'}],[null]);return {title,before,after,drawn,width,output:out.length};}
+    finally {P.fillText=original;}
+  });
+  check(!!balancedTitle && balancedTitle.before.at(-1)==='sauce' && balancedTitle.after.at(-1).split(' ').length>1 && balancedTitle.after.length===balancedTitle.before.length, 'real-font title balances without adding a line');
+  check(balancedTitle && balancedTitle.drawn.map(x=>x.text).join(' ')===balancedTitle.title && balancedTitle.drawn.every(x=>x.width<=balancedTitle.width) && balancedTitle.output===1, 'generated image draws the complete balanced title without clipping');
   await page.evaluate(()=>{window.__photoText=[];window.__draw=[];const original=CanvasRenderingContext2D.prototype.fillText,draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.fillText=function(text,...args){window.__photoText.push(text);window.__draw.push({type:'text',text,x:args[0],y:args[1]});return original.call(this,text,...args)};CanvasRenderingContext2D.prototype.drawImage=function(image,...args){window.__draw.push({type:'image',x:args[0],y:args[1],w:args[2],h:args[3],naturalWidth:image.naturalWidth,naturalHeight:image.naturalHeight});return draw.call(this,image,...args)}});
   await page.evaluate(()=>document.getElementById('ca-mi-preview').click());await page.waitForSelector('[data-mi-save="0"]',{timeout:30000});
   check(await page.$$eval('[data-mi-save]',x=>x.length===2),'one image per service');
@@ -140,6 +152,21 @@ const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promis
   check(await page.evaluate(()=>!document.getElementById('menu-sheet').classList.contains('translate-y-full') && currentMenuSearch.flightNumber==='123'),'outside printer tap returns to the same viewer');
   await page.evaluate(()=>closeMenuViewer(true));await sleep(450);await page.evaluate(()=>openMenuPrinter('123','2026-12-01',['JCL']));await sleep(500);await page.click('#btn-close-print');await sleep(500);
   check(await page.evaluate(()=>document.getElementById('menu-sheet').classList.contains('translate-y-full')),'printer opened directly still closes to chat');
+  // A separate saved fixture exercises the real picker and an opted-in snack.
+  await page.evaluate(async()=>{
+    const data={statusCode:200,legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR'},menu:{language:{EN_UK:{meals:[{mealServiceName:'Lunch',selectionDetails:[{mealCourses:[{category:'Main',items:[{name:'Lunch dish'}]}]}]}]}}},drySnack:{category:{subcategories:[{name:'Snacks',items:[{name:'Packed snack'},{name:'Another snack'}]}]}}}]};
+    const saved=JSON.stringify({timestamp:Date.now(),data});localStorage.setItem('SQ999:2026-12-01:JCL',saved);window.__snackSaved=saved;
+    await openMenuPhotoPicker([{fn:'999',ymd:'2026-12-01',cabins:['JCL'],sectors:['SIN-LHR'],aircraft:'A350'}]);
+  });
+  await page.waitForSelector('[data-mi-group="1"]');
+  check(await page.evaluate(()=>document.querySelector('[data-mi-group="0"]').checked && !document.querySelector('[data-mi-group="1"]').checked && !document.querySelector('[data-mi-item="1:0"]').checked),'normal meal is selected while dry snacks start unchecked');
+  await page.evaluate(()=>document.querySelector('[data-mi-item="1:0"]').click());
+  check(await page.evaluate(()=>document.querySelector('[data-mi-group="1"]').indeterminate && document.querySelector('[data-mi-item="1:0"]').checked && !document.querySelector('[data-mi-item="1:1"]').checked),'a single snack can be opted in independently');
+  await page.evaluate(()=>document.getElementById('ca-mi-preview').click());await page.waitForSelector('[data-mi-save="1"]',{timeout:30000});
+  check(await page.evaluate(()=>Array.from(document.querySelectorAll('.ca-mi-group strong')).some(x=>x.textContent.includes('Snacks'))),'selected snack produces its own preview');
+  await page.evaluate(()=>document.getElementById('ca-mi-edit').click());
+  check(await page.evaluate(()=>document.querySelector('[data-mi-item="1:0"]').checked && !document.querySelector('[data-mi-item="1:1"]').checked && localStorage.getItem('SQ999:2026-12-01:JCL')===window.__snackSaved),'editing keeps the choice without changing the saved menu');
+  await page.evaluate(()=>closeArchSub());
   check(errors.length===0,'no page errors '+errors.join('; '));console.log(n+' focused photo-export checks passed');
  }finally{if(browser)await browser.close();server.kill()}
 })().catch(e=>{console.error(e);process.exit(1)});

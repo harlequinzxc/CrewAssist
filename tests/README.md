@@ -14,6 +14,12 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.3:** `menu-photo-defaults.test.js` covers title balancing and its
+fallback, Compact printer snack parity, selectable snacks and unchanged saved
+menus. The focused Chromium workflow checks real canvas title widths and
+rendered text, and opens the picker to select and preview a dry snack.
+
+
 **v1.72.2:** The focused Menu Images browser workflow records canvas geometry
 for a multi-line title and a long description, checking photo and description
 alignment, the reserved warning slot, the complete description and a vertically
