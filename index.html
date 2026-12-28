@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>CrewAssist</title>
 
     <!-- PWA Meta Tags -->
@@ -2220,13 +2220,13 @@
                                 </button>
                                 <!-- v1.42.0: transferring phones skip the typing — the
                                      same restore door, straight from the welcome screen.
-                                     The input overlays the button (the Settings-door
+                                     The button opens a separate hidden picker (the Settings-door
                                      pattern); gold border and icon read on the light
                                      cream form and the dark navy one alike. -->
                                 <button type="button" id="ob-restore" aria-label="Restore from a backup" title="Restore from a backup" class="relative overflow-hidden w-[52px] h-[52px] self-center shrink-0 rounded-full bg-transparent text-sia-gold border border-sia-gold/70 hover:bg-sia-gold/10 active:scale-95 transition-all flex items-center justify-center">
                                     <i data-lucide="log-in" class="w-5 h-5"></i>
-                                    <input type="file" id="ob-restore-file" class="absolute inset-0 opacity-0 cursor-pointer" accept=".json,.txt,application/json,text/plain">
                                 </button>
+                                <input type="file" id="ob-restore-file" class="hidden" accept=".json,.txt,application/json,text/plain">
                             </div>
                             <p id="app-semver" class="mt-4 ca-micro tracking-[0.18em] text-center text-sia-navy/70 dark:text-white/25 select-none"></p>
                         </div>
@@ -2550,7 +2550,7 @@
                                      also reads the old earnings/rates exports. -->
                                 <button type="button" id="btn-backup-export" class="w-full h-[42px] rounded-full bg-transparent text-sia-gold border border-sia-gold/70 hover:bg-sia-gold/10 inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors" aria-label="Export a backup file"><i data-lucide="download" class="w-4 h-4"></i>Export backup</button>
                                 <p class="ca-micro text-gray-500">Backups include roster and earnings data, but not saved offline menus.</p>
-                                <button type="button" id="btn-backup-restore" class="relative overflow-hidden w-full h-[42px] rounded-full ca-inset text-gray-600 dark:text-gray-300 border border-black/10 dark:border-white/15 inline-flex items-center justify-center gap-2 text-xs font-bold" aria-label="Restore from a backup file"><i data-lucide="upload" class="w-4 h-4"></i>Restore backup<input type="file" id="backup-file-restore" class="absolute inset-0 opacity-0 cursor-pointer" accept=".json,.txt,application/json,text/plain"></button>
+                                <button type="button" id="btn-backup-restore" class="relative overflow-hidden w-full h-[42px] rounded-full ca-inset text-gray-600 dark:text-gray-300 border border-black/10 dark:border-white/15 inline-flex items-center justify-center gap-2 text-xs font-bold" aria-label="Restore from a backup file"><i data-lucide="upload" class="w-4 h-4"></i>Restore backup</button><input type="file" id="backup-file-restore" class="hidden" accept=".json,.txt,application/json,text/plain">
                                 <button id="btn-clear-data" class="w-full h-[42px] rounded-full bg-transparent text-[color:var(--ca-danger-strong)] border border-[color:var(--ca-danger-strong-line)] hover:bg-red-500/10 inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i> Clear All Data
                                 </button>
@@ -2651,13 +2651,13 @@
                          the "what" above the "when", both governing the number
                          below them. Same pill language as the scope track. -->
                     <div class="flex justify-center mb-2.5" id="ca-arch-pillrow-mode">
-                        <div class="ca-arch-segtrack" role="tablist" aria-label="Earnings view">
+                        <div class="ca-arch-segtrack" role="group" aria-label="Earnings view">
                             <button type="button" class="ca-arch-seg" data-mode="cop">COP Allowance</button>
                             <button type="button" class="ca-arch-seg" data-mode="salary">Monthly Salary</button>
                         </div>
                     </div>
                     <div class="flex justify-center" id="ca-arch-pillrow-scope">
-                        <div class="ca-arch-segtrack" role="tablist" aria-label="Earnings scope">
+                        <div class="ca-arch-segtrack" role="group" aria-label="Earnings scope">
                             <button type="button" class="ca-arch-seg" data-scope="month">Month</button>
                             <button type="button" class="ca-arch-seg" data-scope="year" id="ca-arch-seg-year">Year</button>
                             <button type="button" class="ca-arch-seg" data-scope="all">All-time</button>
@@ -2935,7 +2935,7 @@
                          away under the crew's thumb. v1.45.52: the records
                          list carries its own year pills (they filter this
                          list alone, never the passport hero). -->
-                    <div id="ca-rc-pod-listyears" class="flex-none flex overflow-x-auto ca-rc-pod-segtrack ca-rc-pod-years" role="tablist" aria-label="Filter the flight stats by year"></div>
+                    <div id="ca-rc-pod-listyears" class="flex-none flex overflow-x-auto ca-rc-pod-segtrack ca-rc-pod-years" role="group" aria-label="Filter the flight stats by year"></div>
                     <div id="ca-rc-pod-tabs-wrap" class="flex-none pt-1"></div>
                     <div id="ca-rc-pod-body" class="flex-grow min-h-0 overflow-y-auto overscroll-contain"></div>
                 </div>
@@ -2970,7 +2970,7 @@
                          filters the list alone and never touches the hero.
                          The list opens COLLAPSED — the page leads with the
                          hero. -->
-                    <div id="ca-rc-pod-years" class="flex-none flex overflow-x-auto ca-rc-pod-segtrack ca-rc-pod-years" role="tablist" aria-label="Filter the passport by year"></div>
+                    <div id="ca-rc-pod-years" class="flex-none flex overflow-x-auto ca-rc-pod-segtrack ca-rc-pod-years" role="group" aria-label="Filter the passport by year"></div>
                     <div id="ca-rc-pod-herowrap" class="flex-none"></div>
                     <!-- v1.45.53 (owner order: "instead of opening an
                          accordion ... open another overlay instead"): the
@@ -3514,7 +3514,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.11'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.12'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3536,6 +3536,12 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.12', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Clear All Data reports storage failures.' },
+                { c: 'imp', t: 'Backup restore works with keyboard controls.' },
+                { c: 'imp', t: 'Earnings and calendar controls announce their state.' },
+                { c: 'imp', t: 'Browser zoom is no longer disabled.' }
+            ] },
             { v: '1.72.11', d: '2026-09-15', items: [
                 { c: 'fix', t: 'Missing saved amounts are marked unavailable.' },
                 { c: 'fix', t: 'Earnings imports preserve genuine zero amounts.' },
@@ -5301,7 +5307,13 @@
             document.getElementById('btn-clear-data').addEventListener('click', () => {
                 appConfirm('Are you sure you want to clear all data? This cannot be undone.').then((ok) => {
                     if (ok) {
-                        localStorage.clear();
+                        try {
+                            localStorage.clear();
+                            if (localStorage.length !== 0) throw new Error('Storage verification failed');
+                        } catch (e) {
+                            appAlert('Could not clear or verify all device data. Some data may have been removed. Check device storage and try again.');
+                            return;
+                        }
                         location.reload();
                     }
                 });
@@ -5315,6 +5327,8 @@
             document.getElementById('btn-dev-export').addEventListener('click', () => { exportDevRates(); });
             // v1.41.0: the one-shot backup door
             document.getElementById('btn-backup-export').addEventListener('click', () => { exportFullBackup(); });
+            document.getElementById('btn-backup-restore').addEventListener('click', () => document.getElementById('backup-file-restore').click());
+            document.getElementById('ob-restore').addEventListener('click', () => document.getElementById('ob-restore-file').click());
             document.getElementById('backup-file-restore').addEventListener('change', (e) => {
                 backupRestoreFile(e.target.files[0]);
                 e.target.value = '';
@@ -7563,7 +7577,7 @@
             // operations, duty + rest, and the logbook's bookends. The
             // renamed TOP ROSTERED is still the busiest station (visits)
             wrap.innerHTML = '<div class="ca-rc-pod-tel">'
-                + '<div class="ca-rc-pod-hrow" role="list" aria-label="Flight telemetry">'
+                + '<div class="ca-rc-pod-hrow" role="group" aria-label="Flight telemetry">'
                 + rcPodTelCell('Flights', 'plane', h.legs || 0, '', false)
                 + rcPodTelCell('Flight Time', 'clock', rcPodFmtPair(h.ftMins), '', false)
                 + '</div>'
@@ -8456,6 +8470,8 @@
                 const y = parseInt(rcViewYm.slice(0, 4), 10);
                 const m = parseInt(rcViewYm.slice(5), 10) - 1;
                 monthEl.textContent = String(typeof CA_MONTHS !== 'undefined' ? CA_MONTHS[m] : rcViewYm).slice(0, 3) + ' ' + y;
+                const jump = document.getElementById('ca-rc-jump');
+                if (jump) jump.setAttribute('aria-label', monthEl.textContent + ' — press and hold, or press Enter or Space, to return to today');
             }
             // hotfix 6 (owner order): the arrows always show — at the data
             // edges they gray out instead of vanishing
@@ -10415,18 +10431,24 @@ SLOT|Special Lve others`;
                 const jumpBtn = document.getElementById('ca-rc-jump');
                 if (jumpBtn) {
                     let holdT = null;
+                    const jumpToday = () => {
+                        rcDragLand();
+                        const t = todayLocalYMD();
+                        if (rosterCalMonths().indexOf(t.slice(0, 7)) < 0) return;
+                        if (t.slice(0, 7) !== rcViewYm) { const dir = t.slice(0, 7) > rcViewYm ? 1 : -1; rcViewYm = t.slice(0, 7); renderRosterCalendar(dir); }
+                        rosterCalSelect(t);
+                        try { if (jumpBtn.animate) jumpBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }], { duration: 220 }); } catch (err) {}
+                    };
+                    // Keyboard and assistive-technology clicks have detail 0;
+                    // touch and mouse retain the owner's hold-only gesture.
+                    jumpBtn.addEventListener('click', (ev) => { if (ev.detail === 0) jumpToday(); });
                     const clearHold = () => { if (holdT) { clearTimeout(holdT); holdT = null; } };
                     jumpBtn.addEventListener('pointerdown', (e) => {
                         const x0 = (e && e.clientX != null) ? e.clientX : 0, y0 = (e && e.clientY != null) ? e.clientY : 0;
                         clearHold();
                         holdT = setTimeout(() => {
                             holdT = null;
-                            rcDragLand();
-                            const t = todayLocalYMD();
-                            if (rosterCalMonths().indexOf(t.slice(0, 7)) < 0) return;
-                            if (t.slice(0, 7) !== rcViewYm) { const dir = t.slice(0, 7) > rcViewYm ? 1 : -1; rcViewYm = t.slice(0, 7); renderRosterCalendar(dir); }
-                            rosterCalSelect(t);
-                            try { if (jumpBtn.animate) jumpBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }], { duration: 220 }); } catch (err) {}
+                            jumpToday();
                         }, 550);
                         const move = (ev) => { if (Math.abs((ev.clientX || 0) - x0) > 12 || Math.abs((ev.clientY || 0) - y0) > 12) clearHold(); };
                         const up = () => { clearHold(); jumpBtn.removeEventListener('pointermove', move); jumpBtn.removeEventListener('pointerup', up); jumpBtn.removeEventListener('pointercancel', up); };
@@ -18529,6 +18551,11 @@ SLOT|Special Lve others`;
             const missingNotice = archEl('ca-arch-missing');
             missingNotice.classList.toggle('is-open', missingAmounts);
             missingNotice.setAttribute('aria-hidden', String(!missingAmounts));
+            document.querySelectorAll('#ca-arch-summary .ca-arch-seg').forEach((b) => {
+                const selected = b.hasAttribute('data-mode') ? b.getAttribute('data-mode') === archState.mode : b.getAttribute('data-scope') === archState.scope;
+                b.classList.toggle('ca-arch-segon', selected);
+                b.setAttribute('aria-pressed', String(selected));
+            });
             const hasRoster = Object.keys(rosterFlights || {}).some(k => Array.isArray(rosterFlights[k]) && rosterFlights[k].length);
             archEl('ca-arch-trend').classList.toggle('hidden', !all.length);
             archEl('ca-arch-ins-toggle').classList.toggle('hidden', !all.length && !hasRoster);
@@ -18879,18 +18906,12 @@ SLOT|Special Lve others`;
             const currentMk = archCurrentMk();
             const isSalary = archState.mode === 'salary';
             const hasBasic = salaryBasic() > 0;
-            document.querySelectorAll('#ca-arch-summary .ca-arch-seg[data-mode]').forEach((b) => {
-                b.classList.toggle('ca-arch-segon', b.getAttribute('data-mode') === archState.mode);
-            });
             const yearAction = archEl('ca-arch-year-action'), yearSummary = archEl('ca-arch-year-summary');
             yearAction.classList.toggle('ca-on', archState.scope === 'year');
             yearAction.setAttribute('aria-hidden', String(archState.scope !== 'year'));
             yearSummary.disabled = archState.scope !== 'year';
             const yrBtn = archEl('ca-arch-seg-year');
             if (yrBtn) yrBtn.textContent = (archState.scope === 'year') ? archSelYr() : 'Year';
-            document.querySelectorAll('#ca-arch-summary .ca-arch-seg[data-scope]').forEach((b) => {
-                b.classList.toggle('ca-arch-segon', b.getAttribute('data-scope') === archState.scope);
-            });
             archEl('ca-arch-meta-cop').classList.toggle('hidden', isSalary);
             // v1.45.14 (owner order): COP + MONTH swaps the 4-track grid for
             // the two-row summary - counts paired, on-track line freed

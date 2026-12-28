@@ -49,6 +49,12 @@ const {R,boot,wait,APP}=require('./_harness');
   clear.click();clear.click();restore();
   R.ok(alerts.pop().includes('could not be cleared'),'failed saved-menu clear warns');
   R.eq(w.localStorage.getItem('SQ123:2026-10-01:JCL'),'menu','refused menu clear retains cached data');
+  const oldClear=proto.clear;proto.clear=function(){throw Error('blocked')};
+  try{d.getElementById('btn-clear-data').click();await wait(30);}finally{proto.clear=oldClear}
+  R.ok(alerts.pop().includes('Could not clear or verify') && w.localStorage.getItem('crewAssist.archive')===archive,'clear-all failure warns and keeps the page rather than claiming success');
+  proto.clear=function(){};
+  try{d.getElementById('btn-clear-data').click();await wait(30);}finally{proto.clear=oldClear}
+  R.ok(alerts.pop().includes('Could not clear or verify') && w.localStorage.getItem('crewAssist.archive')===archive,'silent clear-all failure is detected');
   w.archToast=realToast;w.archDeleteOne('old');
   R.eq(JSON.parse(w.localStorage.getItem('crewAssist.archive')).length,0,'test deletion succeeds before undo');
   const toast=d.getElementById('ca-arch-toast');refuseSet('crewAssist.archive');toast.querySelector('.ca-toast-undo').click();restore();
