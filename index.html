@@ -3498,7 +3498,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.3'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.5'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3520,6 +3520,13 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.5', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Typed flight commands include eligible same-day transit meals.' }
+            ] },
+            { v: '1.72.4', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Flight times no longer rely on different airports’ local clocks.' },
+                { c: 'fix', t: 'Cancelling a backup no longer counts it as exported.' }
+            ] },
             { v: '1.72.3', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Menu image titles wrap more evenly.' },
                 { c: 'imp', t: 'Snacks start unchecked in Menu Images.' }
@@ -12002,7 +12009,10 @@ SLOT|Special Lve others`;
             // (v1.40.0, Clause 36(4)) a TURNAROUND's overseas transit of 3h+
             // — scheduled arrival to report time — earns location meals too,
             // so those transits are prefilled as same-day stations.
-            const lmaSts = (trip.type === 'Turnaround')
+            // An LMA-only card can show a short or incomplete transit for
+            // review; the unchanged meal engine decides eligibility. COP
+            // cards retain the existing 3-hour prefill gate for turnarounds.
+            const lmaSts = (trip.type === 'Turnaround' && q('flight-type'))
                 ? trip.stations.filter((st) => {
                     const inMs = st.inDate && st.inTime ? new Date(st.inDate + 'T' + st.inTime + ':00').getTime() : NaN;
                     const outMs = st.outDate && st.outTime ? new Date(st.outDate + 'T' + st.outTime + ':00').getTime() : NaN;
@@ -12026,6 +12036,12 @@ SLOT|Special Lve others`;
                     setVal(q(`lma-at${k}`), st.inTime, true);
                     setVal(q(`lma-d${k}`), st.outDate, true);
                     setVal(q(`lma-dt${k}`), st.outTime, true);
+                    // An incomplete source must not inherit a fresh card's
+                    // default dates and turn them into invented transit dates.
+                    [['lma-a',st.inDate],['lma-d',st.outDate]].forEach(([key,date]) => {
+                        const el=q(`${key}${k}`);
+                        if (el && !date) { el.value=''; syncDateBtn(el); el.dispatchEvent(new Event('input', {bubbles:true})); }
+                    });
                     const block = document.querySelector(`#${id}-lma-sectors .lma-station[data-idx="${k}"]`);
                     if (block) {
                         if (st.inTime) block.setAttribute('data-arr-state', 'done');
@@ -12116,7 +12132,15 @@ SLOT|Special Lve others`;
             Object.keys(store).forEach((mk) => {
                 (store[mk] || []).forEach((f) => { if (f && String(f.fn) === String(fn) && String(f.ymd) === String(ymd) && !hit) hit = f; });
             });
-            return hit ? { dep: hit.dep, arr: hit.arr, std: hit.std || '', sta: hit.sta || '', staYmd: hit.staYmd || hit.ymd } : null;
+            if (!hit) return null;
+            // The historical roster store includes the printed flight time;
+            // the upcoming-flight store does not. Match route as well as date
+            // and number, and never guess if the stored records disagree.
+            const matches = (loadAllFlights()[String(ymd).slice(0, 7)] || []).filter(f => f && String(f.fn) === String(fn) && String(f.ymd) === String(ymd) && f.dep === hit.dep && f.arr === hit.arr && !f.pos);
+            const times = Array.from(new Set(matches.map(f => String(f.ft || '').trim()).filter(t => /^\d{1,2}:[0-5]\d$/.test(t))));
+            const arrivals = Array.from(new Set(matches.map(f => String(f.staYmd || '')).filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t))));
+            const arrivalDate = arrivals.length === 1 ? arrivals[0] : (arrivals.length ? '' : (hit.staYmd || ''));
+            return { dep: hit.dep, arr: hit.arr, std: hit.std || '', sta: hit.sta || '', staYmd: arrivalDate, ft: times.length === 1 ? times[0] : '' };
         }
         // Online: getcabin proves the flight+date, the first cabin's menu
         // carries the route and the printed local times. Both land in the
@@ -12133,38 +12157,44 @@ SLOT|Special Lve others`;
                 if (!legs.length) return { unpublished: true };
                 const fd = (legs[0].flightDetails || {});
                 const hm = (s) => { const m = String(s || '').match(/(\d{2}:\d{2}):(\d{2})/); return m ? m[1] : ''; };
-                return { dep: fd.departureAirportCode || '', arr: fd.arrivalAirportCode || '', std: hm(fd.departureLocalDate), sta: hm(fd.arrivalLocalDate), staYmd: String(fd.arrivalLocalDate || '').slice(0, 10) || ymd };
+                const departUtc = parseSqUtc(fd.departureUtcDate), arriveUtc = parseSqUtc(fd.arrivalUtcDate);
+                const hours = departUtc && arriveUtc ? (arriveUtc.getTime() - departUtc.getTime()) / 3600000 : 0;
+                return { dep: fd.departureAirportCode || '', arr: fd.arrivalAirportCode || '', std: hm(fd.departureLocalDate), sta: hm(fd.arrivalLocalDate), staYmd: String(fd.arrivalLocalDate || '').slice(0, 10), ft: hours > 0 && hours < 24 ? hoursToHm(hours) : '' };
             } catch (e) { return (e && e.opsOff) ? { off: true } : { error: true }; }
-        }
-        // flight time = STA - STD, rolling past midnight when the clock says so
-        function natFtHm(std, sta) {
-            const a = String(std || '').replace(':', ''), b = String(sta || '').replace(':', '');
-            if (!/^\d{4}$/.test(a) || !/^\d{4}$/.test(b)) return '';
-            let mins = (parseInt(b.slice(0, 2), 10) * 60 + parseInt(b.slice(2), 10)) - (parseInt(a.slice(0, 2), 10) * 60 + parseInt(a.slice(2), 10));
-            if (mins < 0) mins += 1440;
-            return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
         }
         function natBuildTrip(cmd, infos) {
             const secs = cmd.pairs.map((p, k) => {
                 const inf = infos[k];
-                return { fn: p.fn, depDate: p.ymd, arrDate: inf ? (inf.staYmd || p.ymd) : p.ymd,
+                return { fn: p.fn, depDate: p.ymd, arrDate: inf ? (inf.staYmd || '') : '',
                     dep: inf ? inf.dep : '', arr: inf ? inf.arr : '',
                     stdHm: inf ? inf.std : '', staHm: inf ? inf.sta : '',
-                    ftHm: inf ? natFtHm(inf.std, inf.sta) : '', paxing: false };
+                    ftHm: inf ? (inf.ft || '') : '', paxing: false };
             });
             const known = infos.filter(Boolean);
             let type = '';
             if (known.length === secs.length && known.length >= 2) {
                 const first = secs[0], last = secs[secs.length - 1];
-                type = (first.dep === 'SIN' && last.arr === 'SIN' && last.arrDate === first.depDate) ? 'Turnaround' : 'Layover';
+                if (first.dep === 'SIN' && last.arr === 'SIN') {
+                    // Match rosterChainTrips: a duty is a turnaround only if
+                    // every consecutive ground stop is at most six hours.
+                    // Compare local clocks only at the SAME airport; a transfer
+                    // or missing time cannot safely establish a duration.
+                    const ground = [];
+                    for (let k = 0; k + 1 < secs.length; k++) {
+                        const x=secs[k], y=secs[k+1];
+                        if (!x.arr || x.arr !== y.dep || !x.arrDate || !x.staHm || !y.depDate || !y.stdHm) { ground.push(NaN); continue; }
+                        const arrival = new Date(x.arrDate+'T'+x.staHm+':00').getTime();
+                        const departure = new Date(y.depDate+'T'+y.stdHm+':00').getTime();
+                        ground.push((departure-arrival)/60000);
+                    }
+                    if (ground.every(n => Number.isFinite(n) && n >= 0)) type = Math.max(...ground) <= 360 ? 'Turnaround' : 'Layover';
+                }
             }
             const stations = [];
-            if (type !== 'Turnaround') {
-                for (let k = 0; k + 1 < secs.length; k++) {
-                    if (secs[k].arr && secs[k].arr === secs[k + 1].dep) {
-                        stations.push({ code: secs[k].arr, inFn: secs[k].fn, inDate: secs[k].arrDate, inTime: secs[k].staHm,
-                            outFn: secs[k + 1].fn, outDate: secs[k + 1].depDate, outTime: secs[k + 1].stdHm });
-                    }
+            for (let k = 0; k + 1 < secs.length; k++) {
+                if (secs[k].arr && secs[k].arr !== 'SIN' && secs[k].arr === secs[k + 1].dep) {
+                    stations.push({ code: secs[k].arr, inFn: secs[k].fn, inDate: secs[k].arrDate, inTime: secs[k].staHm,
+                        outFn: secs[k + 1].fn, outDate: secs[k + 1].depDate, outTime: secs[k + 1].stdHm });
                 }
             }
             return { type, sectors: secs, stations };
@@ -12189,10 +12219,6 @@ SLOT|Special Lve others`;
                 addBotMessage('LMA needs a layover \u2014 give me both sectors, like <b>lma sq802 4 oct sq807 5 oct</b>.');
                 return;
             }
-            if (cmd.mode === 'lma' && cmd.pairs.every((p) => p.ymd === cmd.pairs[0].ymd)) {
-                addBotMessage('That reads as a same-day turnaround \u2014 no layover, no LMA. Try <b>cop ' + cmd.pairs.map((p) => 'sq' + p.fn + ' ' + rosterShortDate(p.ymd).toLowerCase()).join(' ') + '</b> for the full allowance.');
-                return;
-            }
             // --- resolve every pair: roster first, then the network ---
             const infos = [];
             let needOnline = false;
@@ -12213,14 +12239,6 @@ SLOT|Special Lve others`;
                 if (opsOffHit) addBotMessage(rosterEsc(sqOpsLine()));
             }
             const stillMissing = infos.filter(Boolean).length < cmd.pairs.length;
-            // --- the LMA turnaround guard needs routes: same-day refusal already ran ---
-            if (cmd.mode === 'lma') {
-                const trip = natBuildTrip(cmd, infos);
-                if (trip.type === 'Turnaround') {
-                    addBotMessage('That\u2019s a same-day turnaround \u2014 no layover, no LMA. Try <b>cop</b> for the full allowance.');
-                    return;
-                }
-            }
             // --- menu: straight to the flight's menus ---
             if (cmd.mode === 'menu') {
                 if (cmd.pairs.length === 1) { openNextFlightMenus(cmd.pairs[0].fn, cmd.pairs[0].ymd, null, cmd.cabins); return; }
@@ -12232,7 +12250,7 @@ SLOT|Special Lve others`;
                 const trip = natBuildTrip(cmd, infos);
                 addBotMessage('Prefilling ' + label + '\u2026');
                 renderCalculatorCard(mode, (id) => { rosterPrefillCard(id, trip); });
-                if (stillMissing) addBotMessage('I couldn\u2019t find every flight\u2019s times offline \u2014 tap <b>Fetch all</b> when you\u2019re connected, or type the times in.');
+                if (stillMissing || trip.stations.some(s => !s.inDate || !s.outDate || !s.inTime || !s.outTime) || (mode !== 'lma' && (trip.sectors.some(s => !s.ftHm) || !trip.type))) addBotMessage('Some flight details or durations are missing. Check the times and flight type against your roster, or use <b>Fetch all</b> when connected.');
             };
             if (cmd.mode === 'ifa') return prefill('ifa');
             if (cmd.mode === 'lma') return prefill('lma');
@@ -14600,8 +14618,12 @@ SLOT|Special Lve others`;
                 const depLocal = parseSqLocal(fd.departureLocalDate) || depUtc;
                 const arrLocal = parseSqLocal(fd.arrivalLocalDate) || arrUtc;
                 let hours = null;
-                if (depUtc && arrUtc) hours = (arrUtc.getTime() - depUtc.getTime()) / 3600000;
-                else if (depLocal && arrLocal) hours = (arrLocal.getTime() - depLocal.getTime()) / 3600000;
+                if (depUtc && arrUtc) {
+                    const elapsed = (arrUtc.getTime() - depUtc.getTime()) / 3600000;
+                    if (elapsed > 0 && elapsed < 24) hours = elapsed;
+                }
+                // Local clocks at different airports cannot establish elapsed
+                // flight time. Leave it blank when UTC timestamps are missing.
                 return {
                     depAirport: fd.departureAirportCode || '',
                     arrAirport: fd.arrivalAirportCode || '',
@@ -19582,11 +19604,16 @@ SLOT|Special Lve others`;
         }
         function exportFullBackup() {
             const payload = buildFullBackup();
+            const backupAt = Date.now(); // The file is a snapshot from now, not from when sharing ends.
             const t = new Date();
             const stamp = t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0');
-            try { localStorage.setItem('crewAssist.lastBackupAt', String(Date.now())); localStorage.removeItem('crewAssist.backupNudgeSnoozedAt'); } catch (e) {}
-            exportFile(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), 'crewassist-backup-' + stamp + '.json')
-                .then((res) => { if (res) archToast('Backup exported — keep it private, it has your pay data.', null); });
+            return exportFile(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), 'crewassist-backup-' + stamp + '.json')
+                .then((res) => {
+                    if (!res) return false; // Dismissing a share sheet is not an export.
+                    try { localStorage.setItem('crewAssist.lastBackupAt', String(backupAt)); localStorage.removeItem('crewAssist.backupNudgeSnoozedAt'); } catch (e) {}
+                    archToast('Backup exported — keep it private, it has your pay data.', null);
+                    return true;
+                });
         }
         // The one import door (Settings → Data Management → Restore backup).
         // It auto-detects the format: a v1.41.0 full backup, a legacy earnings

@@ -1,0 +1,41 @@
+const {boot,APP,R}=require('./_harness');
+(async()=>{
+ const {w,d}=await boot(APP,{now:'2026-10-05T12:00:00+08:00'});
+ w.eval(`localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'})); appProfile={name:'Test',gender:'M',rank:'FS'};`);
+ const make=(dep='14:00')=>w.eval(`natBuildTrip({pairs:[{fn:'106',ymd:'2026-10-06'},{fn:'105',ymd:'2026-10-06'}]},[{dep:'SIN',arr:'KUL',std:'09:00',sta:'10:00',staYmd:'2026-10-06',ft:'01:00'},{dep:'KUL',arr:'SIN',std:${JSON.stringify(dep)},sta:'15:00',staYmd:'2026-10-06',ft:'01:00'}])`);
+ const boundary=make(),short=make('13:59'),long=make('17:00');
+ R.eq(boundary.type,'Turnaround','four-hour ground stop matches roster turnaround classification');
+ R.eq(boundary.stations.length,1,'turnaround retains its overseas station for eligibility review');
+ R.eq(long.type,'Layover','a same-day ground stop over six hours matches roster classification');
+ const missing=w.eval(`natBuildTrip({pairs:[{fn:'106',ymd:'2026-10-06'},{fn:'105',ymd:'2026-10-06'}]},[{dep:'SIN',arr:'KUL',std:'09:00',sta:'',staYmd:'2026-10-06'},{dep:'KUL',arr:'SIN',std:'14:00',sta:'15:00',staYmd:'2026-10-06'}])`);
+ R.eq(missing.type,'','missing ground time does not guess a flight type');
+ R.eq(missing.stations.length,1,'incomplete overseas stop remains available to fill');
+ const noDate=w.eval(`natBuildTrip({pairs:[{fn:'106',ymd:'2026-10-06'},{fn:'105',ymd:'2026-10-06'}]},[{dep:'SIN',arr:'KUL',std:'09:00',sta:'10:00'},{dep:'KUL',arr:'SIN',std:'14:00',sta:'15:00',staYmd:'2026-10-06'}])`);
+ R.eq(noDate.stations[0].inDate,'','missing arrival date is not guessed from departure');
+ const transfer=w.eval(`natBuildTrip({pairs:[{fn:'1',ymd:'2026-10-06'},{fn:'2',ymd:'2026-10-06'}]},[{dep:'SIN',arr:'AAA',std:'09:00',sta:'10:00',staYmd:'2026-10-06'},{dep:'BBB',arr:'SIN',std:'14:00',sta:'15:00',staYmd:'2026-10-06'}])`);
+ R.eq(transfer.type,'','airport transfer does not guess ground duration');
+ R.eq(transfer.stations.length,0,'different airports do not invent a station');
+ const four=w.eval(`natBuildTrip({pairs:[{fn:'1',ymd:'2026-10-06'},{fn:'2',ymd:'2026-10-06'},{fn:'3',ymd:'2026-10-06'},{fn:'4',ymd:'2026-10-06'}]},[{dep:'SIN',arr:'KUL',std:'05:00',sta:'06:00',staYmd:'2026-10-06'},{dep:'KUL',arr:'SIN',std:'10:00',sta:'11:00',staYmd:'2026-10-06'},{dep:'SIN',arr:'KUL',std:'12:00',sta:'13:00',staYmd:'2026-10-06'},{dep:'KUL',arr:'SIN',std:'17:00',sta:'18:00',staYmd:'2026-10-06'}])`);
+ R.eq(four.stations.map(s=>s.code).join(','),'KUL,KUL','separate visits stay separate and Singapore is not a meal station');
+ async function calc(mode,trip){
+   w.__trip=trip;
+   const id=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('card timed out')),10000);w.renderCalculatorCard(mode,id=>{w.rosterPrefillCard(id,w.__trip);clearTimeout(timer);resolve(id)})});
+   const value=w.computeCardResults(id,mode);return {id,value};
+ }
+ let incomplete=await calc('lma',noDate);
+ R.eq(d.getElementById(incomplete.id+'-lma-a1').value,'','missing arrival date cannot inherit a default date');
+ R.eq(incomplete.value.lmaTotal,0,'incomplete arrival date cannot produce a meal amount');
+ let lma=await calc('lma',boundary);
+ R.eq(d.getElementById(lma.id+'-lma-iata1').value,'KUL','LMA-only card prefills same-day station');
+ R.ok(lma.value.lmaTotal>0,'exactly three hours to report includes eligible lunch');
+ let under=await calc('lma',short);
+ R.eq(under.value.lmaTotal,0,'two hours 59 minutes to report earns no meal');
+ R.eq(d.getElementById(under.id+'-lma-iata1').value,'KUL','LMA-only card still shows a short transit for review');
+ let cop=await calc('both',boundary);
+ R.eq(d.getElementById(cop.id+'-lma-iata1').value,'KUL','COP card prefills an eligible same-day transit');
+ R.eq(cop.value.lmaTotal,lma.value.lmaTotal,'COP and LMA-only use the same meal amount');
+ let copShort=await calc('both',short);
+ R.eq(d.getElementById(copShort.id+'-lma-iata1').value,'','COP keeps short turnaround without a meal station');
+ R.eq(copShort.value.lmaTotal,0,'short COP turnaround earns no meal');
+ w.close();process.exitCode=R.done()?1:0;
+})().catch(e=>{console.error(e);process.exitCode=1});
