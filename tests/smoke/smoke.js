@@ -789,12 +789,36 @@ async function calcCard(page, { type, t1, t2, lma }) {
         // tour-animation exemption)
         await page.waitForFunction(() => document.getElementById('ca-spot-prompt-backdrop').classList.contains('ca-prompt-in'), { timeout: 5000 });
         ok(await page.evaluate(() => { const bd = document.getElementById('ca-spot-prompt-backdrop'); const cs = getComputedStyle(bd); return cs.opacity === '1' && cs.transitionDuration === '0.28s'; }), 'v1.50.0: the invitation fades in over .28s — and no ca-reduced rule gates it');
+        // Capture delivery only for diagnosing the intermittent Escape timeout;
+        // this observer does not intercept or change keyboard behaviour.
+        await page.evaluate(() => {
+            window.__promptEscapeEvents = [];
+            window.__promptEscapeObserver = e => {
+                if (e.key !== 'Escape') return;
+                const entry = { target: e.target && (e.target.id || e.target.tagName), focus: document.activeElement && (document.activeElement.id || document.activeElement.tagName), trusted: e.isTrusted };
+                window.__promptEscapeEvents.push(entry);
+                queueMicrotask(() => { entry.defaultPrevented = e.defaultPrevented; entry.cancelBubble = e.cancelBubble; });
+            };
+            window.addEventListener('keydown', window.__promptEscapeObserver, true);
+        });
         // Escape declines: permanent, no completion, the stage moves on
-        await page.keyboard.press('Escape');
-        // the teardown's synchronous marks land with the keypress; the node
-        // itself leaves after the 300ms fade — a page timer this deep into
-        // the suite can crawl, so the wait takes the marks OR the absence
-        await page.waitForFunction(() => { const b = document.getElementById('ca-spot-prompt-backdrop'); return !b || (b.classList.contains('ca-prompt-out') && b.style.pointerEvents === 'none'); }, { timeout: 5000 });
+        try {
+            await page.keyboard.press('Escape');
+            // Teardown marks are synchronous; node removal follows the fade.
+            await page.waitForFunction(() => { const b = document.getElementById('ca-spot-prompt-backdrop'); return !b || (b.classList.contains('ca-prompt-out') && b.style.pointerEvents === 'none'); }, { timeout: 5000 });
+        } catch (error) {
+            const diagnostic = await page.evaluate(() => {
+                const prompt = document.getElementById('ca-spot-prompt-backdrop'), active = document.activeElement;
+                return { events: window.__promptEscapeEvents, hasFocus: document.hasFocus(), visibility: document.visibilityState,
+                    active: active && (active.id || active.tagName), prompt: prompt && { classes: prompt.className, pointerEvents: prompt.style.pointerEvents, connected: prompt.isConnected },
+                    declined: localStorage.getItem('crewAssist.spotMainDeclined'), done: localStorage.getItem('crewAssist.spotDone'),
+                    whatsNewHidden: document.getElementById('whatsnew-backdrop').classList.contains('hidden') };
+            }).catch(() => null);
+            console.error('Prompt Escape diagnostic:', JSON.stringify(diagnostic));
+            throw error;
+        } finally {
+            await page.evaluate(() => { window.removeEventListener('keydown', window.__promptEscapeObserver, true); delete window.__promptEscapeObserver; delete window.__promptEscapeEvents; }).catch(() => {});
+        }
         ok(await page.evaluate(() => localStorage.getItem('crewAssist.spotMainDeclined') === '1' && localStorage.getItem('crewAssist.spotDone') === null), 'Escape declines the invitation — permanently, completing nothing');
         await page.waitForFunction(() => !document.getElementById('ca-spot-prompt-backdrop'), { timeout: 15000 });
         await page.waitForFunction(() => { const b = document.getElementById('whatsnew-backdrop'); return b && !b.classList.contains('hidden'); }, { timeout: 15000 });
@@ -945,7 +969,13 @@ async function calcCard(page, { type, t1, t2, lma }) {
         await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.classList.contains('ca-reduced'), { timeout: 15000 });
         ok(true, 'with no stored key the OS switch still lands the marker');
         await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
-        await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('ca-reduced'), { timeout: 15000 });
+        try {
+            await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('ca-reduced'), { timeout: 15000 });
+        } catch (error) {
+            const diagnostic = await page.evaluate(() => ({ mediaReduce: matchMedia('(prefers-reduced-motion: reduce)').matches, marker: document.documentElement.classList.contains('ca-reduced'), stored: localStorage.getItem('crewAssist.motion'), hasFocus: document.hasFocus(), visibility: document.visibilityState })).catch(() => null);
+            console.error('Motion emulation diagnostic:', JSON.stringify(diagnostic));
+            throw error;
+        }
         await page.evaluate(() => { const b = document.getElementById('whatsnew-backdrop'); if (b && !b.classList.contains('hidden')) document.getElementById('whatsnew-close').click(); });
         await sleep(400);
 
@@ -2507,14 +2537,14 @@ async function calcCard(page, { type, t1, t2, lma }) {
         // line: the digits ride ONE wrapper run beside the mounted icon; the
         // flex cell can never gap its characters, and the icon never leaves
         await sleep(460);
-        ok(await page.evaluate(() => {
+        const rollDiagnostic = await page.evaluate(() => {
             const ctx = document.getElementById('ca-arch-m-ctx');
-            const cells = ctx.querySelectorAll('.ca-rollc');
-            const wraps = ctx.querySelectorAll('.ca-rollwrap');
-            const icon = ctx.querySelector('i[data-lucide=\"target\"]');
-            return cells.length > 0 && wraps.length >= 1 && !!icon
-                && Array.from(ctx.children).every((c) => String(c.className).indexOf('ca-rollc') < 0);
-        }), 'v1.45.59 (owner report): the milestone line rolls its digits inside ONE wrapper — the icon stays mounted, no cell is a direct flex child (no mid-roll spacing)');
+            if (!ctx) return { missing: true };
+            const cells = ctx.querySelectorAll('.ca-rollc'), wraps = ctx.querySelectorAll('.ca-rollwrap');
+            return { cells: cells.length, wraps: wraps.length, icon: !!ctx.querySelector('i[data-lucide=\"target\"]'), directCells: Array.from(ctx.children).filter((c) => String(c.className).indexOf('ca-rollc') >= 0).length, visibility: document.visibilityState };
+        });
+        const rollOk = rollDiagnostic.cells > 0 && rollDiagnostic.wraps >= 1 && rollDiagnostic.icon && !rollDiagnostic.directCells;
+        ok(rollOk, 'v1.45.59 (owner report): the milestone line rolls its digits inside ONE wrapper — the icon stays mounted, no cell is a direct flex child (no mid-roll spacing)' + (rollOk ? '' : ' (diagnostic ' + JSON.stringify(rollDiagnostic) + ')'));
         // v1.45.57 hotfix: the ctx cell rolls on the open — the icon/shape
         // read waits out the settle; the text reads ride the truth
         await sleep(1000);
@@ -3156,13 +3186,21 @@ async function calcCard(page, { type, t1, t2, lma }) {
         // THE FLIP: a left swipe (a touch of vertical drift - the axis lock eats it) flips to the next dish, its name above
         const lb60b = await page.evaluate((g) => { openMenuLightbox(g, [{ src: g, name: 'Herb-Crusted Chicken' }, { src: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', name: 'Seared Salmon' }]); const im = document.getElementById('menu-lightbox-img'); im.style.width = '200px'; im.style.height = '200px'; const r = im.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
         await sleep(300);
+        await page.evaluate(() => {
+            window.__axisGestureEvents = [];
+            window.__axisGestureObserver = e => window.__axisGestureEvents.push({ type: e.type, target: e.target && (e.target.id || e.target.tagName), x: e.clientX, y: e.clientY, pointerId: e.pointerId });
+            ['pointerdown','pointermove','pointerup','pointercancel'].forEach(type => window.addEventListener(type, window.__axisGestureObserver, true));
+        });
         await cdp33.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: lb60b.x, y: lb60b.y, id: 7 }] });
         await cdp33.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: lb60b.x - 25, y: lb60b.y + 3, id: 7 }] });   // the first clear direction: sideways
         await cdp33.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: lb60b.x - 100, y: lb60b.y + 220, id: 7 }] });   // then a big vertical wander - the lock eats it
         await sleep(200);
         const side60 = await page.evaluate(() => document.getElementById('menu-lightbox-img').style.transform);
-        ok((() => { const m = (side60 || '').match(/translate\(([\d.-]+)px, ([\d.-]+)px\) scale\(([\d.]+)\)/); return !!m && Number(m[1]) === -100 && Number(m[2]) === 0 && Math.abs(Number(m[3]) - 0.95) < 1e-9; })(), 'v1.60.0: the axis lock - sideways means sideways, the vertical wander never moves it (got ' + side60 + ')');
+        const sideOk60 = (() => { const m = (side60 || '').match(/translate\(([\d.-]+)px, ([\d.-]+)px\) scale\(([\d.]+)\)/); return !!m && Number(m[1]) === -100 && Number(m[2]) === 0 && Math.abs(Number(m[3]) - 0.95) < 1e-9; })();
+        const axisDiagnostic60 = sideOk60 ? '' : await page.evaluate(() => { const img = document.getElementById('menu-lightbox-img'), rect = img.getBoundingClientRect(); return JSON.stringify({events:window.__axisGestureEvents,rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},visibility:document.visibilityState,hasFocus:document.hasFocus()}); });
+        ok(sideOk60, 'v1.60.0: the axis lock - sideways means sideways, the vertical wander never moves it (got ' + side60 + (axisDiagnostic60 ? '; diagnostic ' + axisDiagnostic60 : '') + ')');
         await cdp33.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await page.evaluate(() => { ['pointerdown','pointermove','pointerup','pointercancel'].forEach(type => window.removeEventListener(type, window.__axisGestureObserver, true)); delete window.__axisGestureObserver; delete window.__axisGestureEvents; });
         const exit60 = await page.evaluate(() => document.getElementById('menu-lightbox-img').style.transform);
         ok((() => { const m = (exit60 || '').match(/translate\((-?[\d.]+)px, ([\d.-]+)px\) scale\(([\d.]+)\)/); return !!m && Number(m[1]) <= -240 && Number(m[2]) === 0 && Math.abs(Number(m[3]) - 0.95) < 1e-9; })(), 'v1.60.1 (owner report): the old photo EXITS CONTINUING the swipe - a left swipe throws it out the LEFT edge, with the finger (got ' + exit60 + ')');
         await sleep(700);

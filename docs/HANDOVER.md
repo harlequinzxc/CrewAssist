@@ -14,7 +14,7 @@
 
 ## Cold start — the 60-second version
 
-**CrewAssist** is a PWA chat assistant for Singapore Airlines cabin crew: a COP/IFA/LMA allowance calculator, roster-PDF import, an Earnings page, live inflight menus + a print sheet, and a guided feature tour. Most application code remains in `index.html`; five local versioned helper scripts load alongside it. There is no runtime build step. The owner is SQ crew; every change ships to their phone as an installed PWA.
+**CrewAssist** is a PWA chat assistant for Singapore Airlines cabin crew: a COP/IFA/LMA allowance calculator, roster-PDF import, an Earnings page, live inflight menus + a print sheet, and a guided feature tour. Most application code remains in `index.html`; six local versioned helper scripts load alongside it. There is no runtime build step. The owner is SQ crew; every change ships to their phone as an installed PWA.
 
 The loop every round follows: **implement → extend the matching test block → bump `APP_VERSION` + `CACHE_NAME` together → `node tests/run-all.js` all green — AFTER the bump, never before: the release-stamp pins must validate the state that ships (1.45.8 ran it pre-bump and shipped four stale suites) → stamp README → HANDOVER → tests/README (one file at a time) → commit → push the session branch → owner reviews on the phone** (the onboarding stamp must read the new version — a mismatch means cache, not code).
 
@@ -41,6 +41,17 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 ---
 
 ## In-Progress / Known Gaps
+
+**Browser smoke investigation:** Failure-only diagnostics now record Escape
+delivery and prompt state, reduced-motion state, sideways photo pointer
+delivery, and milestone roll structure, without changing app behavior or
+relaxing assertions. Two full runs with these test-only changes were not fully
+green: the first was 601/602 (sideways photo pose stayed at the first move),
+and the second 600/602 (chart focus was above its viewport and milestone roll
+was absent at the sampled instant). Root causes are not established; do not
+assume these are only test timing. Earlier v1.72.23 smoke passed 602/602.
+The diagnostics were added to support focused investigation, not to claim a
+fix. Real-phone gestures and chart behavior remain unverified.
 
 **Rank helper timezone follow-up:** A focused Chromium check compared the
 pre-extraction rank rule to the shipped helper and its wrapper in Singapore,
