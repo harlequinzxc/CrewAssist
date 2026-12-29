@@ -42,6 +42,14 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Calculator separation preparation:** The effective calculator inputs,
+outputs and rate-restoration contract are mapped in `SEPARATION_PLAN.md`.
+`calculator-parity.test.js` fixes a pre-extraction baseline for 12 full result
+cases and checks rate restoration even when the core throws. Full regression
+passed 49/49 suites. This is a test/documentation-only round: no calculator,
+formula, app version or UI change, and no new browser smoke was required.
+The main calculator remains coupled and has not been extracted.
+
 **v1.72.22 — earnings export read safety:** Earnings-only JSON/CSV export
 previously could offer an empty or incomplete file after a transient archive
 read failure, without changing the saved archive itself. Export now refuses

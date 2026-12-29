@@ -377,3 +377,9 @@ Earnings export read safety: `node tests/earnings-export-read-failures.test.js`
 tests both formats, corrupt/unreadable storage, normal output and consistent
 snapshot filtering; Chromium coverage is included in
 `node tests/smoke/earnings-read-failures.js`.
+
+Calculator extraction baseline: `node tests/calculator-parity.test.js` compares
+full results and archived payloads (except generated IDs and timestamps) with
+fixed pre-extraction fixtures and checks that engine rates are restored on both
+success and error. It complements rather than replaces the worked examples,
+roster/PDF parity tests and real-browser workflows.

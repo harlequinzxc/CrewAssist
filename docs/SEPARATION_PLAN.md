@@ -138,3 +138,48 @@ edits, because installed older pages may continue to reference them.
 For setup, install dependencies in both `tests` and `tests/smoke` as described
 in `tests/README.md`. Tests are not a substitute for checking live SQ photos,
 phone gallery save/share, or real screen-reader and device behaviour.
+
+## Calculator boundary: pre-extraction inventory
+
+The following is a map and a baseline, **not an extracted calculator**. The
+current public path is `computeCardResults(id, mode)`; it snapshots engine
+rates, picks a period using `cardPeriodYMD`, applies the period, calls
+`computeCardResultsCore`, attaches the period to result/detail/archive payload,
+and restores the original engine in `finally`, even if calculation throws.
+Callers include individual summaries, roster batch calculation, and calendar
+calculation. Preserve the wrapper's synchronous restoration contract.
+
+The core's effective inputs are more than its two arguments:
+
+- Card state: mode; flight type and sector count; per-sector flight number,
+  date, duration, direct-US and paxing controls; sector DOM attributes for
+  airports and source details; station IATA, arrival/departure dates and times,
+  stopover control and the number of rendered station blocks. Some inputs are
+  optional; validation and partner-duration fallback live in other functions.
+- Profile and effective rank, including first-solo date; selected agreement or
+  device override; IFA rank rates, buffers, multipliers, brackets and bonus;
+  region/airport lookup, meal windows and rates; local date/time interpretation.
+- Payload construction reads the first flight date, airport attributes and duty
+  end from the card; it creates an ID and save timestamp. The current core also
+  builds display HTML and a structured detail snapshot, not just numbers.
+
+Observable outputs include raw unrounded IFA/LMA/grand totals, formatted detail
+HTML, turnaround/rate-missing flags, structured sector/station/meal details,
+period notes, and the proposed archive payload (including its frozen detail).
+No write to the archive is performed by calculation itself. A future pure-core
+proposal must describe how each of these inputs and outputs is captured and how
+HTML/payload generation is handled, and must preserve invalid-input behaviour.
+It must not alter formulas, rates, rounding, timing, or saved data in the same
+release. Moving the function unchanged into a separate file does not remove its
+DOM/global coupling.
+
+`tests/calculator-parity.test.js` compares full outputs with the checked-in
+pre-extraction fixture for twelve fixed manual cases, including historical and
+current periods, paxing, direct US, turnaround, a missing rank, an unknown
+airport, a meal boundary on either side, IFA-only, LMA-only and combined modes.
+Only generated `id` and `savedAt` fields are omitted; clock and timezone are
+fixed. It also checks rate-engine restoration on normal and exceptional calls
+and pins independent historical and meal-boundary totals. These golden cases
+are a guard, not an independent proof of correctness. Real roster/PDF batch
+comparisons and broader worked examples remain necessary; the baseline must not
+be automatically rewritten to make a proposed extraction pass.
