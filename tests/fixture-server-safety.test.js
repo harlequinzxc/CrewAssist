@@ -18,16 +18,21 @@ function child(code) {
 const helper = "const {startFixtureServer}=require('./tests/smoke/fixture-server');";
 (async () => {
     const occupied = net.createServer();
-    await new Promise((resolve, reject) => { occupied.once('error', reject); occupied.listen(8799, '127.0.0.1', resolve); });
+    await new Promise((resolve, reject) => { occupied.once('error', reject); occupied.listen(0, '127.0.0.1', resolve); });
     try {
-        const conflict = await child(helper + "startFixtureServer().then(s=>s.stop()).catch(e=>{console.error(e);process.exitCode=1});");
+        const conflict = await child(helper + "startFixtureServer({port:" + occupied.address().port + "}).then(s=>s.stop()).catch(e=>{console.error(e);process.exitCode=1});");
         assert.notStrictEqual(conflict.code, 0, 'occupied port fails instead of using another server');
         assert(conflict.output.includes('EADDRINUSE'), conflict.output);
     } finally { await new Promise(resolve => occupied.close(resolve)); }
-    const normal = await child(helper + "startFixtureServer().then(s=>s.stop()).catch(e=>{console.error(e);process.exitCode=1});");
+    const normal = await child(helper + "startFixtureServer({port:0}).then(s=>s.stop()).catch(e=>{console.error(e);process.exitCode=1});");
     assert.strictEqual(normal.code, 0, normal.output);
-    const stopped = await child(helper + "startFixtureServer().then(s=>{process.kill(s.pid,'SIGKILL');setTimeout(()=>{},250)}).catch(e=>{console.error(e);process.exitCode=1});");
+    const stopped = await child(helper + "startFixtureServer({port:0}).then(s=>{process.kill(s.pid,'SIGKILL');setTimeout(()=>{},250)}).catch(e=>{console.error(e);process.exitCode=1});");
     assert.notStrictEqual(stopped.code, 0, 'unexpected termination after readiness fails the check');
     assert(stopped.output.includes('exited unexpectedly'), stopped.output);
-    console.log('3 fixture server lifecycle checks passed');
+    if (process.platform !== 'win32') {
+        const hung = await child(helper + "startFixtureServer({port:0,shutdownTimeoutMs:100}).then(async s=>{process.kill(s.pid,'SIGSTOP');await s.stop()}).catch(e=>{console.error(e);process.exitCode=1});");
+        assert.notStrictEqual(hung.code, 0, 'hung shutdown fails rather than hanging indefinitely');
+        assert(hung.output.includes('did not shut down'), hung.output);
+    }
+    console.log('fixture server lifecycle checks passed (including hung shutdown on Unix)');
 })().catch(e => { console.error(e); process.exitCode = 1; });

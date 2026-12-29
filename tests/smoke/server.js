@@ -46,7 +46,7 @@ http.createServer((req, res) => {
     if (!file || !fs.existsSync(file)) { res.writeHead(404).end('nope'); return; }
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'text/plain' });
     res.end(fs.readFileSync(file));
-}).listen(8799, '0.0.0.0', () => {
-    console.log('smoke server on 8799');
-    if (process.send) process.send({ type: 'ready' });
+}).listen(Number(process.env.CA_TEST_SMOKE_PORT || 8799), '0.0.0.0', function () {
+    console.log('smoke server on ' + this.address().port);
+    if (process.send) process.send({ type: 'ready', port: this.address().port });
 });

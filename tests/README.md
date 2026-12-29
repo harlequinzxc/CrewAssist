@@ -311,7 +311,8 @@ historical release or of real phones.
 
 `node tests/smoke/lightbox-gesture-stress.js` builds the smoke fixture and runs
 20 real-Chromium touch sequences with controlled local images: swipe to the
-last dish, then drag past the end and check the 30% resistance. On failure it
+last dish with vertical drift, then drag past the end and check the 30%
+resistance. On failure it
 reports the preceding image geometry, hit target, caption and transform. It
 does not exercise live SQ photos, physical touchscreens or phone gallery saving.
 
@@ -320,6 +321,65 @@ roster review, photo export, rank comparison, typed transit, the lightbox stress
 check, style snapshots and accessibility scans) use `smoke/fixture-server.js`. It rebuilds the browser fixture, waits
 for its own server, fails on a port conflict or unexpected server exit, and
 waits for shutdown. `fixture-server-safety.test.js` checks these lifecycle
-cases and uses port 8799, so do not run it alongside another smoke server.
+cases, including a stuck server on Unix, using isolated ephemeral ports. The
+actual standalone browser workflows
+use port 8799 and should not run alongside another smoke server.
 The main `smoke.js` is run through `smoke/run.js`, which manages its own server.
 The two real-worker offline tests use their own separate fixture servers.
+
+To include the preceding pinch, veil tap, spring-back and dismissal sequence
+from the full smoke, run `CA_TEST_GESTURE_PRELUDE=1 node
+tests/smoke/lightbox-gesture-stress.js`. It runs 10 sequences and still uses
+controlled images rather than a physical phone or live SQ service.
+
+The focused `smoke/tour-settings-position.js` check records the final-step
+geometry, scroll ancestors and pointer/touch/wheel events if positioning fails.
+One intermittent failure was traced to the test resetting scroll after both
+bounded repair timers had fired. The test now schedules its simulated layout
+shift and user gesture from the page as step eight appears, and checks both the
+actual target and ring. It does not prove every physical-device timing case.
+
+For a closer reproduction of the full smoke's photo context, set both
+`CA_TEST_GESTURE_PRELUDE=1` and `CA_TEST_MENU_CONTEXT=1` when running the
+lightbox stress check. It opens a controlled saved-menu viewer at a 375px
+viewport before performing the preceding gestures and ten rail swipes.
+
+### Backup restore fault matrix
+
+`backup-restore-matrix.test.js` injects one thrown or silently refused write
+and deletion at each current backup key, checking verified rollback preserves
+all prior backup keys and unrelated local storage. `node tests/smoke/backup-failure-matrix.js` checks the profile, earnings and roster
+cases in Chromium using fresh sample data. These are single-failure scenarios;
+they do not make localStorage atomic or cover every device failure. The existing
+`backup-restore-safety.test.js` covers persistent failures and recovery export.
+
+### Roster storage refusal checks
+
+`roster-storage-failures.test.js` exercises thrown and silent failures in each
+of the upcoming-flight, all-flight and duty-day stores, the import warning and
+the save-review removal safeguard. It also covers transient read errors and
+malformed stores. `node tests/smoke/roster-storage-failures.js`
+checks the same six write refusals, 12 unreadable or malformed read cases,
+two background-sweep cases and the incomplete-review safeguard in Chromium. Roster writes are independent, not an atomic transaction: successful
+sibling writes can remain after a failure. These tests do not prove all storage
+failures or substitute for device testing.
+
+Earnings read safety: `node tests/earnings-read-failures.test.js` and
+`node tests/smoke/earnings-read-failures.js` exercise failed and malformed
+reads, review safeguards and retry with isolated fixture data.
+
+Backup export read failures: `node tests/backup-export-read-failures.test.js`
+tests every backup key, no partial export, warnings, unchanged data and normal
+controls. `node tests/smoke/backup-failure-matrix.js` also exercises every key
+in Chromium alongside the restore rollback matrix. These are isolated fixtures.
+
+Earnings export read safety: `node tests/earnings-export-read-failures.test.js`
+tests both formats, corrupt/unreadable storage, normal output and consistent
+snapshot filtering; Chromium coverage is included in
+`node tests/smoke/earnings-read-failures.js`.
+
+Calculator extraction baseline: `node tests/calculator-parity.test.js` compares
+full results and archived payloads (except generated IDs and timestamps) with
+fixed pre-extraction fixtures and checks that engine rates are restored on both
+success and error. It complements rather than replaces the worked examples,
+roster/PDF parity tests and real-browser workflows.

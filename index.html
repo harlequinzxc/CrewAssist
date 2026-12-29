@@ -3519,7 +3519,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.19'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.22'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3541,6 +3541,15 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.22', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Earnings exports are protected when device storage cannot be read.' }
+            ] },
+            { v: '1.72.21', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Saved earnings are protected when device storage cannot be read.' }
+            ] },
+            { v: '1.72.20', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Roster data is protected when device storage cannot be read.' }
+            ] },
             { v: '1.72.19', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Roster matching is easier to maintain.' }
             ] },
@@ -6746,6 +6755,15 @@
         function loadJsonStore(key, fallback) {
             try { const v = JSON.parse(localStorage.getItem(key) || '{}'); return (v && typeof v === 'object') ? v : fallback; } catch (e) { return fallback; }
         }
+        // Mutating paths must distinguish an empty store from a failed or
+        // corrupt read. Never replace unknown saved months with an empty object.
+        function loadRosterStoreForWrite(key) {
+            const raw = localStorage.getItem(key);
+            if (raw === null) return {};
+            const data = JSON.parse(raw);
+            if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid roster storage');
+            return data;
+        }
         function loadUpcoming() {
             return loadJsonStore(UP_KEY, {});
         }
@@ -6805,8 +6823,11 @@
         // The card keeps itself honest while the app is open: landed legs are
         // pruned from storage, and a change re-renders card and nudge in place.
         function nextFlightExpirySweep() {
-            const store = loadUpcoming();
-            const pruned = upcomingRestoreActive(upcomingPrune(store), Date.now());
+            let store, pruned;
+            try {
+                store = loadRosterStoreForWrite(UP_KEY);
+                pruned = upcomingRestoreActive(upcomingPrune(store), Date.now());
+            } catch (e) { return; } // keep unknown stored data and retry later
             if (JSON.stringify(pruned) === JSON.stringify(store)) return;
             // v1.45.5 (owner order, C1): a landed leg's saved menus leave
             // with it. The nudge row and the card already dropped the leg
@@ -6878,23 +6899,26 @@
         function upcomingRemember(parsed) {
             if (parsed) parsed.rosterStorageError = false;
             const flights = (parsed && parsed.flights || []).filter((f) => f.ymd && f.fn && !f.pos);
-            const store = loadUpcoming();
-            // A re-import replaces the months it covers — stale entries from
-            // an older version of that month's roster must not linger.
-            const months = {};
-            flights.forEach((f) => { months[String(f.ymd).slice(0, 7)] = 1; });
-            Object.keys(months).forEach((mk) => { store[mk] = []; });
-            const seen = {};
-            flights.forEach((f) => {
-                const k = f.fn + '|' + f.ymd;
-                if (seen[k]) return; seen[k] = 1;
-                // v1.33.1: the arrival time (and the date its STA was printed
-                // on — echo rows carry the next day) rides along so the card
-                // can retire a flight once it has landed.
-                store[String(f.ymd).slice(0, 7)].push({ fn: f.fn, dep: f.dep, arr: f.arr, ymd: f.ymd, std: f.stdHm || '', sta: f.staHm || '', stdYmd: f.stdRowYmd || f.ymd, staYmd: f.staRowYmd || '' });
-            });
-            const pruned = upcomingPrune(store);
-            try { const value=JSON.stringify(pruned); localStorage.setItem(UP_KEY, value); if(localStorage.getItem(UP_KEY)!==value) throw new Error('Storage verification failed'); } catch (e) { if(parsed) parsed.rosterStorageError=true; }
+            let pruned = {};
+            try {
+                const store = loadRosterStoreForWrite(UP_KEY);
+                // A re-import replaces the months it covers — stale entries from
+                // an older version of that month's roster must not linger.
+                const months = {};
+                flights.forEach((f) => { months[String(f.ymd).slice(0, 7)] = 1; });
+                Object.keys(months).forEach((mk) => { store[mk] = []; });
+                const seen = {};
+                flights.forEach((f) => {
+                    const k = f.fn + '|' + f.ymd;
+                    if (seen[k]) return; seen[k] = 1;
+                    // v1.33.1: the arrival time (and the date its STA was printed
+                    // on — echo rows carry the next day) rides along so the card
+                    // can retire a flight once it has landed.
+                    store[String(f.ymd).slice(0, 7)].push({ fn: f.fn, dep: f.dep, arr: f.arr, ymd: f.ymd, std: f.stdHm || '', sta: f.staHm || '', stdYmd: f.stdRowYmd || f.ymd, staYmd: f.staRowYmd || '' });
+                });
+                pruned = upcomingPrune(store);
+                const value=JSON.stringify(pruned); localStorage.setItem(UP_KEY, value); if(localStorage.getItem(UP_KEY)!==value) throw new Error('Storage verification failed');
+            } catch (e) { if(parsed) parsed.rosterStorageError=true; }
             // v1.39.0 hotfix 4 (owner order: "generate roster calendar for
             // past flights"): the next-flight card prunes legs once they
             // land — but the calendar must retell FLOWN duties too. This
@@ -6908,18 +6932,20 @@
             // leg times". The leg rides with its own printed STD/STA and
             // the pos flag; the card's block time borrows its SIN
             // sibling's FT (the v1.40.1 rule) in rcDutyLegs.
-            const allStore = loadAllFlights();
-            const allFlights = (parsed && parsed.flights || []).filter((f) => f.ymd && f.fn);
-            const allMonths = {};
-            allFlights.forEach((f) => { allMonths[String(f.ymd).slice(0, 7)] = 1; });
-            Object.keys(allMonths).forEach((mk) => { allStore[mk] = []; });
-            const allSeen = {};
-            allFlights.forEach((f) => {
-                const k = f.fn + '|' + f.ymd;
-                if (allSeen[k]) return; allSeen[k] = 1;
-                allStore[String(f.ymd).slice(0, 7)].push({ fn: f.fn, dep: f.dep, arr: f.arr, ymd: f.ymd, std: f.stdHm || '', sta: f.staHm || '', stdYmd: f.depDate || '', staYmd: f.arrDate || '', ft: f.ft || '', ac: f.ac || '', rpt: f.rpt || '', pos: !!f.pos });
-            });
-            try { const value=JSON.stringify(allStore); localStorage.setItem(ALL_KEY, value); if(localStorage.getItem(ALL_KEY)!==value) throw new Error('Storage verification failed'); } catch (e) { if(parsed) parsed.rosterStorageError=true; }
+            try {
+                const allStore = loadRosterStoreForWrite(ALL_KEY);
+                const allFlights = (parsed && parsed.flights || []).filter((f) => f.ymd && f.fn);
+                const allMonths = {};
+                allFlights.forEach((f) => { allMonths[String(f.ymd).slice(0, 7)] = 1; });
+                Object.keys(allMonths).forEach((mk) => { allStore[mk] = []; });
+                const allSeen = {};
+                allFlights.forEach((f) => {
+                    const k = f.fn + '|' + f.ymd;
+                    if (allSeen[k]) return; allSeen[k] = 1;
+                    allStore[String(f.ymd).slice(0, 7)].push({ fn: f.fn, dep: f.dep, arr: f.arr, ymd: f.ymd, std: f.stdHm || '', sta: f.staHm || '', stdYmd: f.depDate || '', staYmd: f.arrDate || '', ft: f.ft || '', ac: f.ac || '', rpt: f.rpt || '', pos: !!f.pos });
+                });
+                const value=JSON.stringify(allStore); localStorage.setItem(ALL_KEY, value); if(localStorage.getItem(ALL_KEY)!==value) throw new Error('Storage verification failed');
+            } catch (e) { if(parsed) parsed.rosterStorageError=true; }
             dutyRemember(parsed);
             Object.keys(rcLegCache).forEach(k => delete rcLegCache[k]);
             Object.keys(rcEarnCache).forEach(k => delete rcEarnCache[k]);
@@ -6941,13 +6967,15 @@
         function dutyRemember(parsed) {
             const days = (parsed && parsed.days) || [];
             if (!days.length) return loadDutyDays();
-            const store = loadDutyDays();
-            const months = {};
-            days.forEach(d => { months[String(d.ymd).slice(0, 7)] = 1; });
-            Object.keys(months).forEach((mk) => { store[mk] = []; });
-            days.forEach(d => { store[String(d.ymd).slice(0, 7)].push(d); });
-            try { const value=JSON.stringify(store); localStorage.setItem(DUTY_KEY, value); if(localStorage.getItem(DUTY_KEY)!==value) throw new Error('Storage verification failed'); } catch (e) { if(parsed) parsed.rosterStorageError=true; }
-            return store;
+            try {
+                const store = loadRosterStoreForWrite(DUTY_KEY);
+                const months = {};
+                days.forEach(d => { months[String(d.ymd).slice(0, 7)] = 1; });
+                Object.keys(months).forEach((mk) => { store[mk] = []; });
+                days.forEach(d => { store[String(d.ymd).slice(0, 7)].push(d); });
+                const value=JSON.stringify(store); localStorage.setItem(DUTY_KEY, value); if(localStorage.getItem(DUTY_KEY)!==value) throw new Error('Storage verification failed');
+                return store;
+            } catch (e) { if(parsed) parsed.rosterStorageError=true; return {}; }
         }
 
         // ============== v1.39.0 (B6 + hotfix 3): the roster calendar ==============
@@ -12026,11 +12054,11 @@ SLOT|Special Lve others`;
                         rosterSnapshot: parsed.reconcileRosterSnapshot,
                         complete: !parsed.rosterStorageError && !skipped && !rateBlocked && results.length === payloads.length && !(parsed.trips || []).some(t => !t.ok)
                     } : null;
-                    openSaveReviewPanel(content, payloads, (removeIndices) => {
+                    openSaveReviewPanel(content, payloads, (removeIndices, archiveSnapshot) => {
                         // v1.32.0 (E1, owner ruling): the same ten-second Undo as a
                         // single summary — a whole roster can be taken back.
-                        const before = loadArchive();
-                        const res = persistArchiveSaving(payloads, removeIndices);
+                        const res = persistArchiveSaving(payloads, removeIndices, archiveSnapshot);
+                        const before = res.before;
                         if (res.ok === false) { setResultsAction('save', false); return; } // persistArchive already explained; the review closed, so Save re-arms for a retry
                         let rearm = null;
                         archToast(`${payloads.length} trip${payloads.length === 1 ? "'s" : "s'"} earnings saved${res.updated ? ' (' + res.updated + ' updated)' : ''}`, () => {
@@ -17168,11 +17196,13 @@ SLOT|Special Lve others`;
         function openSaveReviewPanel(content, payloads, onConfirm, reconcile) {
             const prev = content.querySelector('#ca-save-review');
             if (prev) prev.remove();
-            const archiveSnapshot = JSON.stringify(loadArchive());
-            const pv = archiveSavePreview(payloads);
+            const archive = loadArchiveForChange();
+            if (archive === null) { setResultsAction('save', false); return null; }
+            const archiveSnapshot = JSON.stringify(archive);
+            const pv = archiveSavePreview(payloads, archive);
             const signatures = new Set((payloads || []).filter(Boolean).map(archiveSignature));
             const months = new Set(reconcile && reconcile.complete ? reconcile.months : []);
-            const candidates = loadArchive().map((entry, index) => ({ entry, index }))
+            const candidates = archive.map((entry, index) => ({ entry, index }))
                 .filter(r => months.has(r.entry.monthKey) && !signatures.has(archiveSignature(r.entry)));
             const counts = { new: 0, upd: 0, same: 0 };
             pv.forEach((r) => { counts[r.kind]++; });
@@ -17224,13 +17254,15 @@ SLOT|Special Lve others`;
                 }
             }));
             wrap.querySelector('#ca-save-confirm').addEventListener('click', () => {
-                if (reconcile && (JSON.stringify(loadArchive()) !== archiveSnapshot || !reconcile.rosterSnapshot || rosterReconcileSnapshot() !== reconcile.rosterSnapshot)) {
+                const currentArchive = loadArchiveForChange();
+                if (currentArchive === null) { wrap.remove(); setResultsAction('save', false); return; }
+                if (JSON.stringify(currentArchive) !== archiveSnapshot || (reconcile && (!reconcile.rosterSnapshot || rosterReconcileSnapshot() !== reconcile.rosterSnapshot))) {
                     wrap.remove(); setResultsAction('save', false);
                     appAlert('The roster or saved earnings changed since this review. Reattach the roster and calculate again before saving.');
                     return;
                 }
                 const indices = Array.from(wrap.querySelectorAll('[data-archive-remove]:checked')).map(el => Number(el.getAttribute('data-archive-remove')));
-                wrap.remove(); onConfirm(indices);
+                wrap.remove(); onConfirm(indices, archiveSnapshot);
             });
             wrap.querySelector('#ca-save-cancel').addEventListener('click', () => {
                 wrap.remove();
@@ -17298,13 +17330,13 @@ SLOT|Special Lve others`;
                 // one-shot flag must not kill this one's save.
                 if (ab) delete ab.dataset.done;
 
-                const doSave = (station) => {
+                const doSave = (station, archiveSnapshot) => {
                     if (station != null) archivePayload.stationDisplay = station;
                     // v1.32.0 (E1, owner ruling): the exact pre-save archive, held
                     // for the toast's Undo — reverting restores that world: new
                     // entries vanish, updates roll back. Ten seconds of regret.
-                    const before = loadArchive();
-                    const res = persistArchiveSaving([archivePayload]);
+                    const res = persistArchiveSaving([archivePayload], [], archiveSnapshot);
+                    const before = res.before;
                     if (res.ok === false) { setResultsAction('save', false); return; } // persistArchive already explained; the review closed, so Save re-arms for a retry
                     let rearm = null;
                     archToast((archivePayload.stationDisplay || 'Earnings') + ' earnings ' + (res.updated ? 'updated' : 'saved'), () => {
@@ -17356,7 +17388,7 @@ SLOT|Special Lve others`;
                 // review so the preview reflects exactly what will be filed.
                 const openSaveReview = (station) => {
                     const effective = (station != null) ? Object.assign({}, archivePayload, { stationDisplay: station }) : archivePayload;
-                    openSaveReviewPanel(content, [effective], () => doSave(station));
+                    openSaveReviewPanel(content, [effective], (_, snapshot) => doSave(station, snapshot));
                 };
                 if (ab) ab.onclick = () => {
                     if (ab.disabled || ab.dataset.done) return;
@@ -17400,6 +17432,19 @@ SLOT|Special Lve others`;
                 const a = JSON.parse(localStorage.getItem(ARCHIVE_KEY));
                 return Array.isArray(a) ? a : [];
             } catch (e) { return []; }
+        }
+        // Never treat unreadable earnings as an empty archive when changing it.
+        function loadArchiveForChange(readErrorMessage) {
+            try {
+                const raw = localStorage.getItem(ARCHIVE_KEY);
+                if (raw === null) return [];
+                const data = JSON.parse(raw);
+                if (!Array.isArray(data)) throw new Error('Invalid earnings storage');
+                return data;
+            } catch (e) {
+                appAlert(readErrorMessage || "Couldn't read saved earnings. No change was made. Check device storage and try again.");
+                return null;
+            }
         }
         function persistArchive(arr) {
             // v1.29.0: a refused write must not pass silently — the crew is
@@ -17476,9 +17521,15 @@ SLOT|Special Lve others`;
             try { return JSON.stringify([localStorage.getItem('crewAssist.dutyDays'), localStorage.getItem('crewAssist.allFlights')]); }
             catch (e) { return null; }
         }
-        function persistArchiveSaving(payloads, removeIndices) {
+        function persistArchiveSaving(payloads, removeIndices, expectedSnapshot) {
+            const before = loadArchiveForChange();
+            if (before === null) return { fresh: 0, updated: 0, ok: false };
+            if (expectedSnapshot != null && JSON.stringify(before) !== expectedSnapshot) {
+                appAlert('Saved earnings changed since this review. Please review them again before saving.');
+                return { fresh: 0, updated: 0, ok: false };
+            }
             const remove = new Set(removeIndices || []);
-            const arr = loadArchive().filter((_, i) => !remove.has(i));
+            const arr = before.filter((_, i) => !remove.has(i));
             let updated = 0, fresh = 0;
             const firstBySignature = new Map();
             arr.forEach((entry, i) => { const key = archiveSignature(entry); if (!firstBySignature.has(key)) firstBySignature.set(key, i); });
@@ -17489,14 +17540,14 @@ SLOT|Special Lve others`;
                 else { firstBySignature.set(key, arr.length); arr.push(p); fresh++; }
             });
             const ok = persistArchive(arr);
-            return { fresh: fresh, updated: updated, ok: ok };
+            return { fresh: fresh, updated: updated, ok: ok, before: before };
         }
         // v1.30.0: what a save WILL do, without doing it — the read-only
         // sibling of persistArchiveSaving. Same signature match: NEW appends,
         // UPDATED overwrites (amount moved), NO CHANGE is an identical
         // re-save (owner ruling: its own tag, never lumped in with updates).
-        function archiveSavePreview(payloads) {
-            const arr = loadArchive(), firstBySignature = new Map();
+        function archiveSavePreview(payloads, archive) {
+            const arr = archive || loadArchive(), firstBySignature = new Map();
             arr.forEach((entry) => { const key = archiveSignature(entry); if (!firstBySignature.has(key)) firstBySignature.set(key, entry); });
             return (payloads || []).filter(Boolean).map((p) => {
                 const old = firstBySignature.get(archiveSignature(p));
@@ -18038,7 +18089,8 @@ SLOT|Special Lve others`;
             const list = archEl('ca-arch-list');
             const btn = list && list.querySelector('.ca-arch-amt[data-amt="' + id + '"]');
             if (!btn || btn.dataset.editing === '1') return;
-            const es = loadArchive();
+            const es = loadArchiveForChange();
+            if (es === null) return;
             const e = es.find((x) => String(x.id) === String(id));
             if (!e) return;
             btn.dataset.editing = '1';
@@ -18259,10 +18311,11 @@ SLOT|Special Lve others`;
             }
         }
         function archDeleteOne(id) {
-            const all = loadArchive(); const removed = all.filter((x) => x.id === id);
+            const all = loadArchiveForChange(); if (all === null) return;
+            const removed = all.filter((x) => x.id === id);
             if (!removed.length) return;
             if (!persistArchive(all.filter((x) => x.id !== id))) return;
-            archToast('Deleted ' + (archRoute(removed[0]) || 'entry'), () => { if (!persistArchive(loadArchive().concat(removed))) return false; renderArch(); });
+            archToast('Deleted ' + (archRoute(removed[0]) || 'entry'), () => { const current = loadArchiveForChange(); if (current === null || !persistArchive(current.concat(removed))) return false; renderArch(); });
             renderArch();
         }
         function openArchSub(html, title, subtitle) {
@@ -19717,7 +19770,8 @@ SLOT|Special Lve others`;
             const btn = archEl('ca-arch-exp-btn');
             const val = archEl('ca-arch-exp-val');
             if (!btn || !val || btn.dataset.editing === '1') return;
-            const es = loadArchive();
+            const es = loadArchiveForChange();
+            if (es === null) return;
             const e = es.find((x) => String(x.id) === String(id));
             if (!e) return;
             btn.dataset.editing = '1';
@@ -19935,7 +19989,8 @@ SLOT|Special Lve others`;
             }
         }
         function restoreEarningsJson(arr) {
-            const existing = loadArchive();
+            const existing = loadArchiveForChange();
+            if (existing === null) return;
             const have = {}; existing.forEach((e) => { have[archKey(e.stationDisplay, e.sectorDate, e.amount)] = 1; });
             const readable = []; const seen = {}; let dup = 0;
             arr.forEach((raw) => { const e = archNormalize(raw); if (!e) return; readable.push(e); const k = archKey(e.stationDisplay, e.sectorDate, e.amount); if (have[k] || seen[k]) dup++; else seen[k] = 1; });
@@ -19949,9 +20004,10 @@ SLOT|Special Lve others`;
             appConfirm('Earnings file — ' + readable.length + ' readable · ' + formatMoney(sum) + ' · ' + dup + ' duplicate' + (dup === 1 ? '' : 's') + '.' + skippedText + ' Import ' + fresh.length + ' new?').then((ok) => {
                 if (!ok) return;
                 const imported = fresh.slice();
-                if (!persistArchive(loadArchive().concat(imported))) return;
+                const current = loadArchiveForChange();
+                if (current === null || !persistArchive(current.concat(imported))) return;
                 closeSettings();
-                archToast('Imported ' + imported.length + ' entries', () => { const ids = {}; imported.forEach((x) => { ids[x.id] = 1; }); if (!persistArchive(loadArchive().filter((x) => !ids[x.id]))) return false; renderArch(); });
+                archToast('Imported ' + imported.length + ' entries', () => { const ids = {}; imported.forEach((x) => { ids[x.id] = 1; }); const current = loadArchiveForChange(); if (current === null || !persistArchive(current.filter((x) => !ids[x.id]))) return false; renderArch(); });
                 renderArch();
             });
         }
@@ -19980,7 +20036,15 @@ SLOT|Special Lve others`;
             exportFile(blob, filename).then((res) => { if (res) archToast('Exported ' + res, null); });
         }
         function archDoExport(kind) {
-            const data = archFiltered(); const suf = archScopeSuffix();
+            const archive = loadArchiveForChange("Couldn't read saved earnings. No earnings file was exported. Check device storage and try again.");
+            if (archive === null) return;
+            // Scope, filename and entries must all use the same checked snapshot.
+            const previousContext = archRenderContext;
+            let data, suf;
+            try {
+                archRenderContext = Object.assign({}, previousContext || {}, { all: archive });
+                data = archFiltered(); suf = archScopeSuffix();
+            } finally { archRenderContext = previousContext; }
             if (kind === 'json') {
                 // v1.41.0: this is an EXTRACT of the current filter, not the
                 // device backup — it no longer stamps lastBackupAt. Only the
@@ -20045,12 +20109,14 @@ SLOT|Special Lve others`;
             appConfirm('Delete ' + ((q || archState.scope !== 'all') ? vis.length + ' shown entr' : 'all ' + vis.length + ' entr') + (vis.length === 1 ? 'y' : 'ies') + '? This can be undone.').then((ok) => {
                 if (!ok) return;
                 const ids = {}; vis.forEach((e) => { ids[e.id] = 1; });
-                const removed = loadArchive().filter((x) => ids[x.id]);
-                if (!persistArchive(loadArchive().filter((x) => !ids[x.id]))) return;
+                const current = loadArchiveForChange();
+                if (current === null) return;
+                const removed = current.filter((x) => ids[x.id]);
+                if (!persistArchive(current.filter((x) => !ids[x.id]))) return;
                 // v1.34.2: the whole-archive delete is the biggest action
                 // there is — it holds its Undo for the full ten seconds, the
                 // E1 window a whole-roster save gets.
-                archToast('Deleted ' + removed.length + ' entr' + (removed.length === 1 ? 'y' : 'ies'), () => { if (!persistArchive(loadArchive().concat(removed))) return false; renderArch(); }, 10000);
+                archToast('Deleted ' + removed.length + ' entr' + (removed.length === 1 ? 'y' : 'ies'), () => { const current = loadArchiveForChange(); if (current === null || !persistArchive(current.concat(removed))) return false; renderArch(); }, 10000);
                 renderArch();
             });
         }

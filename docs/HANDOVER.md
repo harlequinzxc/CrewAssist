@@ -42,6 +42,56 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Calculator separation preparation:** The effective calculator inputs,
+outputs and rate-restoration contract are mapped in `SEPARATION_PLAN.md`.
+`calculator-parity.test.js` fixes a pre-extraction baseline for 12 full result
+cases and checks rate restoration even when the core throws. Full regression
+passed 49/49 suites. This is a test/documentation-only round: no calculator,
+formula, app version or UI change, and no new browser smoke was required.
+The main calculator remains coupled and has not been extracted.
+
+**v1.72.22 — earnings export read safety:** Earnings-only JSON/CSV export
+previously could offer an empty or incomplete file after a transient archive
+read failure, without changing the saved archive itself. Export now refuses
+unreadable or invalid storage and warns, and derives its filter and filename
+from one checked snapshot. Focused jsdom 20/20 and Chromium cases passed;
+full regression 48/48, browser smoke 602/602, offline and upgrade checks
+passed. No physical-device file delivery was tested.
+
+**Backup export read audit:** All 13 backup keys were individually subjected
+to transient read errors in isolated jsdom and Chromium fixtures. Export was
+refused with a warning and no partial file or timestamp update; existing
+fixture data remained unchanged. The jsdom checks passed 42/42, Chromium
+checked all keys, and the existing 12 restore rollback cases passed. Normal
+export and absent-key controls passed. This does not verify a real phone's
+share or file delivery, nor does it establish that every possible corruption
+can be repaired. No app change was needed.
+
+**v1.72.21 — earnings read safety:** A transient read exception previously
+could replace existing earnings with only the newly saved entry. Mutating
+paths now distinguish an absent archive from an unreadable or invalid one;
+review and confirmation use checked snapshots, and save Undo captures the
+actual pre-save archive. Normal display fallback remains unchanged; these
+checks are not a cross-tab storage transaction and cannot recover prior loss.
+The focused jsdom suite passed 26/26, Chromium read-failure checks passed,
+full regression passed 46/46 and smoke passed 602/602 on isolated rerun. The
+first smoke timed out reversing an emulated reduced-motion setting; this was
+not reproduced on rerun. Offline service-worker and upgrade checks passed.
+
+**v1.72.20 — roster read safety:** A transient read failure or malformed
+roster store previously fell back to an empty object and an import could
+overwrite other saved months without warning. Import now preserves the
+unreadable store and marks the import incomplete; the background upcoming
+flight sweep also refrains from writing after an unreadable store. Independent
+sibling writes can still succeed; this is not an atomic roster transaction.
+Read-only views retain their existing guarded fallback. Affected cases passed
+93/93 focused jsdom checks and 18 Chromium read/write scenarios plus sweep and
+review checks. Full regression 45/45 and browser smoke 602/602 on rerun; the
+first smoke had 601/602 because its touch landed on the veil while the photo
+was still sliding in. The smoke now waits for the photo to be hit-testable,
+without changing the app's gesture behaviour or the drag assertion. Real
+service-worker offline and synthetic upgrade tests passed.
+
 **Separation reassessment:** Formatting, parsing, pure bracket lookup and roster grouping/signatures now live in immutable offline scripts. `docs/SEPARATION_PLAN.md` records why the DOM-coupled calculation core, storage transactions, focus stack, calculator renderer, tours and menu notifications remain together, and the tests needed before any future move. The entire app has not been made pure or separated.
 
 **v1.72.19 — roster and matching separation:** `rosterChainTrips` and `archiveSignature` moved unchanged into immutable, precached `roster-matching-v1.js`. Roster calculations, local-day grouping, save-review choices, snapshot guards and storage writes remain unchanged. Checks: 40/40 regression suites, 602/602 browser smoke on rerun, and real-worker offline reload passed. The initial concurrent smoke timed out on the tour invitation; the unchanged isolated rerun passed.
@@ -1573,3 +1623,80 @@ use the guarded fixture server; all five passed (the lightbox stress again
 passed 20/20). The full regression battery passed 43/43 after this change.
 The style snapshot was generated successfully; no before/after visual comparison
 was requested or claimed. No app behaviour changed.
+
+**Browser runner shutdown safety (test-only):** the main smoke runner now waits
+for its server to exit before returning, and fails if shutdown hangs or cannot
+be initiated. Its 11 focused lifecycle scenarios passed. The fixture-server
+lifecycle checks use independent ephemeral ports rather than reusing 8799; the
+three scenarios passed twice. A real smoke run passed 602/602 after an earlier
+601/602 photo-drag failure; the latter remains under investigation.
+
+**Photo-drag diagnostics follow-up (test-only):** the last-dish drag assertion
+failed again in a full run (601/602). A focused 20-sequence test including the
+original sideways swipe with vertical drift passed; the full smoke passed
+602/602 with diagnostics installed. The full check now records touch delivery,
+hit target, image rectangle and pending gesture state on failure. Root cause
+remains unknown; no gesture threshold or production behaviour was changed.
+
+**Photo gesture prelude (test-only):** added an optional focused run that
+recreates pinch, quick veil tap, spring-back and dismissal before the final
+rail swipe, approximating the full smoke's preceding gesture sequence. Ten of
+ten controlled Chromium iterations passed. A further full smoke with failure
+diagnostics also passed 602/602, so the intermittent failure remains unexplained;
+no production change or relaxation of its assertion was made.
+
+**Focused fixture shutdown timeout (test-only):** standalone browser fixture
+shutdown now fails and escalates to SIGKILL if its server does not exit, rather
+than hanging indefinitely. Lifecycle tests include a stopped-process case on
+Unix; the photo-export browser workflow passed 71/71. No app code changed.
+
+**Final-tour position investigation (unresolved):** the focused positioning
+check intermittently reported the final Settings section below the viewport
+after a scripted, non-user scroll reset. Failure diagnostics recorded the
+scroll container at zero with no pointer/touch/wheel events. Several subsequent
+runs passed, including instrumented runs, so neither an app defect nor a test
+race is established. The test now records geometry, scroll ancestry and user
+events on failure without changing the app or weakening the assertion. The
+final step and deliberate-user-scroll protections still need further focused
+investigation and real-phone verification.
+
+A later instrumented tour investigation produced three passes, then Chromium
+failed to launch on the fourth attempt; no additional tour-position evidence
+was captured. This is separate from the offscreen assertion and its cause is
+also unconfirmed. Do not interpret that interrupted batch as all passing.
+
+**Final-tour test timing follow-up (test-only):** instrumentation captured one
+failure with both repair calls completed at approximately 3111 ms and the
+test forcing scroll to zero later at 3264 ms, outside the bounded repair
+window. The focused test now schedules the simulated layout shift and user
+gesture in-page when step eight appears, before the repair timers, and waits
+for both actual target and ring to fit. Five repetitions passed; a temporary
+negative control with repair disabled failed as intended. This explains the
+captured test failure, not every possible device issue. No app code changed;
+real-phone verification remains outstanding.
+
+**Photo-rail focused context (test-only):** the lightbox stress check can now
+open a controlled saved-menu viewer at the same 375px viewport as the full
+smoke, with the preceding pinch/drag gestures. Ten of ten iterations passed,
+and two subsequent full smoke runs passed 602/602. The earlier intermittent
+photo-drag failures remain unexplained: no failure has occurred while the new
+full-smoke event diagnostics were active. Do not claim a production fix or
+real-device/live-photo verification.
+
+**Backup rollback fault matrix (test-only):** injected one thrown or silent
+write/deletion failure at every backup key, verifying prior backup values and
+unrelated storage survived rollback: 106/106 jsdom checks passed. A Chromium
+check covered the profile, earnings and roster cases (12/12). The full
+regression battery passed 44/44. These tests cover single failures, not atomic
+storage or all physical-device failure modes; existing persistent-failure and
+recovery-export tests remain important. No production code changed.
+
+**Roster storage refusal matrix (test-only):** injected thrown and silent
+failures into each of the three roster stores. The suite verifies the refused
+store and saved earnings remain unchanged, other successful writes may remain,
+the warning is visible, and the real summary-to-review handoff offers no
+removals after a failed roster write. A complete control still offers an
+unchecked removal. Focused jsdom checks passed 43/43, roster reconciliation
+25/25, storage failures 41/41, and Chromium covered all six refusal cases and
+incomplete review. This does not make the three writes atomic or cover every
+device failure. No production code changed.
