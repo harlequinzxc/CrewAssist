@@ -422,3 +422,7 @@ gestures and saved-menu viewer. These are Chromium fixtures, not phone tests.
 focus, Escape and the What’s New handoff in Chromium.
 `CA_SUPPRESS_PROMPT_ESCAPE=1` is a deliberately failing negative control.
 The focused test does not reproduce the long-smoke prelude or prove phone use.
+
+`node tests/smoke/motion-emulation-stress.js` checks Chromium media-query
+transitions and explicit overrides. `CA_DISABLE_MOTION_UPDATES=1` is a
+deliberately failing negative control. It does not test a real device OS.

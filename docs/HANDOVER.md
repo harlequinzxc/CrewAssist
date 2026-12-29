@@ -42,6 +42,12 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Motion emulation follow-up:** A focused Chromium check passed 23/23
+media-query transitions and stored overrides. `CA_DISABLE_MOTION_UPDATES=1`
+failed as expected when the app update was deliberately disabled. The
+earlier long-smoke timeout remains unexplained; this is emulated browser
+behavior, not proof of physical-device OS settings. No production change.
+
 **Tour invitation Escape follow-up:** Ten isolated Chromium boot/invitation
 sequences passed the real Tab/Tab/Escape path and What’s New handoff. The
 `CA_SUPPRESS_PROMPT_ESCAPE=1` negative control failed when Escape delivery
