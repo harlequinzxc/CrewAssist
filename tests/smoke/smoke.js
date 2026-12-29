@@ -2528,26 +2528,33 @@ async function calcCard(page, { type, t1, t2, lma }) {
             localStorage.setItem('crewAssist.profile', JSON.stringify({ name: 'Smoke', gender: 'Male', rank: 'FS' }));
             const k1e = ent('k1', ahead, 696.91); k1e.endAt = Date.now() + 6 * 3600 * 1000;   // midnight wall: Remaining to earn, never Month complete
             localStorage.setItem('crewAssist.archive', JSON.stringify([ent('k0', past, 300), k1e]));
+            // Observe before opening so a delayed test process cannot miss an
+            // entire roll between a fixed sleep and the subsequent sample.
+            const ctx = document.getElementById('ca-arch-m-ctx');
+            window.__milestoneRollTrace = [];
+            window.__milestoneRollObserver = new MutationObserver(() => {
+                const cells = ctx.querySelectorAll('.ca-rollc');
+                if (cells.length) window.__milestoneRollTrace.push({ cells: cells.length, wraps: ctx.querySelectorAll('.ca-rollwrap').length, icon: !!ctx.querySelector('i[data-lucide=\"target\"]'), directCells: Array.from(ctx.children).filter(c => c.classList.contains('ca-rollc')).length });
+            });
+            window.__milestoneRollObserver.observe(ctx, { childList: true, subtree: true });
             showArchiveOverlay();
         });
         await page.waitForSelector('#ca-arch-backdrop:not(.hidden)', { timeout: 8000 });
         await page.mouse.move(2, 2);
-        // v1.45.59 (owner report) + v1.48.0: the open roll waits out the
-        // glide (~360ms) — read at ~460ms, mid-roll on the Remaining-to-earn
-        // line: the digits ride ONE wrapper run beside the mounted icon; the
-        // flex cell can never gap its characters, and the icon never leaves
-        await sleep(460);
+        // Require an observed roll and the same wrapper/icon invariants. An
+        // absent animation or a bad observed structure still fails the check.
+        try { await page.waitForFunction(() => window.__milestoneRollTrace.length > 0, { timeout: 8000 }); } catch (e) { /* report missing roll below */ }
+        // Wait for the actual end of the roll before checking settled text;
+        // do not assume the compositor and test runner share a wall clock.
+        await page.waitForFunction(() => !document.getElementById('ca-arch-m-ctx').querySelector('.ca-rollc'), { timeout: 8000 });
         const rollDiagnostic = await page.evaluate(() => {
-            const ctx = document.getElementById('ca-arch-m-ctx');
-            if (!ctx) return { missing: true };
-            const cells = ctx.querySelectorAll('.ca-rollc'), wraps = ctx.querySelectorAll('.ca-rollwrap');
-            return { cells: cells.length, wraps: wraps.length, icon: !!ctx.querySelector('i[data-lucide=\"target\"]'), directCells: Array.from(ctx.children).filter((c) => String(c.className).indexOf('ca-rollc') >= 0).length, visibility: document.visibilityState };
+            window.__milestoneRollObserver.disconnect();
+            const trace = window.__milestoneRollTrace.slice();
+            delete window.__milestoneRollObserver; delete window.__milestoneRollTrace;
+            return trace;
         });
-        const rollOk = rollDiagnostic.cells > 0 && rollDiagnostic.wraps >= 1 && rollDiagnostic.icon && !rollDiagnostic.directCells;
+        const rollOk = rollDiagnostic.length > 0 && rollDiagnostic.every(x => x.cells > 0 && x.wraps >= 1 && x.icon && !x.directCells);
         ok(rollOk, 'v1.45.59 (owner report): the milestone line rolls its digits inside ONE wrapper — the icon stays mounted, no cell is a direct flex child (no mid-roll spacing)' + (rollOk ? '' : ' (diagnostic ' + JSON.stringify(rollDiagnostic) + ')'));
-        // v1.45.57 hotfix: the ctx cell rolls on the open — the icon/shape
-        // read waits out the settle; the text reads ride the truth
-        await sleep(1000);
         const milestone17 = await page.evaluate(() => {
             const label = document.getElementById('ca-arch-m-ctx-label');
             const ctx = document.getElementById('ca-arch-m-ctx');

@@ -1,16 +1,16 @@
 # CrewAssist behaviour tests
 
-A small jsdom suite that boots the **real `index.html`** in a fake browser and drives it the way a person would: tapping buttons, typing into fields, answering dialogs, faking flight fetches. No build step, no browser, no network. Runs in ~25 seconds.
+The jsdom suites boot the **real `index.html`** and exercise its behavior; the separate smoke rig uses Chromium. Full runs can take several minutes. See `docs/GETTING_STARTED.md` for setup and current caveats.
 
 ## Run it
 
 ```bash
 cd tests
-npm install        # once; installs the pinned jsdom (see package.json)
+npm ci             # installs exact versions from package-lock.json
 npm test           # or: node run-all.js
 ```
 
-`node_modules/` and the lockfile are git-ignored (repo convention) — the pinned version lives in `tests/package.json`. If jsdom ever needs bumping, bump it deliberately and re-run everything.
+`node_modules/` is ignored; `tests/package-lock.json` and `tests/smoke/package-lock.json` are committed. Use `npm ci` in each directory for the recorded dependency tree. Update the appropriate manifest and lockfile deliberately, then rerun the relevant tests. A lockfile does not guarantee identical behavior across operating systems or Node versions.
 
 ## What each suite covers
 

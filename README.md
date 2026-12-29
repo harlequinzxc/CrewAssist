@@ -4,7 +4,8 @@ An **unofficial** Progressive Web App for Singapore Airlines (SIA) cabin crew: a
 
 ## Docs
 
-- [`docs/HANDOVER.md`](docs/HANDOVER.md) — next-agent instructions; start with its **Cold start** section
+- [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) — concise current maintainer orientation, setup and known limitations
+- [`docs/HANDOVER.md`](docs/HANDOVER.md) — detailed handover and project history
 - [`docs/STANDING_RULES.md`](docs/STANDING_RULES.md) — universal agent conduct: scope, safety, quality bars, verification, reporting
 - [`docs/UI_UX_DISCIPLINE.md`](docs/UI_UX_DISCIPLINE.md) — the binding UI rules: typography rungs, colour tokens, spacing, motion
 - [`docs/REPO_RULES.md`](docs/REPO_RULES.md) — how work lands: branch strategy, safe commands, build/test/release mechanics
@@ -51,7 +52,7 @@ Important profile, rates and earnings changes report storage failures rather tha
 - `api/sq.js` — JSON proxy to SQ `POST …/api/getcabin` and `…/api/menu` (avoids CORS / WAF issues).
 - `icons/` — transparent dart for in-app (`logo-192.png`, `logo-512.png`); navy + gold PWA icons (`app-icon-180/192/512.png`).
 - `docs/` — all written matter: `LOGIC.md` (formulas), `HANDOVER.md` (agent handoff), `STANDING_RULES.md` (universal agent conduct), `UI_UX_DISCIPLINE.md` (binding UI rules), `REPO_RULES.md` (branch/commit/test/ship mechanics), `API_REFERENCE.md` (SQ API), `FEATURE_TOUR.md` (the spotlight tour contract), `LMA_RATE_SHEETS.md` (the yearly meal sheets), `_reference_rosters/` (the owner's real roster/menu PDFs the regression suite reads), and the full Staff Members' Agreement PDFs (CA 057/2022, CA 058/2025) plus `ROSTER_CODES.pdf` — Clauses 34–36 are the ones this app implements.
-- `tests/` — the jsdom behaviour suite plus `tests/smoke/`, the real-Chromium browser rig (`cd tests && npm install && npm test`; see `tests/README.md`).
+- `tests/` — the jsdom behaviour suite plus `tests/smoke/`, the real-Chromium browser rig (`cd tests && npm ci && npm test`; see `tests/README.md`).
 - `README.md` — this overview.
 
 ## Maintenance
@@ -75,4 +76,4 @@ Install as a PWA from the phone browser. What changed and when: the in-app chang
 
 ## Tests
 
-`tests/` holds the jsdom behaviour suite — it boots the real `index.html` in a fake browser and asserts the feature contracts. `tests/smoke/` is the real-browser layer — it boots the app in actual Chromium and checks boot health, release stamps, What's New and the headline calculation semantics. Run: `cd tests && npm install && npm test` for the suite, `cd tests/smoke && npm install && node run.js` for the smoke. Suite and assert counts are not recorded here — the run-all summary is the live source of truth. The real-roster regression tests read every PDF in `docs/_reference_rosters/`, so a fresh clone runs the full suite out of the box. New features bring their test block; intentional behaviour changes update the matching block in the same sitting. Details and conventions: [`tests/README.md`](tests/README.md).
+`tests/` holds the jsdom behaviour suite — it boots the real `index.html` in a fake browser and asserts the feature contracts. `tests/smoke/` is the real-browser layer — it boots the app in actual Chromium and checks boot health, release stamps, What's New and the headline calculation semantics. Run: `cd tests && npm ci && npm test` for the suite, `cd tests/smoke && npm ci && node run.js` for the smoke. Suite and assert counts are not recorded here — the run-all summary is the live source of truth. The real-roster regression tests read every PDF in `docs/_reference_rosters/`, so a fresh clone runs the full suite out of the box. New features bring their test block; intentional behaviour changes update the matching block in the same sitting. Details and conventions: [`tests/README.md`](tests/README.md).

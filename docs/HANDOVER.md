@@ -12,7 +12,21 @@
 
 ---
 
+## Maintenance validation — locked installs and smoke timing
+
+The test and smoke npm dependency trees are locked; clean `npm ci` installs,
+52/52 regression suites, a 602/602 Chromium workflow and the real-worker offline
+and synthetic upgrade checks passed. The milestone roll check now observes the
+animation from before opening through settlement instead of taking one fixed-time
+sample; it still requires an observed roll and its wrapper/icon invariants.
+A subsequent full smoke run passed that check but was 601/602 because chart
+focus positioned the chart above the viewport. That intermittent failure remains
+open; the earlier focused chart diagnostic passing does not establish a cause or
+fix. No app behavior, data format, rates or formulas were changed in this round.
+
 ## Cold start — the 60-second version
+
+For the concise current entry point, setup and known gaps, start with [`GETTING_STARTED.md`](GETTING_STARTED.md). Historical entries below are records, not necessarily current instructions.
 
 **CrewAssist** is a PWA chat assistant for Singapore Airlines cabin crew: a COP/IFA/LMA allowance calculator, roster-PDF import, an Earnings page, live inflight menus + a print sheet, and a guided feature tour. Most application code remains in `index.html`; six local versioned helper scripts load alongside it. There is no runtime build step. The owner is SQ crew; every change ships to their phone as an installed PWA.
 
@@ -22,7 +36,7 @@ Where everything lives:
 
 | Question | Answer |
 |---|---|
-| UI + engine + CSS | `index.html`, `tw.css` and five versioned local helper scripts; see `docs/SEPARATION_PLAN.md` for load order and contracts |
+| UI + engine + CSS | `index.html`, `tw.css` and six versioned local helper scripts; see `docs/SEPARATION_PLAN.md` for load order and contracts |
 | Formulas / behaviour rules | `docs/LOGIC.md` |
 | SQ menu API quirks | `docs/API_REFERENCE.md` |
 | Design log, version history, traps, ship checklist | this file |
