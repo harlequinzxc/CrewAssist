@@ -64,7 +64,8 @@ the coupled areas explicitly left in place are future work, not extracted code.
   it depends on the current local date and is tied to routing and prefill.
 - **Calculation:** `allowance-brackets-v1.js` contains the unchanged pure
   bracket lookup. The complete IFA/LMA calculation has **not** been separated:
-  `computeCardResultsCore` reads DOM controls, global profile and current rate
+  `ifa-rank-v1.js` also contains the unchanged rank/first-solo decision with
+  the profile passed explicitly. `computeCardResultsCore` reads DOM controls, global profile and current rate
   engine, while `computeCardResults` temporarily swaps dated rates and restores
   them in a `finally` block. Splitting that core safely requires first defining
   an explicit input snapshot and comparing complete result/detail/archive
@@ -100,7 +101,8 @@ release; do not retire helper URLs without further compatibility review.
 These are **classic scripts**, not modules. Their named functions are available
 in the page's global script scope; the main inline app calls them directly.
 `index.html` loads them in this order before the main app: date formatting,
-display formatting, input parsing, bracket lookup, roster matching. They have
+display formatting, input parsing, bracket lookup, roster matching, and rank
+selection. They have
 no dependency on another extracted script. Preserve the document order and
 function names when changing integration. The source functions themselves are
 intentionally not re-annotated: versioned URLs are immutable even for comment
@@ -113,6 +115,7 @@ edits, because installed older pages may continue to reference them.
 | `input-parsing-v1.js`: `parseDuration`, `parseHmToMinutes`, `normSqFlight` | Duration accepts compact or colon-separated hour/minute digits, rejects minute values above 59 and zero duration, and returns decimal hours or `null`. `parseHmToMinutes` requires a colon but **does not range-check** the hour or minute fields; it returns minutes or `null`. Flight normalization returns the extracted digits or `''`; do not silently tighten these legacy contracts during a move. | `tests/input-parsing.test.js` and typed-command/browser workflows. |
 | `allowance-brackets-v1.js`: `getBracketMultiplier` | Copies and sorts the supplied brackets by `maxHours`, treats null maxima as open-ended, and picks the first inclusive upper bound; returns numeric multiplier or `1` if no bracket matches. This lookup is not the complete calculation engine. | `tests/allowance-brackets.test.js`, existing rate/allowance regression and browser calculations. |
 | `roster-matching-v1.js`: `rosterChainTrips`, `archiveSignature` | Groups the supplied sectors in their supplied order, may merge qualifying same-day turnarounds up to four sectors, and returns trip objects with validity/reasons and per-visit stations. It uses the sector local date/time strings in `Date` calculations, not a timezone database. Signature joins month, sector date, flight type and station display with `|`; it is a comparison key, not a unique database identifier. | `tests/roster-matching.test.js`, roster real/PDF/reconcile/calendar suites, typed-transit suite. |
+| `ifa-rank-v1.js`: `ifaRankForProfile` | Takes the profile and flight date explicitly; preserves the existing local-date, 24-month junior tier and invalid-input behaviour. The wrapper still reads the current app profile. | `tests/ifa-rank-prototype.test.js`, calculator golden/roster cases and browser rank workflow. |
 
 ### Changing or adding a helper safely
 
@@ -214,3 +217,12 @@ roster-prefilled cards from the December 2026, January 2027 and February 2027
 reference PDFs. It exercises the real parser and prefill, but still compares
 two executions of the same DOM calculator and does not test a phone or every
 possible roster. It does not export or record the roster's personal data.
+
+### Rank decision separation
+
+The rank/first-solo decision has now been extracted unchanged into the
+immutable `ifa-rank-v1.js`; the existing wrapper supplies `appProfile`, keeping
+its original interface. The pre-extraction test-only oracle covers 2,002
+profile/date combinations and explicit boundary cases. The remaining IFA/LMA
+core is still DOM- and global-dependent; this small step is not a claim that
+its formulas or full input snapshot have been separated.

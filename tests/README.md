@@ -392,3 +392,7 @@ pure-engine correctness proof or a production snapshot API.
 `node tests/calculator-snapshot-rosters.test.js` checks snapshot round trips
 against three local reference roster PDFs. It runs the real parser and prefill,
 but both calculations still use the existing DOM engine.
+
+`node tests/ifa-rank-prototype.test.js` compares the extracted rank decision
+and its existing app wrapper against the retained pre-move test prototype
+across 2,002 cases and explicit anniversary/leap-day boundaries.

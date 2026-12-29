@@ -42,6 +42,16 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.23 — rank decision separation:** The existing rank/first-solo date
+rule moved unchanged to the precached immutable `ifa-rank-v1.js`, taking a
+profile as an explicit argument; its original wrapper and all formulas remain.
+The independent pre-move prototype matched 2,002 cases plus boundary controls,
+12 golden calculator outputs and 17 real-roster card comparisons passed, and
+full regression passed 52/52. Browser rank workflow, offline install and
+synthetic upgrade passed; full smoke passed 602/602 on isolated rerun after
+an earlier unrelated invitation-teardown timeout. The main calculator remains
+inline. Physical phone/offline behaviour is not established by these tests.
+
 **Snapshot roster follow-up:** Seventeen roster-prefilled cards from three
 local reference months round-tripped through the test-only snapshot and
 matched full results. Focused snapshot and frozen-baseline tests passed 12/12
