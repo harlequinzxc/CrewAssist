@@ -417,3 +417,8 @@ The photo-rail stress check also asserts the intermediate sideways axis-lock
 pose. `CA_TEST_SKIP_AXIS_MOVE=1` deliberately omits the second move and must
 fail; `CA_TEST_GESTURE_PRELUDE=1 CA_TEST_MENU_CONTEXT=1` adds the preceding
 gestures and saved-menu viewer. These are Chromium fixtures, not phone tests.
+
+`node tests/smoke/tour-prompt-escape-stress.js` repeats invitation keyboard
+focus, Escape and the What’s New handoff in Chromium.
+`CA_SUPPRESS_PROMPT_ESCAPE=1` is a deliberately failing negative control.
+The focused test does not reproduce the long-smoke prelude or prove phone use.

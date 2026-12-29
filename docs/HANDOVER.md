@@ -42,6 +42,12 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Tour invitation Escape follow-up:** Ten isolated Chromium boot/invitation
+sequences passed the real Tab/Tab/Escape path and What’s New handoff. The
+`CA_SUPPRESS_PROMPT_ESCAPE=1` negative control failed when Escape delivery
+was deliberately blocked. The earlier long-smoke timeout remains unexplained;
+no production tour change or claim about real-device keyboard behavior.
+
 **Photo axis-lock follow-up:** The focused Chromium photo-rail test now checks
 the intermediate axis-lock pose and records pointer delivery on failure. Ten
 sequences with the preceding gestures and saved-menu viewer passed; the
