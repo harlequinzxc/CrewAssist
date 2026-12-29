@@ -412,3 +412,8 @@ physical-device issues.
 roll structure and settlement across isolated and induced-stall cases.
 `CA_DISABLE_MILESTONE_ROLL=1` is a deliberately failing negative control.
 This diagnostic does not establish the cause of the long-smoke failure.
+
+The photo-rail stress check also asserts the intermediate sideways axis-lock
+pose. `CA_TEST_SKIP_AXIS_MOVE=1` deliberately omits the second move and must
+fail; `CA_TEST_GESTURE_PRELUDE=1 CA_TEST_MENU_CONTEXT=1` adds the preceding
+gestures and saved-menu viewer. These are Chromium fixtures, not phone tests.

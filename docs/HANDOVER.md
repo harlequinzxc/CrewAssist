@@ -42,6 +42,13 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Photo axis-lock follow-up:** The focused Chromium photo-rail test now checks
+the intermediate axis-lock pose and records pointer delivery on failure. Ten
+sequences with the preceding gestures and saved-menu viewer passed; the
+`CA_TEST_SKIP_AXIS_MOVE=1` negative control failed as expected. This does not
+explain the earlier long-smoke failure or verify physical-phone gestures. No
+production change.
+
 **Milestone roll diagnostic:** A focused Chromium fixture observes actual
 DOM changes rather than relying only on the long smoke's fixed 460 ms sample.
 Eight of eight animations were observed with correct icon/wrapper structure,

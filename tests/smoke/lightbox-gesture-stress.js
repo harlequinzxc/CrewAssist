@@ -9,7 +9,8 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const prelude = process.env.CA_TEST_GESTURE_PRELUDE === '1';
 const menuContext = process.env.CA_TEST_MENU_CONTEXT === '1';
-const iterations = prelude ? 10 : 20;
+const negativeAxis = process.env.CA_TEST_SKIP_AXIS_MOVE === '1';
+const iterations = negativeAxis ? 1 : (prelude ? 10 : 20);
 const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 (async () => {
     const server = await startFixtureServer();
@@ -86,10 +87,19 @@ const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABA
                 return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
             }, png, gif);
             await sleep(300);
+            await page.evaluate(() => {
+                window.__axisEvents = [];
+                window.__axisObserver = e => window.__axisEvents.push({type:e.type,target:e.target && (e.target.id || e.target.tagName),x:e.clientX,y:e.clientY,pointerId:e.pointerId});
+                ['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>window.addEventListener(t,window.__axisObserver,true));
+            });
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...center, id: 7 }] });
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: center.x - 25, y: center.y + 3, id: 7 }] });
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: center.x - 100, y: center.y + 220, id: 7 }] });
+            if (!negativeAxis) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: center.x - 100, y: center.y + 220, id: 7 }] });
+            await sleep(200);
+            const axis = await page.evaluate(() => ({transform:document.getElementById('menu-lightbox-img').style.transform,events:window.__axisEvents}));
+            assert(/^translate\(-100px, 0px\) scale\(0\.95\)$/.test(axis.transform), `Iteration ${i+1}: axis lock pose ${JSON.stringify(axis)}`);
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            await page.evaluate(() => { ['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>window.removeEventListener(t,window.__axisObserver,true)); delete window.__axisObserver; delete window.__axisEvents; });
             await sleep(700);
             const before = await page.evaluate(({ x, y }) => {
                 const img = document.getElementById('menu-lightbox-img'), r = img.getBoundingClientRect();
@@ -107,7 +117,7 @@ const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABA
             await page.waitForFunction(() => document.getElementById('menu-lightbox').classList.contains('hidden'));
         }
         await cdp.detach();
-        console.log(`${iterations}/${iterations} controlled photo-rail swipe and end-resistance sequences passed${prelude ? ' with gesture prelude' : ''}${menuContext ? ' over saved menu viewer' : ''}`);
+        console.log(`${iterations}/${iterations} controlled axis-lock, photo-rail swipe and end-resistance sequences passed${prelude ? ' with gesture prelude' : ''}${menuContext ? ' over saved menu viewer' : ''}`);
     } finally {
         if (browser) await browser.close();
         await server.stop();
