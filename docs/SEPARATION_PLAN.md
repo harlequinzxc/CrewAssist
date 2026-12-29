@@ -6,10 +6,14 @@ Do not move formulas and change their rules in the same release. Each shipped
 script gets an immutable versioned URL and service-worker precache entry, so a
 cached older page cannot receive incompatible code under the same URL.
 
-## Inventory and extraction sequence
+## Original inventory and extraction sequence
+
+This is the original staged scope, not a promise to remove every function from
+`index.html`. All five stages were completed through the reassessment below;
+the coupled areas explicitly left in place are future work, not extracted code.
 
 1. **Formatting:** `formatLmaDay` is already in `lma-date-format-v1.js`.
-   Candidates `formatHoursHM`, `formatMoney` and `archWorkFmt` accept values
+   The extracted `formatHoursHM`, `formatMoney` and `archWorkFmt` accept values
    and return text, with no DOM or storage. Check the exact output for zero,
    rounding, negative, invalid and large values before moving them. Exercise
    calculator summaries, saved flights, charts and offline reopening.
@@ -90,3 +94,47 @@ available to older cached pages. Current service-worker tests cover installation
 and offline reload; a synthetic mixed-version upgrade browser fixture now checks an older cached
 shell upgrading and reopening offline. This does not cover every historical
 release; do not retire helper URLs without further compatibility review.
+
+## Helper reference for maintainers
+
+These are **classic scripts**, not modules. Their named functions are available
+in the page's global script scope; the main inline app calls them directly.
+`index.html` loads them in this order before the main app: date formatting,
+display formatting, input parsing, bracket lookup, roster matching. They have
+no dependency on another extracted script. Preserve the document order and
+function names when changing integration. The source functions themselves are
+intentionally not re-annotated: versioned URLs are immutable even for comment
+edits, because installed older pages may continue to reference them.
+
+| File and entry points | Input / output and important existing behaviour | Primary checks |
+|---|---|---|
+| `lma-date-format-v1.js`: `formatLmaDay` | A `Date` is read in the browser's **local** timezone and returned as `DD Mon YY`. It is a display helper, not a date parser or timezone converter. | `tests/lma-date-format.test.js`; saved-flight breakdown in `tests/smoke/lma-format-offline.js`. |
+| `display-format-v1.js`: `formatHoursHM`, `formatMoney`, `archWorkFmt` | Decimal hours round to minutes; money converts with `Number`, emits `$0.00` for non-finite values, and otherwise formats two decimals; work minutes round to whole minutes and omit a zero-minute suffix. Preserve existing coercion and negative-value behaviour rather than assuming these are validators. | `tests/display-format.test.js` and calculator/archive browser workflows. |
+| `input-parsing-v1.js`: `parseDuration`, `parseHmToMinutes`, `normSqFlight` | Duration accepts compact or colon-separated hour/minute digits, rejects minute values above 59 and zero duration, and returns decimal hours or `null`. `parseHmToMinutes` requires a colon but **does not range-check** the hour or minute fields; it returns minutes or `null`. Flight normalization returns the extracted digits or `''`; do not silently tighten these legacy contracts during a move. | `tests/input-parsing.test.js` and typed-command/browser workflows. |
+| `allowance-brackets-v1.js`: `getBracketMultiplier` | Copies and sorts the supplied brackets by `maxHours`, treats null maxima as open-ended, and picks the first inclusive upper bound; returns numeric multiplier or `1` if no bracket matches. This lookup is not the complete calculation engine. | `tests/allowance-brackets.test.js`, existing rate/allowance regression and browser calculations. |
+| `roster-matching-v1.js`: `rosterChainTrips`, `archiveSignature` | Groups the supplied sectors in their supplied order, may merge qualifying same-day turnarounds up to four sectors, and returns trip objects with validity/reasons and per-visit stations. It uses the sector local date/time strings in `Date` calculations, not a timezone database. Signature joins month, sector date, flight type and station display with `|`; it is a comparison key, not a unique database identifier. | `tests/roster-matching.test.js`, roster real/PDF/reconcile/calendar suites, typed-transit suite. |
+
+### Changing or adding a helper safely
+
+1. Preserve the existing versioned file. For a change, add a new versioned
+   filename and switch the current page to it; keep old assets available for
+   old pages. Treat this as an app change, including version/cache bumps.
+2. Update `sw.js` first-party `ASSETS`; installation uses `cache.addAll`, so a
+   missing required file prevents a complete shell install. Update the jsdom
+   loader `tests/_harness.js`, explicit routes in `tests/smoke/server.js`, and
+   the two standalone worker test servers when the new file is required. Keep
+   harness load order the same as `index.html` and use callback substitution
+   when embedding source (replacement strings interpret dollar sequences).
+3. Extend focused tests and real workflows before moving logic. Do not mix an
+   extraction with a change to allowance, validation or persistence rules.
+   Run the full suite and browser smoke after release stamps are updated, plus
+   `node tests/smoke/lma-format-offline.js` and
+   `node tests/smoke/cache-upgrade.js`. The latter models one synthetic upgrade;
+   it does not prove compatibility with every cached release.
+4. Check inline and external JavaScript syntax, the HTML size and
+   `openMenuPrinter` guards, `git diff --check`, and release documentation.
+   Check the remote branch before committing and pushing the completed step.
+
+For setup, install dependencies in both `tests` and `tests/smoke` as described
+in `tests/README.md`. Tests are not a substitute for checking live SQ photos,
+phone gallery save/share, or real screen-reader and device behaviour.

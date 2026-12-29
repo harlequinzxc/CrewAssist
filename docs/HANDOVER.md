@@ -14,7 +14,7 @@
 
 ## Cold start — the 60-second version
 
-**CrewAssist** is a single-file PWA chat assistant for Singapore Airlines cabin crew: a COP/IFA/LMA allowance calculator, roster-PDF import, an Earnings page, live inflight menus + a print sheet, and a guided feature tour — all inside `index.html`, no build step. The owner is SQ crew; every change ships to their phone as an installed PWA.
+**CrewAssist** is a PWA chat assistant for Singapore Airlines cabin crew: a COP/IFA/LMA allowance calculator, roster-PDF import, an Earnings page, live inflight menus + a print sheet, and a guided feature tour. Most application code remains in `index.html`; five local versioned helper scripts load alongside it. There is no runtime build step. The owner is SQ crew; every change ships to their phone as an installed PWA.
 
 The loop every round follows: **implement → extend the matching test block → bump `APP_VERSION` + `CACHE_NAME` together → `node tests/run-all.js` all green — AFTER the bump, never before: the release-stamp pins must validate the state that ships (1.45.8 ran it pre-bump and shipped four stale suites) → stamp README → HANDOVER → tests/README (one file at a time) → commit → push the session branch → owner reviews on the phone** (the onboarding stamp must read the new version — a mismatch means cache, not code).
 
@@ -22,7 +22,7 @@ Where everything lives:
 
 | Question | Answer |
 |---|---|
-| UI + engine + CSS | `index.html` (mainly one HTML file; 3 inline scripts plus Lucide and one local date formatter) |
+| UI + engine + CSS | `index.html`, `tw.css` and five versioned local helper scripts; see `docs/SEPARATION_PLAN.md` for load order and contracts |
 | Formulas / behaviour rules | `docs/LOGIC.md` |
 | SQ menu API quirks | `docs/API_REFERENCE.md` |
 | Design log, version history, traps, ship checklist | this file |

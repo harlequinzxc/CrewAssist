@@ -43,7 +43,8 @@ Important profile, rates and earnings changes report storage failures rather tha
 
 ## File Structure
 
-- `index.html` — UI, chat, calculators, roster import, calendar, earnings, menu overlay, printer, and all app logic.
+- `index.html` — UI and the main coordinators for chat, calculations, roster import, calendar, earnings, menus and printer; selected helpers are in the versioned scripts below.
+- `lma-date-format-v1.js`, `display-format-v1.js`, `input-parsing-v1.js`, `allowance-brackets-v1.js`, `roster-matching-v1.js` — versioned, precached helper scripts; their interfaces and safety boundaries are in `docs/SEPARATION_PLAN.md`.
 - `manifest.json` & `sw.js` — PWA install and cache.
 - `tw.css` & `tw.config.cjs` — the compiled Tailwind stylesheet and the config that rebuilds it (rebuild when class names change; the Tailwind CLI rides `tests/smoke/node_modules` because the repo root stays package-free by convention).
 - `rates.json` — the rates timeline: period snapshots of IFA modifiers and LMA region rates, newest last (fetched network-first).
