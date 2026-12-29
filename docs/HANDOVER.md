@@ -42,6 +42,12 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Roster consistency design note:** `ROSTER_STORAGE_SAFETY.md` describes the
+current non-atomic stores, the in-memory-only warning, possible marker,
+rollback and consolidated-format directions, and their crash/cross-tab/backup
+limitations. It is a proposal for review, not an implemented transaction or
+an approved migration. No app or storage change in this documentation round.
+
 **Roster partial-state retry:** The refusal matrix now retries each thrown or
 silently refused write from the actual partially updated state (no reseed),
 and checks all three stores agree for the imported month while the next
