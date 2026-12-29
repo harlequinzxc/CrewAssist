@@ -22,7 +22,7 @@ Where everything lives:
 
 | Question | Answer |
 |---|---|
-| UI + engine + CSS | `index.html` (one file; 4 `<script>` tags — 3 inline + 1 external lucide) |
+| UI + engine + CSS | `index.html` (mainly one HTML file; 3 inline scripts plus Lucide and one local date formatter) |
 | Formulas / behaviour rules | `docs/LOGIC.md` |
 | SQ menu API quirks | `docs/API_REFERENCE.md` |
 | Design log, version history, traps, ship checklist | this file |
@@ -41,6 +41,22 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 ---
 
 ## In-Progress / Known Gaps
+
+**Separation map:** `docs/SEPARATION_PLAN.md` inventories candidates, dependencies, workflow tests and per-release guardrails. It is a staged plan; shared UI, storage and the DOM-coupled calculation core are not automatically safe to move.
+
+**v1.72.15 — incremental maintenance:** The unchanged `formatLmaDay`
+implementation now lives in `lma-date-format-v1.js`, loaded before the app's
+inline scripts. The versioned URL is immutable to prevent an older cached app
+from receiving an incompatible helper. `sw.js` precaches it as part of the
+shell. The jsdom harness evaluates that actual file in document order; the
+browser server serves it separately. Unit and service-worker tests check output
+and offline caching, and `smoke/lma-format-offline.js` uses the real service
+worker, reloads offline and renders an LMA breakdown. No calculation formula,
+app interface or source-data rule changed. Checks: 36/36 regression suites,
+602/602 browser smoke, and the real-service-worker offline workflow passed.
+Census: `index.html` 1,643,183 bytes, three inline scripts and two external
+scripts, 755 named functions in the HTML; the formatter file has one.
+
 
 **v1.72.14 — partial-review completion:** Roster import now has separate
 animated Changes and Needs attention disclosures, with warnings initially open.
@@ -1293,7 +1309,7 @@ Regression: the full battery passed 23/23 suites and 4,388 assertions before the
   - **H-02 — File map `sw.js` row rewritten.** The old row implied Tailwind was a precache'd CDN dep; the row now enumerates the first-party shell (`./`, `index.html`, `manifest.json`, `tw.css`, `rates.json` + all six `icons/`) and the four real CDN deps (pdf.js, pdf.worker, lucide, Google Fonts CSS), and states the fact outright: **Tailwind is NOT a CDN dep** — it is the precached first-party `./tw.css`; no CSS compiler runs in the browser.
   - **H-03 — File map `app.html` row (NEW, inserted after the tests/ row).** Generated build artifact, not source; `node tests/smoke/build-app.js` produces it (with a local `tw.css`) for the real-Chromium smoke rig; gitignored (`tests/smoke/.gitignore`), not persisted across workspace restores — run the builder FIRST or the smoke server 404s 'nope'; its byte size is recorded every round in these entries.
   - **H-04 — File map `tw.css` + `tw.config.cjs` rows (NEW).** The ~39 kB compiled Tailwind stylesheet is first-party and precached, linked from `index.html` AFTER the inline `<style>` block (hotfix 19 — do not reorder), rebuilt with `tests/smoke/node_modules/.bin/tailwindcss -c tw.config.cjs -o tw.css --minify` from the repo root; the config sets `future: { hoverOnlyWhenSupported: true }` so hover utilities compile behind `@media (hover:hover)`; the CLI rides `tests/smoke/node_modules` so the repo root stays package-free. The smoke rig builds its OWN copy next to `app.html`.
-  - **H-05 a/b/c — three stale size/count literals refreshed.** Intro table: "one file, four inline scripts" → "one file; 4 `<script>` tags — 3 inline + 1 external lucide". Patching bullet: "~830 kB (14.2k lines) with four inline scripts" → "~1.06 MB (17.7k lines) with three inline scripts plus one external `<script src>` (lucide)". File map `index.html` row likewise. All three measurements verified exact before the apply.
+  - **H-05 a/b/c — three stale size/count literals refreshed.** Intro table: "one file, four inline scripts" → "one file; 4 `<script>` tags — 3 inline + 1 external lucide". Patching bullet: "~830 kB (14.2k lines) with four inline scripts" → "~1.06 MB (17.7k lines) with three inline scripts plus two external `<script src>` tags (lucide and the first-party date formatter)". File map `index.html` row likewise. All three measurements verified exact before the apply.
   - **H-08 — TEST-MAINT status labels.** The block header now reads "STATUS: 1 CLOSED (hardening committed) · 2 OPEN · 3 CLOSED in round 20. One task is still live — item 2."; item 1 carries [CLOSED — the hardening is committed, the read rides `send()`'s idle waits and the pin waits out the choice click (dev-ui.test.js:816); not fired since round 18], item 3 carries [CLOSED — round 20, 2026-10-10], item 2 carries [OPEN — the only live task in this block].
   - **H-09 — three "details below" cross-refs retitled.** Improvement #1's tail and improvement #2's tail now end "see the entry titled \"v1.43.0 round 18, improvement #2\"" / "\"…improvement #3\"", and the orphan line reads "Improvement #4 SHIPPED — see the entry titled \"v1.43.0 round 18, improvement #4\"." — no reader has to scan for the right "below" anymore.
   - **H-10 — NEW non-negotiable: "Keep history entries readable by tooling."** Wrap new entries at sentence boundaries, keep any single line under ~1,500 characters, split longer rounds into sub-bullets; one-line entries of 3,000–6,000 characters have already caused a chunked read to silently drop the v1.40.0 meal ruling (the 3,773-character transit-meals entry) and produce two wrong findings. Rendered markdown is identical either way. THIS entry is the first written under the rule.
