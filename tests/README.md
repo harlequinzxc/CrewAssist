@@ -314,3 +314,13 @@ historical release or of real phones.
 last dish, then drag past the end and check the 30% resistance. On failure it
 reports the preceding image geometry, hit target, caption and transform. It
 does not exercise live SQ photos, physical touchscreens or phone gallery saving.
+
+Eleven standalone browser workflows (tour positioning, salary chart, roster
+review, prefill accessibility, passport coverage, photo export, earnings
+history, calendar provenance, archive access, accessible controls and axe
+scans) use `smoke/fixture-server.js`. It rebuilds the browser fixture, waits
+for its own server, fails on a port conflict or unexpected server exit, and
+waits for shutdown. `fixture-server-safety.test.js` checks these lifecycle
+cases and uses port 8799, so do not run it alongside another smoke server.
+Some other focused scripts intentionally expect an already-running server;
+consult their headers rather than assuming this helper covers them all.

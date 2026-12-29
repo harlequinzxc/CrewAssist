@@ -1558,3 +1558,11 @@ A new focused Chromium check repeats the same two-dish swipe and end-resistance
 sequence 20 times and records geometry, hit target and transform on failure;
 20/20 passed. This is controlled imagery, not proof of physical-phone or live
 SQ-photo behaviour. No production gesture behaviour or test threshold changed.
+
+**Standalone browser test-server safety (test-only):** eleven focused
+workflows now rebuild their fixture, wait for their own IPC-ready server, fail
+on unexpected server loss, and wait for shutdown. The real lifecycle test
+checks port conflict, normal shutdown and unexpected termination. All eleven
+focused workflows passed after the final shutdown change; the axe workflow
+reported no automated violations in its 16 states. Other scripts that expect a
+manually started server are not covered by this helper. No app code changed.

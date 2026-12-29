@@ -1,3 +1,4 @@
+const { startFixtureServer } = require('./fixture-server');
 // Focused, isolated real-Chromium checks for the Earnings salary chart.
 // Run after build-app.js; the server and browser are always cleaned up.
 const { spawn } = require('child_process');
@@ -6,7 +7,7 @@ process.env.LD_LIBRARY_PATH = ['/tmp/chr-libs/lib', process.env.LD_LIBRARY_PATH]
 const chromium = require('@sparticuz/chromium').default;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
-    const server = spawn('node', [require.resolve('./server.js')], { stdio: 'ignore' });
+    const server = await startFixtureServer();
     let browser;
     try {
         browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: chromium.headless, defaultViewport: { width: 390, height: 844, hasTouch: true } });
@@ -135,6 +136,6 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         console.log('\n'+count+' passed, 0 failed');
     } finally {
         if (browser) await browser.close();
-        server.kill();
+        await server.stop();
     }
 })().catch(e => { console.error(e); process.exitCode=1; });

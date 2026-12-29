@@ -1,9 +1,10 @@
+const { startFixtureServer } = require('./fixture-server');
 // Real-Chromium plating-reference workflow with controlled menu and photo fixtures.
 const {spawn}=require('child_process');const fs=require('fs'),path=require('path');const puppeteer=require('puppeteer-core');
 const jpegFixture=fs.readFileSync(path.join(__dirname,'../fixtures/menu-photo-jpeg.jpg'));
 process.env.LD_LIBRARY_PATH=['/tmp/chr-libs/lib',process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
 const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-(async()=>{const server=spawn('node',[require.resolve('./server.js')],{stdio:'ignore'});let browser;
+(async()=>{const server=await startFixtureServer();let browser;
  try{
   browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});const page=await browser.newPage(),errors=[];let photoRequests=0,photoPaths=[];page.on('pageerror',e=>errors.push(e.stack));
   await page.setRequestInterception(true);page.on('request',r=>{if(r.url().includes('/api/menu-photo?')){photoRequests++;photoPaths.push(new URL(r.url()).searchParams.get('path'));}if(r.url().startsWith('https://inflightmenu.singaporeair.com/') && r.url().includes('DH026749-001_FCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:jpegFixture});if(r.url().startsWith('https://inflightmenu.singaporeair.com/') && r.url().includes('DH021259_JCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64')});if(r.url().includes('DH044444_JCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.alloc(40)});if(r.url().startsWith('https://inflightmenu.singaporeair.com/') && r.url().includes('DH033333_JCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:jpegFixture});if(r.url().includes('DH099999_JCL.png'))return r.respond({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64')});return /^http:\/\/127\.0\.0\.1:8799\//.test(r.url())?r.continue():r.abort()});
@@ -177,5 +178,5 @@ const chromium=require('@sparticuz/chromium').default;const sleep=ms=>new Promis
   check(await page.evaluate(()=>document.querySelector('[data-mi-item="1:0"]').checked && !document.querySelector('[data-mi-item="1:1"]').checked && localStorage.getItem('SQ999:2026-12-01:JCL')===window.__snackSaved),'editing keeps the choice without changing the saved menu');
   await page.evaluate(()=>closeArchSub());
   check(errors.length===0,'no page errors '+errors.join('; '));console.log(n+' focused photo-export checks passed');
- }finally{if(browser)await browser.close();server.kill()}
+ }finally{if(browser)await browser.close();await server.stop()}
 })().catch(e=>{console.error(e);process.exit(1)});

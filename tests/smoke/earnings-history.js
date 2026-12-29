@@ -1,3 +1,4 @@
+const { startFixtureServer } = require('./fixture-server');
 // Focused phone-size check for the two on-demand Earnings sheets.
 const {spawn}=require('child_process');
 const puppeteer=require('puppeteer-core');
@@ -5,7 +6,7 @@ process.env.LD_LIBRARY_PATH=['/tmp/chr-libs/lib',process.env.LD_LIBRARY_PATH].fi
 const chromium=require('@sparticuz/chromium').default;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
- const server=spawn('node',[require.resolve('./server.js')],{stdio:'ignore'}); let browser;
+ const server=await startFixtureServer(); let browser;
  try {
   browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});
   const page=await browser.newPage(),errors=[]; page.on('pageerror',e=>errors.push(e.message));
@@ -59,5 +60,5 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    check(await page.evaluate(()=>{const b=document.getElementById('ca-arch-sub-body');return b.scrollWidth<=b.clientWidth+1&&b.textContent.includes('4h 30m')&&b.textContent.includes('Coverage cannot be confirmed')}),width+'px summary fits and explains coverage');
   }
   check(errors.length===0,'no page errors: '+errors.join('; '));console.log(n+' focused checks passed');
- }finally{if(browser)await browser.close();server.kill()}
+ }finally{if(browser)await browser.close();await server.stop()}
 })().catch(e=>{console.error(e);process.exit(1)});

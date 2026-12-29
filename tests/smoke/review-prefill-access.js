@@ -1,8 +1,9 @@
+const { startFixtureServer } = require('./fixture-server');
 // Keyboard, narrow-screen and source checks for the roster save review.
 const {spawn}=require('child_process'),assert=require('assert'),puppeteer=require('puppeteer-core');
 process.env.LD_LIBRARY_PATH=['/tmp/chr-libs/lib',process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
 const chromium=require('@sparticuz/chromium').default;
-(async()=>{const server=spawn('node',[require.resolve('./server.js')],{stdio:'ignore'});let browser;
+(async()=>{const server=await startFixtureServer();let browser;
 try{
  browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:320,height:720}});
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -22,4 +23,4 @@ try{
  await page.evaluate(()=>document.getElementById('btn-close-results').click());await new Promise(r=>setTimeout(r,400));
  await page.focus('[id$="-ifa-t1"]');await page.keyboard.press('Backspace');assert(await page.$eval('[id$="-ifa-t1-source"]',e=>e.textContent==='Entered manually'),'editing changes the source');
  assert.deepEqual(errors,[]);console.log('Review and prefill accessibility checks passed');
-}finally{if(browser)await browser.close();server.kill()}})().catch(e=>{console.error(e);process.exitCode=1});
+}finally{if(browser)await browser.close();await server.stop()}})().catch(e=>{console.error(e);process.exitCode=1});
