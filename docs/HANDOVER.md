@@ -42,6 +42,16 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Milestone roll diagnostic:** A focused Chromium fixture observes actual
+DOM changes rather than relying only on the long smoke's fixed 460 ms sample.
+Eight of eight animations were observed with correct icon/wrapper structure,
+including three induced main-thread stalls; all fixed-time samples happened
+to catch the roll. The negative control (`CA_DISABLE_MILESTONE_ROLL=1`) failed
+as expected. An initial 1.4-second settling assumption failed once; the
+diagnostic now waits up to eight seconds for actual settlement and reports
+the trace if it never settles. This does not explain the intermittent
+long-smoke failure or prove real-phone behaviour. No production change.
+
 **Chart focus diagnostic:** `node tests/smoke/chart-focus-stress.js` reproduces
 the same insight expand/collapse, work-info sheet and chart-focus path in an
 isolated fixture. Five of five runs passed. A negative control with

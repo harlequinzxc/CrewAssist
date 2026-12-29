@@ -407,3 +407,8 @@ after insight and work-info interactions. `CA_DISABLE_CHART_FOCUS=1` is a
 deliberately failing negative control, not a normal test mode. Passing the
 isolated check does not establish the cause of intermittent long-smoke or
 physical-device issues.
+
+`node tests/smoke/milestone-roll-diagnostic.js` watches the earnings milestone
+roll structure and settlement across isolated and induced-stall cases.
+`CA_DISABLE_MILESTONE_ROLL=1` is a deliberately failing negative control.
+This diagnostic does not establish the cause of the long-smoke failure.
