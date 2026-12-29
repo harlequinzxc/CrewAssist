@@ -208,3 +208,9 @@ separate deterministic calculation from payload IDs/timestamps and rendered
 HTML, and compare against the frozen baseline and real roster/browser paths.
 Do not ship the prototype or treat two executions of the same core as an
 independent calculation oracle.
+
+`tests/calculator-snapshot-rosters.test.js` also rebuilds and compares 17
+roster-prefilled cards from the December 2026, January 2027 and February 2027
+reference PDFs. It exercises the real parser and prefill, but still compares
+two executions of the same DOM calculator and does not test a phone or every
+possible roster. It does not export or record the roster's personal data.

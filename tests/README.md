@@ -388,3 +388,7 @@ roster/PDF parity tests and real-browser workflows.
 structured card/profile/rates snapshot, rebuilds a second fixture, and compares
 full results. Both sides still run the original DOM calculator; this is not a
 pure-engine correctness proof or a production snapshot API.
+
+`node tests/calculator-snapshot-rosters.test.js` checks snapshot round trips
+against three local reference roster PDFs. It runs the real parser and prefill,
+but both calculations still use the existing DOM engine.

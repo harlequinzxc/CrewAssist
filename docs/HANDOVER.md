@@ -42,6 +42,14 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Snapshot roster follow-up:** Seventeen roster-prefilled cards from three
+local reference months round-tripped through the test-only snapshot and
+matched full results. Focused snapshot and frozen-baseline tests passed 12/12
+each; roster reconciliation passed 25/25. The prior full regression was
+50/50; this test-only addition did not rerun the full battery or browser smoke.
+Both comparisons still use the existing DOM calculator; extraction is not yet
+proven safe.
+
 **Calculator snapshot experiment:** A test-only structured card/profile/rate
 snapshot was rebuilt in a separate fixture and compared against the original
 DOM calculator for 12 scenarios, including four sectors, two stations and a
