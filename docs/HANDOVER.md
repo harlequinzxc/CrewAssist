@@ -42,6 +42,20 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.20 — roster read safety:** A transient read failure or malformed
+roster store previously fell back to an empty object and an import could
+overwrite other saved months without warning. Import now preserves the
+unreadable store and marks the import incomplete; the background upcoming
+flight sweep also refrains from writing after an unreadable store. Independent
+sibling writes can still succeed; this is not an atomic roster transaction.
+Read-only views retain their existing guarded fallback. Affected cases passed
+93/93 focused jsdom checks and 18 Chromium read/write scenarios plus sweep and
+review checks. Full regression 45/45 and browser smoke 602/602 on rerun; the
+first smoke had 601/602 because its touch landed on the veil while the photo
+was still sliding in. The smoke now waits for the photo to be hit-testable,
+without changing the app's gesture behaviour or the drag assertion. Real
+service-worker offline and synthetic upgrade tests passed.
+
 **Separation reassessment:** Formatting, parsing, pure bracket lookup and roster grouping/signatures now live in immutable offline scripts. `docs/SEPARATION_PLAN.md` records why the DOM-coupled calculation core, storage transactions, focus stack, calculator renderer, tours and menu notifications remain together, and the tests needed before any future move. The entire app has not been made pure or separated.
 
 **v1.72.19 — roster and matching separation:** `rosterChainTrips` and `archiveSignature` moved unchanged into immutable, precached `roster-matching-v1.js`. Roster calculations, local-day grouping, save-review choices, snapshot guards and storage writes remain unchanged. Checks: 40/40 regression suites, 602/602 browser smoke on rerun, and real-worker offline reload passed. The initial concurrent smoke timed out on the tour invitation; the unchanged isolated rerun passed.

@@ -3519,7 +3519,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.19'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.20'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3541,6 +3541,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.20', d: '2026-09-15', items: [
+                { c: 'fix', t: 'Roster data is protected when device storage cannot be read.' }
+            ] },
             { v: '1.72.19', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Roster matching is easier to maintain.' }
             ] },
@@ -6746,6 +6749,15 @@
         function loadJsonStore(key, fallback) {
             try { const v = JSON.parse(localStorage.getItem(key) || '{}'); return (v && typeof v === 'object') ? v : fallback; } catch (e) { return fallback; }
         }
+        // Mutating paths must distinguish an empty store from a failed or
+        // corrupt read. Never replace unknown saved months with an empty object.
+        function loadRosterStoreForWrite(key) {
+            const raw = localStorage.getItem(key);
+            if (raw === null) return {};
+            const data = JSON.parse(raw);
+            if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid roster storage');
+            return data;
+        }
         function loadUpcoming() {
             return loadJsonStore(UP_KEY, {});
         }
@@ -6805,8 +6817,11 @@
         // The card keeps itself honest while the app is open: landed legs are
         // pruned from storage, and a change re-renders card and nudge in place.
         function nextFlightExpirySweep() {
-            const store = loadUpcoming();
-            const pruned = upcomingRestoreActive(upcomingPrune(store), Date.now());
+            let store, pruned;
+            try {
+                store = loadRosterStoreForWrite(UP_KEY);
+                pruned = upcomingRestoreActive(upcomingPrune(store), Date.now());
+            } catch (e) { return; } // keep unknown stored data and retry later
             if (JSON.stringify(pruned) === JSON.stringify(store)) return;
             // v1.45.5 (owner order, C1): a landed leg's saved menus leave
             // with it. The nudge row and the card already dropped the leg
@@ -6878,23 +6893,26 @@
         function upcomingRemember(parsed) {
             if (parsed) parsed.rosterStorageError = false;
             const flights = (parsed && parsed.flights || []).filter((f) => f.ymd && f.fn && !f.pos);
-            const store = loadUpcoming();
-            // A re-import replaces the months it covers — stale entries from
-            // an older version of that month's roster must not linger.
-            const months = {};
-            flights.forEach((f) => { months[String(f.ymd).slice(0, 7)] = 1; });
-            Object.keys(months).forEach((mk) => { store[mk] = []; });
-            const seen = {};
-            flights.forEach((f) => {
-                const k = f.fn + '|' + f.ymd;
-                if (seen[k]) return; seen[k] = 1;
-                // v1.33.1: the arrival time (and the date its STA was printed
-                // on — echo rows carry the next day) rides along so the card
-                // can retire a flight once it has landed.
-                store[String(f.ymd).slice(0, 7)].push({ fn: f.fn, dep: f.dep, arr: f.arr, ymd: f.ymd, std: f.stdHm || '', sta: f.staHm || '', stdYmd: f.stdRowYmd || f.ymd, staYmd: f.staRowYmd || '' });
-            });
-            const pruned = upcomingPrune(store);
-            try { const value=JSON.stringify(pruned); localStorage.setItem(UP_KEY, value); if(localStorage.getItem(UP_KEY)!==value) throw new Error('Storage verification failed'); } catch (e) { if(parsed) parsed.rosterStorageError=true; }
+            let pruned = {};
+            try {
+                const store = loadRosterStoreForWrite(UP_KEY);
+                // A re-import replaces the months it covers — stale entries from
+                // an older version of that month's roster must not linger.
+                const months = {};
+                flights.forEach((f) => { months[String(f.ymd).slice(0, 7)] = 1; });
+                Object.keys(months).forEach((mk) => { store[mk] = []; });
+                const seen = {};
+                flights.forEach((f) => {
+                    const k = f.fn + '|' + f.ymd;
+                    if (seen[k]) return; seen[k] = 1;
+                    // v1.33.1: the arrival time (and the date its STA was printed
+                    // on — echo rows carry the next day) rides along so the card
+                    // can retire a flight once it has landed.
+                    store[String(f.ymd).slice(0, 7)].push({ fn: f.fn, dep: f.dep, arr: f.arr, ymd: f.ymd, std: f.stdHm || '', sta: f.staHm || '', stdYmd: f.stdRowYmd || f.ymd, staYmd: f.staRowYmd || '' });
+                });
+                pruned = upcomingPrune(store);
+                const value=JSON.stringify(pruned); localStorage.setItem(UP_KEY, value); if(localStorage.getItem(UP_KEY)!==value) throw new Error('Storage verification failed');
+            } catch (e) { if(parsed) parsed.rosterStorageError=true; }
             // v1.39.0 hotfix 4 (owner order: "generate roster calendar for
             // past flights"): the next-flight card prunes legs once they
             // land — but the calendar must retell FLOWN duties too. This
@@ -6908,18 +6926,20 @@
             // leg times". The leg rides with its own printed STD/STA and
             // the pos flag; the card's block time borrows its SIN
             // sibling's FT (the v1.40.1 rule) in rcDutyLegs.
-            const allStore = loadAllFlights();
-            const allFlights = (parsed && parsed.flights || []).filter((f) => f.ymd && f.fn);
-            const allMonths = {};
-            allFlights.forEach((f) => { allMonths[String(f.ymd).slice(0, 7)] = 1; });
-            Object.keys(allMonths).forEach((mk) => { allStore[mk] = []; });
-            const allSeen = {};
-            allFlights.forEach((f) => {
-                const k = f.fn + '|' + f.ymd;
-                if (allSeen[k]) return; allSeen[k] = 1;
-                allStore[String(f.ymd).slice(0, 7)].push({ fn: f.fn, dep: f.dep, arr: f.arr, ymd: f.ymd, std: f.stdHm || '', sta: f.staHm || '', stdYmd: f.depDate || '', staYmd: f.arrDate || '', ft: f.ft || '', ac: f.ac || '', rpt: f.rpt || '', pos: !!f.pos });
-            });
-            try { const value=JSON.stringify(allStore); localStorage.setItem(ALL_KEY, value); if(localStorage.getItem(ALL_KEY)!==value) throw new Error('Storage verification failed'); } catch (e) { if(parsed) parsed.rosterStorageError=true; }
+            try {
+                const allStore = loadRosterStoreForWrite(ALL_KEY);
+                const allFlights = (parsed && parsed.flights || []).filter((f) => f.ymd && f.fn);
+                const allMonths = {};
+                allFlights.forEach((f) => { allMonths[String(f.ymd).slice(0, 7)] = 1; });
+                Object.keys(allMonths).forEach((mk) => { allStore[mk] = []; });
+                const allSeen = {};
+                allFlights.forEach((f) => {
+                    const k = f.fn + '|' + f.ymd;
+                    if (allSeen[k]) return; allSeen[k] = 1;
+                    allStore[String(f.ymd).slice(0, 7)].push({ fn: f.fn, dep: f.dep, arr: f.arr, ymd: f.ymd, std: f.stdHm || '', sta: f.staHm || '', stdYmd: f.depDate || '', staYmd: f.arrDate || '', ft: f.ft || '', ac: f.ac || '', rpt: f.rpt || '', pos: !!f.pos });
+                });
+                const value=JSON.stringify(allStore); localStorage.setItem(ALL_KEY, value); if(localStorage.getItem(ALL_KEY)!==value) throw new Error('Storage verification failed');
+            } catch (e) { if(parsed) parsed.rosterStorageError=true; }
             dutyRemember(parsed);
             Object.keys(rcLegCache).forEach(k => delete rcLegCache[k]);
             Object.keys(rcEarnCache).forEach(k => delete rcEarnCache[k]);
@@ -6941,13 +6961,15 @@
         function dutyRemember(parsed) {
             const days = (parsed && parsed.days) || [];
             if (!days.length) return loadDutyDays();
-            const store = loadDutyDays();
-            const months = {};
-            days.forEach(d => { months[String(d.ymd).slice(0, 7)] = 1; });
-            Object.keys(months).forEach((mk) => { store[mk] = []; });
-            days.forEach(d => { store[String(d.ymd).slice(0, 7)].push(d); });
-            try { const value=JSON.stringify(store); localStorage.setItem(DUTY_KEY, value); if(localStorage.getItem(DUTY_KEY)!==value) throw new Error('Storage verification failed'); } catch (e) { if(parsed) parsed.rosterStorageError=true; }
-            return store;
+            try {
+                const store = loadRosterStoreForWrite(DUTY_KEY);
+                const months = {};
+                days.forEach(d => { months[String(d.ymd).slice(0, 7)] = 1; });
+                Object.keys(months).forEach((mk) => { store[mk] = []; });
+                days.forEach(d => { store[String(d.ymd).slice(0, 7)].push(d); });
+                const value=JSON.stringify(store); localStorage.setItem(DUTY_KEY, value); if(localStorage.getItem(DUTY_KEY)!==value) throw new Error('Storage verification failed');
+                return store;
+            } catch (e) { if(parsed) parsed.rosterStorageError=true; return {}; }
         }
 
         // ============== v1.39.0 (B6 + hotfix 3): the roster calendar ==============

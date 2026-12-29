@@ -3,7 +3,7 @@
 const { boot, APP, R } = require('./_harness');
 (async () => {
     const { w, d } = await boot(APP, { now: '2026-11-20T12:00:00+08:00' });
-    const ls = w.localStorage, proto = w.Storage.prototype, realSet = proto.setItem;
+    const ls = w.localStorage, proto = w.Storage.prototype, realSet = proto.setItem, realGet = proto.getItem;
     const keys = ['crewAssist.upcoming', 'crewAssist.allFlights', 'crewAssist.dutyDays'];
     const oldLeg = { fn:'old', dep:'SIN', arr:'KUL', ymd:'2026-12-01', std:'09:00', sta:'10:00', stdYmd:'2026-12-01', staYmd:'2026-12-01' };
     const keepLeg = { fn:'keep', dep:'SIN', arr:'HKG', ymd:'2027-01-10', std:'09:00', sta:'13:00', stdYmd:'2027-01-10', staYmd:'2027-01-10' };
@@ -35,6 +35,27 @@ const { boot, APP, R } = require('./_harness');
             const card = d.getElementById('chat-container').lastElementChild.textContent;
             R.ok(card.includes('Some roster data could not be saved') && card.includes('Calendar and next-flight details may be incomplete'), `${key}: ${kind} refusal warns on the import card`);
         }
+        for (const key of keys) for (const scenario of ['read-error','corrupt-json','invalid-array','empty-value']) {
+            seed();
+            if (scenario !== 'read-error') realSet.call(ls,key,scenario === 'corrupt-json' ? '{broken' : scenario === 'invalid-array' ? '[]' : '');
+            const before=realGet.call(ls,key), p=parsed(); let injected=false;
+            if (scenario === 'read-error') proto.getItem=function(k) { if(k===key && !injected){injected=true;throw Error('temporary read error');} return realGet.call(this,k); };
+            try { w.upcomingRemember(p); } finally { proto.getItem=realGet; }
+            R.ok((scenario !== 'read-error' || injected) && p.rosterStorageError, `${key}: ${scenario} marks import incomplete`);
+            R.eq(realGet.call(ls,key),before,`${key}: ${scenario} does not overwrite existing bytes`);
+            R.eq(realGet.call(ls,'crewAssist.archive'),archive,`${key}: ${scenario} leaves saved earnings alone`);
+            w.renderRosterConfirm(p,'Roster.pdf');
+            R.ok(d.getElementById('chat-container').lastElementChild.textContent.includes('Some roster data could not be saved'),`${key}: ${scenario} produces an honest warning`);
+        }
+        // A failed or corrupt read during the background sweep must not write
+        // a synthetic empty list over an existing upcoming-flight store.
+        for (const scenario of ['read-error','corrupt-json']) {
+            seed(); if(scenario==='corrupt-json') realSet.call(ls,keys[0],'{broken');
+            const before=realGet.call(ls,keys[0]);let injected=false;
+            if(scenario==='read-error')proto.getItem=function(k){if(k===keys[0]&&!injected){injected=true;throw Error('temporary read error');}return realGet.call(this,k)};
+            try { w.nextFlightExpirySweep(); } finally { proto.getItem=realGet; }
+            R.eq(realGet.call(ls,keys[0]),before,`background sweep preserves upcoming store on ${scenario}`);
+        }
         // Exercise the real summary-to-review handoff: an incomplete storage
         // write must prohibit removals even when the calculated trip is valid.
         seed();
@@ -60,6 +81,6 @@ const { boot, APP, R } = require('./_harness');
         R.eq(ls.getItem('crewAssist.archive'), archive, 'successful roster import does not modify saved earnings');
         w.renderRosterConfirm(p, 'Roster.pdf');
         R.ok(!d.getElementById('chat-container').lastElementChild.textContent.includes('Some roster data could not be saved'), 'successful retry no longer shows storage warning');
-    } finally { proto.setItem = realSet; w.close(); }
+    } finally { proto.setItem = realSet; proto.getItem = realGet; w.close(); }
     process.exitCode = R.done() ? 1 : 0;
 })().catch(e => { console.error(e); process.exit(1); });

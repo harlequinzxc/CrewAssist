@@ -357,8 +357,9 @@ they do not make localStorage atomic or cover every device failure. The existing
 
 `roster-storage-failures.test.js` exercises thrown and silent failures in each
 of the upcoming-flight, all-flight and duty-day stores, the import warning and
-the save-review removal safeguard. `node tests/smoke/roster-storage-failures.js`
-checks the same six refusal categories and the incomplete-review safeguard in
-Chromium. Roster writes are independent, not an atomic transaction: successful
+the save-review removal safeguard. It also covers transient read errors and
+malformed stores. `node tests/smoke/roster-storage-failures.js`
+checks the same six write refusals, 12 unreadable or malformed read cases,
+two background-sweep cases and the incomplete-review safeguard in Chromium. Roster writes are independent, not an atomic transaction: successful
 sibling writes can remain after a failure. These tests do not prove all storage
 failures or substitute for device testing.
