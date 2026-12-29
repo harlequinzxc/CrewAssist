@@ -311,7 +311,8 @@ historical release or of real phones.
 
 `node tests/smoke/lightbox-gesture-stress.js` builds the smoke fixture and runs
 20 real-Chromium touch sequences with controlled local images: swipe to the
-last dish, then drag past the end and check the 30% resistance. On failure it
+last dish with vertical drift, then drag past the end and check the 30%
+resistance. On failure it
 reports the preceding image geometry, hit target, caption and transform. It
 does not exercise live SQ photos, physical touchscreens or phone gallery saving.
 

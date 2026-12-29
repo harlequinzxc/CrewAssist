@@ -1580,3 +1580,10 @@ be initiated. Its 11 focused lifecycle scenarios passed. The fixture-server
 lifecycle checks use independent ephemeral ports rather than reusing 8799; the
 three scenarios passed twice. A real smoke run passed 602/602 after an earlier
 601/602 photo-drag failure; the latter remains under investigation.
+
+**Photo-drag diagnostics follow-up (test-only):** the last-dish drag assertion
+failed again in a full run (601/602). A focused 20-sequence test including the
+original sideways swipe with vertical drift passed; the full smoke passed
+602/602 with diagnostics installed. The full check now records touch delivery,
+hit target, image rectangle and pending gesture state on failure. Root cause
+remains unknown; no gesture threshold or production behaviour was changed.

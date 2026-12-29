@@ -3168,12 +3168,24 @@ async function calcCard(page, { type, t1, t2, lma }) {
         await sleep(700);
         ok(await page.evaluate((g2) => document.getElementById('menu-lightbox-img').src === g2 && document.getElementById('menu-lightbox-dish').textContent === 'Seared Salmon' && !document.getElementById('menu-lightbox-dish').classList.contains('opacity-0'), 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'), 'v1.60.0: the left swipe past a third of the photo flips to the next dish - Seared Salmon, named above');
         ok(await page.evaluate(() => /translate\(0px, 0px\) scale\(1\)/.test(document.getElementById('menu-lightbox-img').style.transform)), 'v1.60.0: the flip glides the new photo home at full size');
-        // at the LAST dish the same left swipe drags heavy and never flips
+        // At the LAST dish the same left swipe drags heavy and never flips.
+        // Capture hit-testing and pointer delivery so an intermittent failure
+        // distinguishes a missed photo from a gesture-engine failure.
+        await page.evaluate(({ x, y }) => {
+            const img = document.getElementById('menu-lightbox-img'), r = img.getBoundingClientRect();
+            window.__lbSmokeDiag = { hit: (document.elementFromPoint(x, y) || {}).id, x, y,
+                rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+                flipPending: lbFlipT !== null, pointers: lbGestPts.size, events: [] };
+            window.__lbSmokeListener = e => window.__lbSmokeDiag.events.push({ type: e.type, target: e.target && e.target.id, id: e.pointerId, x: e.clientX, y: e.clientY });
+            for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) window.addEventListener(type, window.__lbSmokeListener, true);
+        }, lb60b);
         await cdp33.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: lb60b.x, y: lb60b.y, id: 8 }] });
         await cdp33.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: lb60b.x - 100, y: lb60b.y, id: 8 }] });
         await sleep(200);
         const end60 = await page.evaluate(() => document.getElementById('menu-lightbox-img').style.transform);
-        ok((() => { const m = (end60 || '').match(/translate\((-?[\d.]+)px, ([\d.-]+)px\)/); return !!m && Math.abs(Number(m[1]) + 30) < 1; })(), 'v1.60.0: at the last dish the sideways drag feels stuck-in-mud - 100px of finger, 30px of photo (got ' + end60 + ')');
+        const end60ok = (() => { const m = (end60 || '').match(/translate\((-?[\d.]+)px, ([\d.-]+)px\)/); return !!m && Math.abs(Number(m[1]) + 30) < 1; })();
+        const end60diag = await page.evaluate(() => { const d = window.__lbSmokeDiag; for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) window.removeEventListener(type, window.__lbSmokeListener, true); delete window.__lbSmokeListener; delete window.__lbSmokeDiag; return d; });
+        ok(end60ok, 'v1.60.0: at the last dish the sideways drag feels stuck-in-mud - 100px of finger, 30px of photo (got ' + end60 + (end60ok ? '' : '; diagnostic ' + JSON.stringify(end60diag)) + ')');
         await cdp33.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await sleep(500);
         ok(await page.evaluate((g2) => document.getElementById('menu-lightbox-img').src === g2 && !document.getElementById('menu-lightbox').classList.contains('opacity-0'), 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'), 'v1.60.0: the ends bounce - no flip past the last dish, no wrap');
