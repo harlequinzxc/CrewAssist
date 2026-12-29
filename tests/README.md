@@ -14,6 +14,9 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+`smoke-runner-safety.test.js` verifies that the smoke runner reports a failure
+when its browser process exits unsuccessfully, is interrupted or fails to spawn.
+
 `local-script-integration.test.js` discovers the page’s same-origin script tags
 and checks their versioned names, file presence and syntax, jsdom load order,
 service-worker precache entries and browser test-server routes. This is a

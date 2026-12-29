@@ -17,4 +17,15 @@ if (!fs.existsSync(path.join(libsDir, 'libnspr4.so'))) {
 
 const server = spawn('node', [path.join(__dirname, 'server.js')], { stdio: 'inherit' });
 const smoke = spawn('node', [path.join(__dirname, 'smoke.js')], { stdio: 'inherit' });
-smoke.on('exit', (code) => { server.kill(); process.exit(code || 0); });
+// A signalled child has code === null: never turn an interrupted smoke test
+// into a successful release check. Also fail clearly if Chromium cannot start.
+smoke.on('exit', (code, signal) => {
+    server.kill();
+    if (signal) console.error('Browser smoke interrupted by', signal);
+    process.exit(code === null ? 1 : code);
+});
+smoke.on('error', (err) => {
+    server.kill();
+    console.error('Could not start browser smoke:', err.message);
+    process.exit(1);
+});

@@ -1530,3 +1530,10 @@ every historical data shape or a physical phone.
 discovers same-origin script tags and checks immutable names, syntax, precache,
 harness ordering and browser fixture routes. Its focused run and both real-worker
 offline checks passed. It does not replace a full browser or regression run.
+
+**Smoke runner failure propagation (test-only):** `tests/smoke/run.js` now
+returns a failure when its child is interrupted or cannot spawn, rather than
+misreporting a signal as success. Four isolated runner checks and the complete
+42/42 regression suites passed. Browser smoke passed 602/602 after rebuilding
+its ignored `app.html`; the first attempt timed out because that generated file
+was missing after workspace restore. No app code changed.
