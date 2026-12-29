@@ -1513,3 +1513,9 @@ in Chromium with real workers. A synthetic previous cached shell without the
 new roster helper upgraded to the current worker and reloaded online and
 then offline with old and new helpers available. This is not a replay of every
 historical release or a real-phone test.
+
+**Upgrade-check follow-up (test-only):** `npm run test:offline --prefix tests/smoke` runs both real-worker checks. The synthetic upgrade now also keeps
+its old page open through activation, fetches its old immutable helper while
+offline, and checks a local-storage sentinel before and after an offline reload.
+Both checks passed. This does not cover every historic release, a real device,
+or every stored-data type; no application code or calculation changed.

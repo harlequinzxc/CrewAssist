@@ -281,10 +281,14 @@ fallback; live SQ photos and phone save/share remain owner checks.
 
 ### Cached-shell upgrade check
 
-Run `node tests/smoke/cache-upgrade.js` after installing smoke dependencies (on
+Run `cd tests/smoke && npm run test:offline` after installing smoke dependencies
+to run both the real-worker offline workflow and the upgrade test. Alternatively,
+run `node tests/smoke/cache-upgrade.js` from the repository root for the upgrade
+test alone (on
 Linux this environment may also require Chromium's shared libraries under
 `/tmp/chr-libs/lib`). This standalone Chromium test uses a **synthetic** previous
 shell and real service workers: it installs the previous cache without the
-roster helper, upgrades to the current worker, then reloads the current app
-online and offline and exercises old and new helpers. It is not a test of every
+roster helper, upgrades to the current worker, checks the old open page can
+still fetch its immutable helper offline, then reloads the current app online and offline,
+exercises old and new helpers, and checks a local-storage sentinel survives. It is not a test of every
 historical release or of real phones.

@@ -3,7 +3,8 @@
   "private": true,
   "description": "Browser smoke rig for CrewAssist: boots the real index.html in real Chromium (puppeteer-core + the sparticuz chromium build) and checks boot health, release stamps and the headline behaviours. Also carries the tailwindcss CLI used to rebuild the repo's compiled tw.css. node_modules is not persisted by the sandbox \u2014 run npm install after a workspace restore.",
   "scripts": {
-    "test": "node run.js"
+    "test": "node run.js",
+    "test:offline": "node lma-format-offline.js && node cache-upgrade.js"
   },
   "devDependencies": {
     "puppeteer-core": "25.12.0",
