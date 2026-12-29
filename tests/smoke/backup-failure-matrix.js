@@ -57,8 +57,25 @@ const chromium = require('@sparticuz/chromium').default;
             }
             return issues;
         });
+        const exportFailures = await page.evaluate(async () => {
+            const keys=Array.from(BACKUP_KEYS), p=Storage.prototype, get=p.getItem, issues=[];
+            let warnings=[], exports=0;
+            window.appAlert=m=>{warnings.push(String(m));return Promise.resolve()};
+            window.archToast=()=>{}; window.exportFile=async()=>{exports++;return true};
+            keys.forEach((key,i)=>localStorage.setItem(key,JSON.stringify({fixture:i})));
+            localStorage.setItem('crewAssist.lastBackupAt','123');
+            const before=Object.fromEntries(keys.map(k=>[k,get.call(localStorage,k)]));
+            for(const key of keys){
+                let hit=false;warnings=[];exports=0;
+                p.getItem=function(k){if(k===key&&!hit){hit=true;throw Error('read failed')}return get.call(this,k)};
+                let result;try{result=await exportFullBackup()}finally{p.getItem=get}
+                if(!hit || result!==false || exports || !warnings.some(x=>x.includes('No backup was exported')) || !keys.every(k=>get.call(localStorage,k)===before[k]) || get.call(localStorage,'crewAssist.lastBackupAt')!=='123')issues.push(key);
+            }
+            return issues;
+        });
+        assert.deepStrictEqual(exportFailures, [], 'all backup-key read failures prevent partial export');
         assert.deepStrictEqual(failures, [], 'all 12 injected browser storage failures are verified and rolled back');
         assert.deepStrictEqual(errors, [], 'no browser page errors');
-        console.log('12/12 real-browser backup rollback scenarios passed');
+        console.log('12/12 real-browser backup rollback and all backup-key export-read scenarios passed');
     } finally { if (browser) await browser.close(); await server.stop(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

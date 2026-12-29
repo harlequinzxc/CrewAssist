@@ -42,6 +42,15 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Backup export read audit:** All 13 backup keys were individually subjected
+to transient read errors in isolated jsdom and Chromium fixtures. Export was
+refused with a warning and no partial file or timestamp update; existing
+fixture data remained unchanged. The jsdom checks passed 42/42, Chromium
+checked all keys, and the existing 12 restore rollback cases passed. Normal
+export and absent-key controls passed. This does not verify a real phone's
+share or file delivery, nor does it establish that every possible corruption
+can be repaired. No app change was needed.
+
 **v1.72.21 — earnings read safety:** A transient read exception previously
 could replace existing earnings with only the newly saved entry. Mutating
 paths now distinguish an absent archive from an unreadable or invalid one;
