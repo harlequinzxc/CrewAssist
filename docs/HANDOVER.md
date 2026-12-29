@@ -1525,3 +1525,8 @@ now seeds sample profile, earnings and roster records only once in the old page,
 compares them after update and offline reload, and reads the saved earnings in
 the app both times. Both real-worker offline checks passed. It does not verify
 every historical data shape or a physical phone.
+
+**Local-script integration guard (test-only):** `tests/local-script-integration.test.js`
+discovers same-origin script tags and checks immutable names, syntax, precache,
+harness ordering and browser fixture routes. Its focused run and both real-worker
+offline checks passed. It does not replace a full browser or regression run.

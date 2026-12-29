@@ -14,6 +14,11 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+`local-script-integration.test.js` discovers the page’s same-origin script tags
+and checks their versioned names, file presence and syntax, jsdom load order,
+service-worker precache entries and browser test-server routes. This is a
+static integration guard; real browser and offline worker tests remain required.
+
 **v1.72.19:** `roster-matching.test.js` checks standalone trip grouping, warnings and archive signatures. Real-roster, calendar, reconciliation and browser workflows remain in the battery; the real service-worker test exercises matching offline.
 
 
