@@ -34,6 +34,15 @@ const { boot, APP, R } = require('./_harness');
             w.renderRosterConfirm(p, 'Roster.pdf');
             const card = d.getElementById('chat-container').lastElementChild.textContent;
             R.ok(card.includes('Some roster data could not be saved') && card.includes('Calendar and next-flight details may be incomplete'), `${key}: ${kind} refusal warns on the import card`);
+            // Retry against the actual partially-updated state, without reseeding.
+            w.upcomingRemember(p);
+            R.ok(!p.rosterStorageError, `${key}: ${kind} partial import is retryable`);
+            R.ok(keys.every(k => {
+                const value=JSON.parse(ls.getItem(k)), dec=value['2026-12'];
+                return Array.isArray(dec) && dec.length===1 && (k===keys[2] ? dec[0].ymd==='2026-12-05' && dec[0].code==='NEW' : dec[0].ymd==='2026-12-05' && dec[0].fn==='123');
+            }), `${key}: ${kind} retry reconciles all three stores to the imported month`);
+            R.ok(keys.every(k=>JSON.stringify(JSON.parse(ls.getItem(k))['2027-01'])===JSON.stringify(JSON.parse(before[k])['2027-01'])), `${key}: ${kind} retry preserves future-month values exactly`);
+            R.eq(ls.getItem('crewAssist.archive'),archive,`${key}: ${kind} retry does not touch saved earnings`);
         }
         for (const key of keys) for (const scenario of ['read-error','corrupt-json','invalid-array','empty-value']) {
             seed();

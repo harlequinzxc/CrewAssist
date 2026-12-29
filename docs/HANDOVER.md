@@ -42,6 +42,14 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Roster partial-state retry:** The refusal matrix now retries each thrown or
+silently refused write from the actual partially updated state (no reseed),
+and checks all three stores agree for the imported month while the next
+month and saved earnings remain intact. The focused suite passed 117/117;
+Chromium passed all six partial-state retries alongside the existing storage
+failure scenarios. This is not atomicity, rollback, cross-tab safety or a
+proof of recovery while the storage failure persists. No app change.
+
 **Motion emulation follow-up:** A focused Chromium check passed 23/23
 media-query transitions and stored overrides. `CA_DISABLE_MOTION_UPDATES=1`
 failed as expected when the app update was deliberately disabled. The
