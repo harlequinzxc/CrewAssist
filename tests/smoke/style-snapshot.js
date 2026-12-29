@@ -9,7 +9,7 @@
 //
 // Usage: node style-snapshot.js <out.json>
 const path = require('path');
-const { spawn } = require('child_process');
+const { startFixtureServer } = require('./fixture-server');
 const fs = require('fs');
 
 const out = process.argv[2];
@@ -26,13 +26,15 @@ if (!fs.existsSync(path.join(libsDir, 'libnspr4.so'))) {
 }
 process.env.LD_LIBRARY_PATH = [libsDir, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
 
-const server = spawn('node', [path.join(__dirname, 'server.js')], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
+    const server = await startFixtureServer();
+    let browser;
+    try {
     const puppeteer = require('puppeteer-core');
     const chromium = require('@sparticuz/chromium').default;
-    const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: [...chromium.args, '--no-sandbox'] });
+    browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: [...chromium.args, '--no-sandbox'] });
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(() => {
         try {
@@ -171,7 +173,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     fs.writeFileSync(out, JSON.stringify({ dark: themes.dark, light: themes.light }));
     console.log('snapshot written:', out, '| dark els:', themes.dark.count, '| light els:', themes.light.count);
-    await browser.close();
-    server.kill();
-    process.exit(0);
-})().catch((e) => { console.error('SNAPSHOT FAIL', e); server.kill(); process.exit(1); });
+    } finally {
+        if (browser) await browser.close();
+        await server.stop();
+    }
+})().catch((e) => { console.error('SNAPSHOT FAIL', e); process.exitCode = 1; });

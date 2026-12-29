@@ -1,9 +1,11 @@
-// Run after build-app.js with the smoke server on port 8799.
+// Standalone real-browser workflow check.
+const { startFixtureServer } = require('./fixture-server');
 const assert=require('assert'),puppeteer=require('puppeteer-core');
 process.env.LD_LIBRARY_PATH=['/tmp/chr-libs/lib',process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
 const chromium=require('@sparticuz/chromium').default;
-(async()=>{const browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:320,height:844,hasTouch:true}});
- try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+(async()=>{const server=await startFixtureServer();let browser;
+ try{browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:320,height:844,hasTouch:true}});
+ const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.evaluateOnNewDocument(()=>{localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.72.19');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');window.lucide={createIcons(){}};});
  await page.goto('http://127.0.0.1:8799/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof backupPrepareData==='function');
  assert(await page.evaluate(()=>document.querySelector('#ca-dm-section').textContent.includes('not saved offline menus')),'backup limitations are visible in settings');
@@ -23,5 +25,5 @@ const chromium=require('@sparticuz/chromium').default;
  const recovery=await page.evaluate(()=>{Storage.prototype.setItem=window.__orig;const b=document.getElementById('ca-restore-recovery'),r=b.getBoundingClientRect();return {visible:!!b && r.left>=0 && r.right<=innerWidth && r.width>44, data:window.__caRestoreRecovery.data['crewAssist.archive'][0].id}});
  assert(recovery.visible&&recovery.data==='old','the emergency recovery button fits and retains the old data');await page.click('#ca-restore-recovery');assert.equal(await page.evaluate(()=>window.__recoveryName),'crewassist-recovery.json');
  assert.deepEqual(errors,[]);console.log('Workflow and backup Chromium checks passed');
- }finally{await browser.close()}
+ }finally{if(browser)await browser.close();await server.stop()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1566,3 +1566,10 @@ checks port conflict, normal shutdown and unexpected termination. All eleven
 focused workflows passed after the final shutdown change; the axe workflow
 reported no automated violations in its 16 states. Other scripts that expect a
 manually started server are not covered by this helper. No app code changed.
+
+**Remaining standalone browser fixtures (test-only):** rank comparison, typed
+transit, backup/workflow checks, lightbox stress and style snapshots now also
+use the guarded fixture server; all five passed (the lightbox stress again
+passed 20/20). The full regression battery passed 43/43 after this change.
+The style snapshot was generated successfully; no before/after visual comparison
+was requested or claimed. No app behaviour changed.

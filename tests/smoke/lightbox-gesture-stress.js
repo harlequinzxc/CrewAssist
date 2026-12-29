@@ -1,26 +1,17 @@
 // Focused real-pointer stress check for the photo rail's final-dish resistance.
 // Uses controlled data-URL photos, not the live SQ image service or a real phone.
-const { spawn, execFileSync } = require('child_process');
-const path = require('path');
+const { startFixtureServer } = require('./fixture-server');
 const assert = require('assert');
 const puppeteer = require('puppeteer-core');
 process.env.LD_LIBRARY_PATH = ['/tmp/chr-libs/lib', process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
 const chromium = require('@sparticuz/chromium').default;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const root = path.resolve(__dirname, '../..');
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 (async () => {
-    execFileSync(process.execPath, [path.join(__dirname, 'build-app.js')], { stdio: 'inherit' });
-    const server = spawn(process.execPath, [path.join(__dirname, 'server.js')], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    const server = await startFixtureServer();
     let browser;
     try {
-        await new Promise((resolve, reject) => {
-            const timer = setTimeout(() => reject(Error('smoke server readiness timed out')), 15000);
-            server.on('message', msg => { if (msg && msg.type === 'ready') { clearTimeout(timer); resolve(); } });
-            server.once('error', e => { clearTimeout(timer); reject(e); });
-            server.once('exit', code => { clearTimeout(timer); reject(Error('smoke server exited: ' + code)); });
-        });
         browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: chromium.headless, defaultViewport: { width: 390, height: 844, hasTouch: true } });
         const page = await browser.newPage();
         await page.setRequestInterception(true);
@@ -66,6 +57,6 @@ const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABA
         console.log('20/20 controlled photo-rail swipe and end-resistance sequences passed');
     } finally {
         if (browser) await browser.close();
-        server.kill();
+        await server.stop();
     }
 })().catch(e => { console.error(e); process.exitCode = 1; });
