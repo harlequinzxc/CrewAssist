@@ -1594,3 +1594,8 @@ rail swipe, approximating the full smoke's preceding gesture sequence. Ten of
 ten controlled Chromium iterations passed. A further full smoke with failure
 diagnostics also passed 602/602, so the intermittent failure remains unexplained;
 no production change or relaxation of its assertion was made.
+
+**Focused fixture shutdown timeout (test-only):** standalone browser fixture
+shutdown now fails and escalates to SIGKILL if its server does not exit, rather
+than hanging indefinitely. Lifecycle tests include a stopped-process case on
+Unix; the photo-export browser workflow passed 71/71. No app code changed.

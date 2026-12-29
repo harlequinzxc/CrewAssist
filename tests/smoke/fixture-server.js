@@ -8,11 +8,15 @@ async function startFixtureServer(options = {}) {
     const child = spawn(process.execPath, [path.join(__dirname, 'server.js')], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], env: { ...process.env, CA_TEST_SMOKE_PORT: String(options.port === undefined ? 8799 : options.port) } });
     let ready = false, stopping = false;
     const originalKill = child.kill.bind(child);
-    child.stop = () => new Promise(resolve => {
+    child.stop = () => new Promise((resolve, reject) => {
         stopping = true;
         if (child.exitCode !== null || child.signalCode !== null) return resolve();
-        child.once('exit', resolve);
-        if (!originalKill()) resolve();
+        const timer = setTimeout(() => {
+            originalKill('SIGKILL');
+            reject(Error('Fixture server did not shut down'));
+        }, options.shutdownTimeoutMs === undefined ? 5000 : options.shutdownTimeoutMs);
+        child.once('exit', () => { clearTimeout(timer); resolve(); });
+        if (!originalKill()) { clearTimeout(timer); reject(Error('Could not stop fixture server')); }
     });
     await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => { stopping = true; originalKill(); reject(Error('Fixture server readiness timed out')); }, 15000);

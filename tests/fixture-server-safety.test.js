@@ -29,5 +29,10 @@ const helper = "const {startFixtureServer}=require('./tests/smoke/fixture-server
     const stopped = await child(helper + "startFixtureServer({port:0}).then(s=>{process.kill(s.pid,'SIGKILL');setTimeout(()=>{},250)}).catch(e=>{console.error(e);process.exitCode=1});");
     assert.notStrictEqual(stopped.code, 0, 'unexpected termination after readiness fails the check');
     assert(stopped.output.includes('exited unexpectedly'), stopped.output);
-    console.log('3 fixture server lifecycle checks passed');
+    if (process.platform !== 'win32') {
+        const hung = await child(helper + "startFixtureServer({port:0,shutdownTimeoutMs:100}).then(async s=>{process.kill(s.pid,'SIGSTOP');await s.stop()}).catch(e=>{console.error(e);process.exitCode=1});");
+        assert.notStrictEqual(hung.code, 0, 'hung shutdown fails rather than hanging indefinitely');
+        assert(hung.output.includes('did not shut down'), hung.output);
+    }
+    console.log('fixture server lifecycle checks passed (including hung shutdown on Unix)');
 })().catch(e => { console.error(e); process.exitCode = 1; });
