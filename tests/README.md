@@ -396,3 +396,8 @@ but both calculations still use the existing DOM engine.
 `node tests/ifa-rank-prototype.test.js` compares the extracted rank decision
 and its existing app wrapper against the retained pre-move test prototype
 across 2,002 cases and explicit anniversary/leap-day boundaries.
+
+`node tests/smoke/ifa-rank-timezones.js` checks the extracted rank rule and
+existing wrapper against the pre-move prototype in real Chromium across five
+emulated time zones, including leap-day and date-boundary cases. It uses an
+isolated test profile and checks that seeded earnings remain unchanged.

@@ -42,6 +42,13 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Rank helper timezone follow-up:** A focused Chromium check compared the
+pre-extraction rank rule to the shipped helper and its wrapper in Singapore,
+London, New York, Apia and UTC: 10,010 profile/date comparisons passed, and
+seeded earnings remained unchanged in every fixture. This tests emulated
+timezones, not real phones or every timezone. No app change or full browser
+smoke was needed for this test-only round.
+
 **v1.72.23 — rank decision separation:** The existing rank/first-solo date
 rule moved unchanged to the precached immutable `ifa-rank-v1.js`, taking a
 profile as an explicit argument; its original wrapper and all formulas remain.
