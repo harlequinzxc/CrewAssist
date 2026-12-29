@@ -17,6 +17,7 @@ http.createServer((req, res) => {
         : url === '/sw.js' ? path.join(repo, 'sw.js')
         : url === '/lma-date-format-v1.js' ? path.join(repo, 'lma-date-format-v1.js')
         : url === '/display-format-v1.js' ? path.join(repo, 'display-format-v1.js')
+        : url === '/input-parsing-v1.js' ? path.join(repo, 'input-parsing-v1.js')
         : url === '/vendor/html2canvas.min.js' ? path.join(repo, 'vendor', 'html2canvas.min.js')
         : /^\/vendor\/fonts\/[a-z0-9-]+\.woff2$/.test(url) ? path.join(repo, 'vendor', 'fonts', url.split('/').pop())
         : null;

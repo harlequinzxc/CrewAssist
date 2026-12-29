@@ -14,6 +14,9 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.17:** `input-parsing.test.js` pins each extracted parser’s distinct input and failure behaviour. Existing typed-command and browser workflows exercise the shipping integration; the real-worker offline check covers the new file.
+
+
 **v1.72.16:** `display-format.test.js` tests the extracted money, duration and work-hours display helpers. The real-worker offline workflow checks both formatter scripts; calculator and earnings browser workflows remain in the full smoke suite.
 
 

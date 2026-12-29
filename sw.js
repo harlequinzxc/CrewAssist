@@ -1,9 +1,10 @@
-const CACHE_NAME = 'crewassist-v382';
+const CACHE_NAME = 'crewassist-v383';
 const ASSETS = [
     './',
     './index.html',
     './lma-date-format-v1.js',
     './display-format-v1.js',
+    './input-parsing-v1.js',
     './manifest.json',
     './tw.css',
     './rates.json',
