@@ -42,6 +42,8 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Separation map:** `docs/SEPARATION_PLAN.md` inventories candidates, dependencies, workflow tests and per-release guardrails. It is a staged plan; shared UI, storage and the DOM-coupled calculation core are not automatically safe to move.
+
 **v1.72.15 — incremental maintenance:** The unchanged `formatLmaDay`
 implementation now lives in `lma-date-format-v1.js`, loaded before the app's
 inline scripts. The versioned URL is immutable to prevent an older cached app
