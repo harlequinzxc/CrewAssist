@@ -343,3 +343,12 @@ For a closer reproduction of the full smoke's photo context, set both
 `CA_TEST_GESTURE_PRELUDE=1` and `CA_TEST_MENU_CONTEXT=1` when running the
 lightbox stress check. It opens a controlled saved-menu viewer at a 375px
 viewport before performing the preceding gestures and ten rail swipes.
+
+### Backup restore fault matrix
+
+`backup-restore-matrix.test.js` injects one thrown or silently refused write
+and deletion at each current backup key, checking verified rollback preserves
+all prior backup keys and unrelated local storage. `node tests/smoke/backup-failure-matrix.js` checks the profile, earnings and roster
+cases in Chromium using fresh sample data. These are single-failure scenarios;
+they do not make localStorage atomic or cover every device failure. The existing
+`backup-restore-safety.test.js` covers persistent failures and recovery export.

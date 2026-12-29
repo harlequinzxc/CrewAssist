@@ -1632,3 +1632,11 @@ and two subsequent full smoke runs passed 602/602. The earlier intermittent
 photo-drag failures remain unexplained: no failure has occurred while the new
 full-smoke event diagnostics were active. Do not claim a production fix or
 real-device/live-photo verification.
+
+**Backup rollback fault matrix (test-only):** injected one thrown or silent
+write/deletion failure at every backup key, verifying prior backup values and
+unrelated storage survived rollback: 106/106 jsdom checks passed. A Chromium
+check covered the profile, earnings and roster cases (12/12). The full
+regression battery passed 44/44. These tests cover single failures, not atomic
+storage or all physical-device failure modes; existing persistent-failure and
+recovery-export tests remain important. No production code changed.
