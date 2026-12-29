@@ -57,10 +57,10 @@ Important profile, rates and earnings changes report storage failures rather tha
 
 The staged extraction map and its safety boundaries are in [`docs/SEPARATION_PLAN.md`](docs/SEPARATION_PLAN.md).
 
-The LMA date-display formatter lives in `lma-date-format-v1.js`; the app loads
-it before its main scripts and the service worker precaches it for offline use.
-The versioned filename is immutable: a future change needs a new filename and
-matching script, cache and test updates. Calculator formulas remain unchanged.
+Display helpers live in `lma-date-format-v1.js` and `display-format-v1.js`;
+the app loads them before its main scripts and precaches them for offline use.
+These versioned filenames are immutable: a future change needs a new filename
+and matching script, cache and test updates. Calculator formulas are unchanged.
 
 ## Setup & Running
 

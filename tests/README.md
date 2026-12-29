@@ -14,6 +14,9 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.16:** `display-format.test.js` tests the extracted money, duration and work-hours display helpers. The real-worker offline workflow checks both formatter scripts; calculator and earnings browser workflows remain in the full smoke suite.
+
+
 **v1.72.15:** `lma-date-format.test.js` tests the extracted pure formatter
 and its app integration. `sw.test.js` verifies the script is precached and
 served offline. `smoke/lma-format-offline.js` runs the real service worker,

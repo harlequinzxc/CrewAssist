@@ -21,6 +21,7 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="./lma-date-format-v1.js"></script>
+    <script src="./display-format-v1.js"></script>
 
 
     <style>
@@ -3515,7 +3516,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.15'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.16'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3537,6 +3538,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.16', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Display formatting is easier to maintain.' }
+            ] },
             { v: '1.72.15', d: '2026-09-15', items: [
                 { c: 'imp', t: 'A small formatting helper is easier to maintain.' }
             ] },
@@ -16473,22 +16477,10 @@ SLOT|Special Lve others`;
             return hours > 0 ? hours : null;
         }
 
-        function formatHoursHM(decimalHours) {
-            const totalMinutes = Math.round(Number(decimalHours) * 60);
-            const hh = Math.floor(totalMinutes / 60);
-            const mm = totalMinutes % 60;
-            return hh + 'H ' + String(mm).padStart(2, '0') + 'M';
-        }
 
 
-        function formatMoney(n) {
-            const x = Number(n);
-            if (!isFinite(x)) return '$0.00';
-            const sign = x < 0 ? '-' : '';
-            const parts = Math.abs(x).toFixed(2).split('.');
-            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-            return sign + '$' + parts[0] + '.' + parts[1];
-        }
+
+
 
         function ifaSectorLabel(idx) {
             return ['First Sector', 'Second Sector', 'Third Sector', 'Fourth Sector'][idx] || ('Sector ' + (idx + 1));
@@ -17983,10 +17975,7 @@ SLOT|Special Lve others`;
             const minutes = merged.reduce((sum,p) => sum + Math.max(0, Math.min(p[1],end)-Math.max(p[0],start))/60000, 0);
             return { minutes: seen || minutes ? minutes : null, incomplete: incomplete || !seen };
         }
-        function archWorkFmt(mins) {
-            const n = Math.round(mins), h = Math.floor(n / 60), m = n % 60;
-            return h + 'h' + (m ? ' ' + m + 'm' : '');
-        }
+
         function archInsights(all) {
             if (archRenderContext && all === archRenderContext.all && archRenderContext.insights) return archRenderContext.insights;
             const result = archComputeInsights(all);
