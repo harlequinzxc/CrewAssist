@@ -1542,3 +1542,11 @@ was missing after workspace restore. No app code changed.
 `build-app.js` before starting either child, so a missing or stale ignored copy
 cannot be tested by mistake. A failed build prevents the run. Five focused
 runner checks and the real browser smoke (602/602) passed. No app code changed.
+
+**Smoke server readiness (test-only):** the smoke runner now waits for its own
+server’s IPC readiness and fails on startup timeout or server failure, including
+a port conflict; it stops the browser if the server dies during the run. Nine
+focused lifecycle scenarios and a real occupied-port check passed. Browser
+smoke first reported 601/602 (the last-photo drag check observed 0px rather
+than the expected 30px); an unchanged rerun passed 602/602. The cause of the
+first failure was not established. No application behaviour changed.

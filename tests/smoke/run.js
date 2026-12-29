@@ -19,17 +19,27 @@ if (!fs.existsSync(path.join(libsDir, 'libnspr4.so'))) {
 // A build failure throws before a server or browser can report a false pass.
 execFileSync(process.execPath, [path.join(__dirname, 'build-app.js')], { stdio: 'inherit' });
 
-const server = spawn('node', [path.join(__dirname, 'server.js')], { stdio: 'inherit' });
-const smoke = spawn('node', [path.join(__dirname, 'smoke.js')], { stdio: 'inherit' });
-// A signalled child has code === null: never turn an interrupted smoke test
-// into a successful release check. Also fail clearly if Chromium cannot start.
-smoke.on('exit', (code, signal) => {
+// Wait for THIS server's IPC readiness, rather than accepting an unrelated
+// process already listening on the port. A failed or stopped server fails the
+// check even if some other server could return a page.
+const server = spawn(process.execPath, [path.join(__dirname, 'server.js')], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+let smoke = null, finished = false;
+const timeout = setTimeout(() => finish(1, 'Smoke server did not become ready'), 15000);
+function finish(code, message) {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timeout);
+    if (message) console.error(message);
+    if (smoke && code !== 0) smoke.kill();
     server.kill();
-    if (signal) console.error('Browser smoke interrupted by', signal);
-    process.exit(code === null ? 1 : code);
+    process.exit(code);
+}
+server.on('message', (message) => {
+    if (finished || smoke || !message || message.type !== 'ready') return;
+    clearTimeout(timeout);
+    smoke = spawn(process.execPath, [path.join(__dirname, 'smoke.js')], { stdio: 'inherit' });
+    smoke.on('exit', (code, signal) => finish(code === null ? 1 : code, signal ? 'Browser smoke interrupted by ' + signal : null));
+    smoke.on('error', (err) => finish(1, 'Could not start browser smoke: ' + err.message));
 });
-smoke.on('error', (err) => {
-    server.kill();
-    console.error('Could not start browser smoke:', err.message);
-    process.exit(1);
-});
+server.on('error', (err) => finish(1, 'Could not start smoke server: ' + err.message));
+server.on('exit', (code, signal) => finish(1, 'Smoke server exited unexpectedly' + (signal ? ' (' + signal + ')' : ' (code ' + code + ')')));

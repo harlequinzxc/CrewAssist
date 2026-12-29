@@ -596,3 +596,7 @@ also the one that catches stale-capture restores: jsdom re-renders
 re-set the text before every roll, so only a real browser ever shows a
 second roll reverting to the first's captured markup.
 
+
+The runner waits for a readiness message from its own server before starting
+the browser. A port conflict, server failure or startup timeout fails the run;
+it cannot silently use an unrelated process already on port 8799.

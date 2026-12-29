@@ -1,43 +1,66 @@
-// Verify runner exit status without starting Chromium or depending on timing.
+// Exercise runner lifecycle without starting Chromium or depending on timing.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { EventEmitter } = require('events');
 const source = fs.readFileSync(path.join(__dirname, 'smoke/run.js'), 'utf8');
-function trial(event, ...args) {
+function setup(buildFails = false) {
     const server = new EventEmitter(), smoke = new EventEmitter();
-    let killed = 0, exitCode, calls = 0, builds = 0;
-    server.kill = () => { killed++; };
+    let serverKilled = 0, smokeKilled = 0, exitCode, calls = 0, builds = 0, timeoutFn, timeoutCleared = false;
+    server.kill = () => { serverKilled++; };
+    smoke.kill = () => { smokeKilled++; };
     const context = {
         __dirname: path.join(__dirname, 'smoke'),
         process: { execPath: process.execPath, exit: code => { exitCode = code; } },
+        setTimeout(fn) { timeoutFn = fn; return 123; },
+        clearTimeout() { timeoutCleared = true; },
         console: { log() {}, error() {} },
         require(name) {
-            if (name === 'child_process') return { execSync() { throw Error('unexpected extraction'); }, execFileSync(executable, args) { builds++; assert.strictEqual(executable, process.execPath); assert(args[0].endsWith('build-app.js')); }, spawn() { assert.strictEqual(builds, 1, 'rebuild before starting child processes'); return calls++ === 0 ? server : smoke; } };
+            if (name === 'child_process') return {
+                execSync() { throw Error('unexpected extraction'); },
+                execFileSync(executable, args) { builds++; assert.strictEqual(executable, process.execPath); assert(args[0].endsWith('build-app.js')); if (buildFails) throw Error('build failed'); },
+                spawn(executable, args, opts) { assert.strictEqual(builds, 1, 'rebuild before children'); assert.strictEqual(executable, process.execPath); if (calls++ === 0) { assert(opts.stdio.includes('ipc')); return server; } return smoke; }
+            };
             if (name === 'fs') return { existsSync: () => true };
             return require(name);
         }
     };
-    vm.runInNewContext(source, context, { filename: 'smoke/run.js' });
-    smoke.emit(event, ...args);
-    assert.strictEqual(killed, 1, 'stop the server after smoke ends');
-    assert.strictEqual(builds, 1, 'rebuild the app fixture on every run');
-    return exitCode;
+    function start() { vm.runInNewContext(source, context, { filename: 'smoke/run.js' }); }
+    return { server, smoke, start, timeout: () => timeoutFn(), state: () => ({ serverKilled, smokeKilled, exitCode, calls, builds, timeoutCleared }) };
 }
-assert.strictEqual(trial('exit', 0, null), 0, 'successful smoke succeeds');
-assert.strictEqual(trial('exit', 2, null), 2, 'failed smoke preserves its exit code');
-assert.strictEqual(trial('exit', null, 'SIGTERM'), 1, 'interrupted smoke fails');
-assert.strictEqual(trial('error', new Error('spawn failed')), 1, 'a spawn error fails');
-let spawned = false;
-assert.throws(() => vm.runInNewContext(source, {
-    __dirname: path.join(__dirname, 'smoke'),
-    process: { execPath: process.execPath }, console,
-    require(name) {
-        if (name === 'child_process') return { execSync() {}, execFileSync() { throw Error('build failed'); }, spawn() { spawned = true; } };
-        if (name === 'fs') return { existsSync: () => true };
-        return require(name);
-    }
-}), /build failed/, 'a failed build must stop the run');
-assert.strictEqual(spawned, false, 'failed build does not launch browser or server');
-console.log('5 smoke runner safety checks passed');
+for (const [event, args, expected] of [
+    ['exit', [0, null], 0], ['exit', [2, null], 2],
+    ['exit', [null, 'SIGTERM'], 1], ['error', [new Error('spawn failed')], 1]
+]) {
+    const rig = setup(); rig.start();
+    assert.strictEqual(rig.state().calls, 1, 'browser waits for this server to become ready');
+    rig.server.emit('message', {type:'ready'});
+    assert.strictEqual(rig.state().calls, 2, 'ready server starts browser');
+    rig.smoke.emit(event, ...args);
+    assert.strictEqual(rig.state().exitCode, expected);
+    assert.strictEqual(rig.state().serverKilled, 1);
+    assert(rig.state().timeoutCleared);
+}
+for (const event of ['exit', 'error', 'timeout']) {
+    const rig = setup(); rig.start();
+    if (event === 'exit') rig.server.emit('exit', 1, null);
+    else if (event === 'error') rig.server.emit('error', new Error('port unavailable'));
+    else rig.timeout();
+    assert.strictEqual(rig.state().exitCode, 1, `${event} before readiness fails`);
+    assert.strictEqual(rig.state().calls, 1, `${event} cannot start the browser`);
+}
+{
+    const rig = setup(); rig.start(); rig.server.emit('message', {type:'ready'});
+    rig.server.emit('exit', 1, null);
+    assert.strictEqual(rig.state().exitCode, 1, 'server failure during smoke fails');
+    assert.strictEqual(rig.state().smokeKilled, 1, 'server failure stops browser');
+    rig.smoke.emit('exit', 0, null);
+    assert.strictEqual(rig.state().exitCode, 1, 'later child exit cannot turn failure into success');
+}
+{
+    const rig = setup(true);
+    assert.throws(() => rig.start(), /build failed/);
+    assert.strictEqual(rig.state().calls, 0, 'failed build does not launch a child');
+}
+console.log('9 smoke runner safety scenarios passed');
