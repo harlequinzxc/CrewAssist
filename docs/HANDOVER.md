@@ -42,6 +42,14 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.22 — earnings export read safety:** Earnings-only JSON/CSV export
+previously could offer an empty or incomplete file after a transient archive
+read failure, without changing the saved archive itself. Export now refuses
+unreadable or invalid storage and warns, and derives its filter and filename
+from one checked snapshot. Focused jsdom 20/20 and Chromium cases passed;
+full regression 48/48, browser smoke 602/602, offline and upgrade checks
+passed. No physical-device file delivery was tested.
+
 **Backup export read audit:** All 13 backup keys were individually subjected
 to transient read errors in isolated jsdom and Chromium fixtures. Export was
 refused with a warning and no partial file or timestamp update; existing

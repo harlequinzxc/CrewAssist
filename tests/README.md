@@ -372,3 +372,8 @@ Backup export read failures: `node tests/backup-export-read-failures.test.js`
 tests every backup key, no partial export, warnings, unchanged data and normal
 controls. `node tests/smoke/backup-failure-matrix.js` also exercises every key
 in Chromium alongside the restore rollback matrix. These are isolated fixtures.
+
+Earnings export read safety: `node tests/earnings-export-read-failures.test.js`
+tests both formats, corrupt/unreadable storage, normal output and consistent
+snapshot filtering; Chromium coverage is included in
+`node tests/smoke/earnings-read-failures.js`.

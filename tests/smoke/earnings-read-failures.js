@@ -25,8 +25,16 @@ const chromium=require('@sparticuz/chromium').default;
    if(!hit||panel!==null||!alerts.length||get.call(localStorage,key)!==old)issues.push('review');
    let confirmed=false;panel=openSaveReviewPanel(document.getElementById('results-content'),[incoming],()=>{confirmed=true});localStorage.setItem(key,JSON.stringify([incoming]));panel.querySelector('#ca-save-confirm').click();if(confirmed)issues.push('changed review');
    localStorage.setItem(key,old);const res=persistArchiveSaving([incoming]);if(!res.ok||JSON.parse(get.call(localStorage,key)).length!==2)issues.push('retry');
+   let offered=0;window.archShareOrDownload=()=>offered++;window.closeArchSub=()=>{};
+   for(const kind of ['json','csv']) for(const mode of ['read-error','corrupt','wrong-shape','empty']){
+    localStorage.setItem(key,mode==='corrupt'?'{broken':mode==='wrong-shape'?'{}':mode==='empty'?'':old);const before=get.call(localStorage,key);let injected=false;alerts=[];offered=0;
+    if(mode==='read-error')p.getItem=function(k){if(k===key&&!injected){injected=true;throw Error('read failure')}return get.call(this,k)};
+    try{archDoExport(kind)}finally{p.getItem=get}
+    if((mode==='read-error'&&!injected)||offered||!alerts.some(x=>x.includes('No earnings file was exported'))||get.call(localStorage,key)!==before)issues.push('export '+kind+' '+mode);
+   }
+   localStorage.setItem(key,old);offered=0;archDoExport('json');archDoExport('csv');if(offered!==2)issues.push('normal earnings exports');
    return issues;
   });
-  assert.deepStrictEqual(issues,[]);assert.deepStrictEqual(errors,[]);console.log('Earnings read-failure and review checks passed in Chromium');
+  assert.deepStrictEqual(issues,[]);assert.deepStrictEqual(errors,[]);console.log('Earnings read-failure, review and export checks passed in Chromium');
  }finally{if(browser)await browser.close();await server.stop()}
 })().catch(e=>{console.error(e);process.exitCode=1});
