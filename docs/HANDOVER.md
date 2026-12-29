@@ -1587,3 +1587,10 @@ original sideways swipe with vertical drift passed; the full smoke passed
 602/602 with diagnostics installed. The full check now records touch delivery,
 hit target, image rectangle and pending gesture state on failure. Root cause
 remains unknown; no gesture threshold or production behaviour was changed.
+
+**Photo gesture prelude (test-only):** added an optional focused run that
+recreates pinch, quick veil tap, spring-back and dismissal before the final
+rail swipe, approximating the full smoke's preceding gesture sequence. Ten of
+ten controlled Chromium iterations passed. A further full smoke with failure
+diagnostics also passed 602/602, so the intermittent failure remains unexplained;
+no production change or relaxation of its assertion was made.

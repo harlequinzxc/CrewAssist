@@ -325,3 +325,8 @@ cases using isolated ephemeral ports. The actual standalone browser workflows
 use port 8799 and should not run alongside another smoke server.
 The main `smoke.js` is run through `smoke/run.js`, which manages its own server.
 The two real-worker offline tests use their own separate fixture servers.
+
+To include the preceding pinch, veil tap, spring-back and dismissal sequence
+from the full smoke, run `CA_TEST_GESTURE_PRELUDE=1 node
+tests/smoke/lightbox-gesture-stress.js`. It runs 10 sequences and still uses
+controlled images rather than a physical phone or live SQ service.
