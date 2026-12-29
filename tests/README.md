@@ -352,3 +352,13 @@ all prior backup keys and unrelated local storage. `node tests/smoke/backup-fail
 cases in Chromium using fresh sample data. These are single-failure scenarios;
 they do not make localStorage atomic or cover every device failure. The existing
 `backup-restore-safety.test.js` covers persistent failures and recovery export.
+
+### Roster storage refusal checks
+
+`roster-storage-failures.test.js` exercises thrown and silent failures in each
+of the upcoming-flight, all-flight and duty-day stores, the import warning and
+the save-review removal safeguard. `node tests/smoke/roster-storage-failures.js`
+checks the same six refusal categories and the incomplete-review safeguard in
+Chromium. Roster writes are independent, not an atomic transaction: successful
+sibling writes can remain after a failure. These tests do not prove all storage
+failures or substitute for device testing.

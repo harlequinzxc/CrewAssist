@@ -1640,3 +1640,13 @@ check covered the profile, earnings and roster cases (12/12). The full
 regression battery passed 44/44. These tests cover single failures, not atomic
 storage or all physical-device failure modes; existing persistent-failure and
 recovery-export tests remain important. No production code changed.
+
+**Roster storage refusal matrix (test-only):** injected thrown and silent
+failures into each of the three roster stores. The suite verifies the refused
+store and saved earnings remain unchanged, other successful writes may remain,
+the warning is visible, and the real summary-to-review handoff offers no
+removals after a failed roster write. A complete control still offers an
+unchecked removal. Focused jsdom checks passed 43/43, roster reconciliation
+25/25, storage failures 41/41, and Chromium covered all six refusal cases and
+incomplete review. This does not make the three writes atomic or cover every
+device failure. No production code changed.

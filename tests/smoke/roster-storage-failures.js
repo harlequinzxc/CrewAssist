@@ -1,0 +1,50 @@
+// Chromium fault-injection checks for roster storage warnings and safe review.
+const { startFixtureServer } = require('./fixture-server');
+const assert = require('assert');
+const puppeteer = require('puppeteer-core');
+process.env.LD_LIBRARY_PATH = ['/tmp/chr-libs/lib', process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
+const chromium = require('@sparticuz/chromium').default;
+(async () => {
+    const server = await startFixtureServer(); let browser;
+    try {
+        browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: chromium.headless, defaultViewport: { width:390, height:844 } });
+        const page = await browser.newPage(), errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.setRequestInterception(true);
+        page.on('request', r => r.url().startsWith('http://127.0.0.1:8799/') ? r.continue() : r.abort());
+        await page.evaluateOnNewDocument(() => {
+            const D=Date, now=D.parse('2026-11-20T12:00:00+08:00');
+            window.Date=class extends D { constructor(...args){super(...(args.length ? args : [now]));} static now(){return now;} };
+            localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));
+            localStorage.setItem('crewAssist.wnSeen','99.0.0'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1');
+        });
+        await page.goto('http://127.0.0.1:8799/', { waitUntil:'domcontentloaded' });
+        await page.waitForFunction(() => typeof upcomingRemember === 'function');
+        const failures=await page.evaluate(() => {
+            const keys=['crewAssist.upcoming','crewAssist.allFlights','crewAssist.dutyDays'], p=Storage.prototype, set=p.setItem, issues=[];
+            const old=JSON.stringify({'2026-12':[{ymd:'2026-12-01',fn:'old',kind:'off'}]});
+            const archive=JSON.stringify([{id:'old',monthKey:'2026-12',sectorDate:'2026-12-01',flightType:'Layover',stationDisplay:'ZZZ',amount:55}]);
+            const make=()=>({trips:[],days:[{ymd:'2026-12-05',kind:'fly',code:'NEW',fns:['123']}],flights:[{fn:'123',ymd:'2026-12-05',depDate:'2026-12-05',arrDate:'2026-12-05',dep:'SIN',arr:'KUL',stdHm:'09:00',staHm:'10:00',ft:'01:00'}],flyingDays:1,skippedDays:0,monthLabel:'2026-12',reconcileMonths:['2026-12']});
+            for(const key of keys) for(const kind of ['throw','silent']) {
+                keys.forEach(k=>set.call(localStorage,k,old));set.call(localStorage,'crewAssist.archive',archive);
+                const parsed=make();let injected=false;
+                p.setItem=function(k,v){if(k===key){injected=true;if(kind==='throw')throw Error('refused');return;}return set.call(this,k,v)};
+                try{upcomingRemember(parsed);}finally{p.setItem=set;}
+                renderRosterConfirm(parsed,'Roster.pdf');
+                const text=document.getElementById('chat-container').lastElementChild.textContent;
+                if(!injected || !parsed.rosterStorageError || localStorage.getItem(key)!==old || localStorage.getItem('crewAssist.archive')!==archive || !text.includes('Some roster data could not be saved'))issues.push(key+' '+kind);
+            }
+            const trip={ok:true,type:'Layover',sectors:[{dep:'SIN',arr:'KUL',depDate:'2026-12-05',arrDate:'2026-12-05'}]};
+            const payload={id:'new',monthKey:'2026-12',sectorDate:'2026-12-05',flightType:'Layover',stationDisplay:'KUL',amount:40};
+            const results=[{trip,res:{grandTotal:40,detail:{sectors:[]},ifaDetails:[],lmaDetails:[],isTurnaround:false,archivePayload:payload}}];
+            const parsed=make();parsed.trips=[trip];parsed.rosterStorageError=true;parsed.reconcileRosterSnapshot=rosterReconcileSnapshot();
+            showRosterAllOverlay(results,0,0,parsed,true,[]);document.getElementById('btn-results-action').click();
+            const review=document.getElementById('ca-save-review');
+            if(!review || review.querySelectorAll('[data-archive-remove]').length || !review.textContent.includes('No removals are offered') || localStorage.getItem('crewAssist.archive')!==archive)issues.push('incomplete save review');
+            return issues;
+        });
+        assert.deepStrictEqual(failures, [], 'six storage refusals and incomplete save review are safe');
+        assert.deepStrictEqual(errors, [], 'no page errors');
+        console.log('6/6 roster storage refusal scenarios and incomplete-review safeguard passed in Chromium');
+    } finally { if (browser) await browser.close(); await server.stop(); }
+})().catch(e => { console.error(e); process.exitCode=1; });
