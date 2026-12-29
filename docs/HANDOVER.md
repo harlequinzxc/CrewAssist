@@ -1614,3 +1614,13 @@ A later instrumented tour investigation produced three passes, then Chromium
 failed to launch on the fourth attempt; no additional tour-position evidence
 was captured. This is separate from the offscreen assertion and its cause is
 also unconfirmed. Do not interpret that interrupted batch as all passing.
+
+**Final-tour test timing follow-up (test-only):** instrumentation captured one
+failure with both repair calls completed at approximately 3111 ms and the
+test forcing scroll to zero later at 3264 ms, outside the bounded repair
+window. The focused test now schedules the simulated layout shift and user
+gesture in-page when step eight appears, before the repair timers, and waits
+for both actual target and ring to fit. Five repetitions passed; a temporary
+negative control with repair disabled failed as intended. This explains the
+captured test failure, not every possible device issue. No app code changed;
+real-phone verification remains outstanding.

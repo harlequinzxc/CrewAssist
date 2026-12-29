@@ -334,5 +334,7 @@ controlled images rather than a physical phone or live SQ service.
 
 The focused `smoke/tour-settings-position.js` check records the final-step
 geometry, scroll ancestors and pointer/touch/wheel events if positioning fails.
-Intermittent offscreen results were observed after a scripted scroll reset;
-their cause remains unresolved and real-phone verification is still needed.
+One intermittent failure was traced to the test resetting scroll after both
+bounded repair timers had fired. The test now schedules its simulated layout
+shift and user gesture from the page as step eight appears, and checks both the
+actual target and ring. It does not prove every physical-device timing case.
