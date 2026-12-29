@@ -1573,3 +1573,10 @@ use the guarded fixture server; all five passed (the lightbox stress again
 passed 20/20). The full regression battery passed 43/43 after this change.
 The style snapshot was generated successfully; no before/after visual comparison
 was requested or claimed. No app behaviour changed.
+
+**Browser runner shutdown safety (test-only):** the main smoke runner now waits
+for its server to exit before returning, and fails if shutdown hangs or cannot
+be initiated. Its 11 focused lifecycle scenarios passed. The fixture-server
+lifecycle checks use independent ephemeral ports rather than reusing 8799; the
+three scenarios passed twice. A real smoke run passed 602/602 after an earlier
+601/602 photo-drag failure; the latter remains under investigation.

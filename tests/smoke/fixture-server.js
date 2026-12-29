@@ -3,9 +3,9 @@
 const { execFileSync, spawn } = require('child_process');
 const path = require('path');
 
-async function startFixtureServer() {
+async function startFixtureServer(options = {}) {
     execFileSync(process.execPath, [path.join(__dirname, 'build-app.js')], { stdio: 'inherit' });
-    const child = spawn(process.execPath, [path.join(__dirname, 'server.js')], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    const child = spawn(process.execPath, [path.join(__dirname, 'server.js')], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], env: { ...process.env, CA_TEST_SMOKE_PORT: String(options.port === undefined ? 8799 : options.port) } });
     let ready = false, stopping = false;
     const originalKill = child.kill.bind(child);
     child.stop = () => new Promise(resolve => {

@@ -320,6 +320,7 @@ roster review, photo export, rank comparison, typed transit, the lightbox stress
 check, style snapshots and accessibility scans) use `smoke/fixture-server.js`. It rebuilds the browser fixture, waits
 for its own server, fails on a port conflict or unexpected server exit, and
 waits for shutdown. `fixture-server-safety.test.js` checks these lifecycle
-cases and uses port 8799, so do not run it alongside another smoke server.
+cases using isolated ephemeral ports. The actual standalone browser workflows
+use port 8799 and should not run alongside another smoke server.
 The main `smoke.js` is run through `smoke/run.js`, which manages its own server.
 The two real-worker offline tests use their own separate fixture servers.
