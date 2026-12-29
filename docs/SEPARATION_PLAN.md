@@ -87,5 +87,6 @@ that all app logic is now independent. Any later extraction of a coupled area
 needs its own design and parity tests; no allowance or data-safety rule should
 be changed in that same release. The immutable helper filenames must remain
 available to older cached pages. Current service-worker tests cover installation
-and offline reload; an explicit mixed-version upgrade browser fixture would add
-further confidence before changing or retiring any helper URL.
+and offline reload; a synthetic mixed-version upgrade browser fixture now checks an older cached
+shell upgrading and reopening offline. This does not cover every historical
+release; do not retire helper URLs without further compatibility review.

@@ -1507,3 +1507,9 @@ Everything before the v1.5.9 sign-off predates this handover file. The owner sup
 - html2canvas for compact invert/header (1.4.19–1.4.21).
 
 ---
+
+**Cached-shell upgrade safeguard:** `node tests/smoke/cache-upgrade.js` passed
+in Chromium with real workers. A synthetic previous cached shell without the
+new roster helper upgraded to the current worker and reloaded online and
+then offline with old and new helpers available. This is not a replay of every
+historical release or a real-phone test.
