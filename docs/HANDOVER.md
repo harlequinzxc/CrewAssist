@@ -42,6 +42,8 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.19 — roster and matching separation:** `rosterChainTrips` and `archiveSignature` moved unchanged into immutable, precached `roster-matching-v1.js`. Roster calculations, local-day grouping, save-review choices, snapshot guards and storage writes remain unchanged. Checks: 40/40 regression suites, 602/602 browser smoke on rerun, and real-worker offline reload passed. The initial concurrent smoke timed out on the tour invitation; the unchanged isolated rerun passed.
+
 **v1.72.18 — pure calculation separation:** `getBracketMultiplier` moved unchanged to immutable, precached `allowance-brackets-v1.js`. It still sorts a copy, uses inclusive limits and the existing fallback. The DOM-coupled pricing core, rates and agreement rules were not changed. Checks: 39/39 regression suites, 602/602 browser smoke and real-worker offline reload passed.
 
 **v1.72.17 — input parsing separation:** The existing duration, clock and SQ flight-number parsers moved unchanged into immutable, precached `input-parsing-v1.js`. Distinct acceptance rules remain unchanged; typed-command, offline and parser tests cover the integration. Checks: 38/38 regression suites, 602/602 browser smoke and real-worker offline reload passed.

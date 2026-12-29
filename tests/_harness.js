@@ -35,7 +35,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function boot(appPath, opts) {
     // Inline the exact first-party script in its document position; jsdom
     // outside-only does not load scripts. Do not inline the smoke browser.
-    const localScripts = ['lma-date-format-v1.js', 'display-format-v1.js', 'input-parsing-v1.js', 'allowance-brackets-v1.js'];
+    const localScripts = ['lma-date-format-v1.js', 'display-format-v1.js', 'input-parsing-v1.js', 'allowance-brackets-v1.js', 'roster-matching-v1.js'];
     let source = fs.readFileSync(APP, 'utf8');
     for (const name of localScripts) {
         const tag = '<script src="./' + name + '"></script>';

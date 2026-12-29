@@ -92,6 +92,7 @@ To publish new **rates** to everyone: change `rates.json` (or paste an Export), 
 | Path | Role |
 |---|---|
 | `index.html` | Entire UI + engine (~1.5 MB; the live size rides the round entries). Three inline `<script>` blocks + one external (lucide). |
+| `roster-matching-v1.js` | Immutable, precached pure roster grouping and archive identity helpers. Duty boundaries, date handling, signatures and incomplete-trip flags must retain their existing semantics. |
 | `allowance-brackets-v1.js` | Immutable, precached bracket lookup. It sorts a copy and preserves inclusive boundaries, fallback and custom-rate behaviour. Never pair its extraction with a rule change. |
 | `input-parsing-v1.js` | Immutable, precached duration, clock and flight-number parsers. Their distinct acceptance rules are intentional; test them and real typed-command workflows before any replacement. |
 | `display-format-v1.js` | Unchanged money, block-duration and work-hours display helpers. The versioned URL is immutable and is precached; load it before the app, update the jsdom harness and browser server for any new file, and test real offline reloads. |

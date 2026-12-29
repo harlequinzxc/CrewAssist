@@ -14,6 +14,9 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.19:** `roster-matching.test.js` checks standalone trip grouping, warnings and archive signatures. Real-roster, calendar, reconciliation and browser workflows remain in the battery; the real service-worker test exercises matching offline.
+
+
 **v1.72.18:** `allowance-brackets.test.js` checks sorted-copy behaviour, inclusive boundaries, custom rates and fallback. Existing agreement and calculator browser workflows exercise the extracted lookup; the real-worker offline test covers the script.
 
 
