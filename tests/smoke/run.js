@@ -1,7 +1,7 @@
 // One-shot runner for the smoke rig: extracts the chromium shared libs the
 // sparticuz build needs (brotli-packed al2023.tar.br -> /tmp/chr-libs/lib),
 // starts the static server on 8799, runs smoke.js, and tears both down.
-const { execSync, spawn } = require('child_process');
+const { execSync, execFileSync, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -14,6 +14,10 @@ if (!fs.existsSync(path.join(libsDir, 'libnspr4.so'))) {
     execSync('tar -xf /tmp/al2023.tar -C /tmp/chr-libs');
     console.log('chromium libs extracted to', libsDir);
 }
+
+// Always test the current checkout, not a missing or stale ignored app.html.
+// A build failure throws before a server or browser can report a false pass.
+execFileSync(process.execPath, [path.join(__dirname, 'build-app.js')], { stdio: 'inherit' });
 
 const server = spawn('node', [path.join(__dirname, 'server.js')], { stdio: 'inherit' });
 const smoke = spawn('node', [path.join(__dirname, 'smoke.js')], { stdio: 'inherit' });

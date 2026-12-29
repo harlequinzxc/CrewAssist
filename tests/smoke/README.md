@@ -445,8 +445,7 @@ the service-worker stamp. It checks:
 ```bash
 cd tests/smoke
 npm install        # once after a restore (~1 min; reinstalls chromium + tailwindcss)
-node build-app.js  # regenerates app.html from ../../index.html (run after every app change)
-node run.js        # extracts the chromium libs to /tmp, serves on 8799, runs the smoke
+node run.js        # rebuilds app.html from ../../index.html, extracts Chromium libs, serves on 8799, runs the smoke
 ```
 
 `run.js` self-heals the environment: the brotli-packed `al2023.tar.br` libs

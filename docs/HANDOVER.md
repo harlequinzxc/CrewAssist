@@ -1537,3 +1537,8 @@ misreporting a signal as success. Four isolated runner checks and the complete
 42/42 regression suites passed. Browser smoke passed 602/602 after rebuilding
 its ignored `app.html`; the first attempt timed out because that generated file
 was missing after workspace restore. No app code changed.
+
+**Fresh browser-smoke fixture (test-only):** `tests/smoke/run.js` now invokes
+`build-app.js` before starting either child, so a missing or stale ignored copy
+cannot be tested by mistake. A failed build prevents the run. Five focused
+runner checks and the real browser smoke (602/602) passed. No app code changed.
