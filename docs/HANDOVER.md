@@ -1609,3 +1609,8 @@ race is established. The test now records geometry, scroll ancestry and user
 events on failure without changing the app or weakening the assertion. The
 final step and deliberate-user-scroll protections still need further focused
 investigation and real-phone verification.
+
+A later instrumented tour investigation produced three passes, then Chromium
+failed to launch on the fourth attempt; no additional tour-position evidence
+was captured. This is separate from the offscreen assertion and its cause is
+also unconfirmed. Do not interpret that interrupted batch as all passing.
