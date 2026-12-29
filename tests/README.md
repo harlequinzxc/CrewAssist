@@ -14,6 +14,29 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+`smoke-runner-safety.test.js` verifies that the smoke runner reports a failure
+when its browser process exits unsuccessfully, is interrupted or fails to spawn.
+It also verifies the app fixture is rebuilt before launch, a failed build stops
+the run, and the browser waits for its own server’s readiness; server failure,
+startup timeout and mid-run termination fail the check.
+
+`local-script-integration.test.js` discovers the page’s same-origin script tags
+and checks their versioned names, file presence and syntax, jsdom load order,
+service-worker precache entries and browser test-server routes. This is a
+static integration guard; real browser and offline worker tests remain required.
+
+**v1.72.19:** `roster-matching.test.js` checks standalone trip grouping, warnings and archive signatures. Real-roster, calendar, reconciliation and browser workflows remain in the battery; the real service-worker test exercises matching offline.
+
+
+**v1.72.18:** `allowance-brackets.test.js` checks sorted-copy behaviour, inclusive boundaries, custom rates and fallback. Existing agreement and calculator browser workflows exercise the extracted lookup; the real-worker offline test covers the script.
+
+
+**v1.72.17:** `input-parsing.test.js` pins each extracted parser’s distinct input and failure behaviour. Existing typed-command and browser workflows exercise the shipping integration; the real-worker offline check covers the new file.
+
+
+**v1.72.16:** `display-format.test.js` tests the extracted money, duration and work-hours display helpers. The real-worker offline workflow checks both formatter scripts; calculator and earnings browser workflows remain in the full smoke suite.
+
+
 **v1.72.15:** `lma-date-format.test.js` tests the extracted pure formatter
 and its app integration. `sw.test.js` verifies the script is precached and
 served offline. `smoke/lma-format-offline.js` runs the real service worker,
@@ -266,3 +289,37 @@ fallback; live SQ photos and phone save/share remain owner checks.
 
 - `roster-real.test.js` — every real roster PDF in `docs/_reference_rosters/` (also the regression net for the B6 duty-column parser: flight counts must never move) (the owner's 2024–2026 Crew Roster Reports) through the real pipeline: pdfjs-dist extraction (devDependency) into the booted app's `rosterParse`. Pins month labels, phantom-sector absence (the three-row duty-echo fix), an EXPECTED_FLAGS map of honest flags (month boundaries, TVL sectors without flight times), consecutive-month stitch resolution, and the Feb+Mar+Apr 2025 deep case. New uploads must parse fully clean or be recorded. September 2026 (hotfix 8): the 4-sector turnaround chain (SQ 134/133/138/137 as ONE duty) and the RQ99 birthday off day are pinned from the real PDF.
 - `next-flight.test.js` / `menu-extraction.test.js` — the next-flight chat card and the inflight-menu extractor. Hotfix 8 pins the layover one-liner: at a station matching SGT within a minute (PEK, KUL, HKG) the card reads exactly one line — "PEK — 1526H same as SGT" — with no second SG line and no offset phrase. Hotfix 9 reseeds the landing-sweep block from true moments (`ymd` = departure date, `staYmd` = arrival date, lookback clamped at midnight) so a bare `hh:mm` seed can never straddle midnight and trip the overnight rule — the suite must pass at 2am, not just in the afternoon. Hotfix 12 pins the one-row lines: every LEAF text span of the flight card (date, departs/lands, the alarm's two lines) carries whitespace-nowrap — the wrapper span stays wrappable, and the pin filters by !querySelector('span') because a wrapper's textContent matches every child line too. The sw cache literal rides beside the version label (menu-extraction pins it). v1.40.1: the v1.38.0 in-air block pins its clock (`now: '2026-10-07T14:32:00+08:00'`, seeds computed from the same base) — see the date-stability rule. v1.43.0 round 12 (+14): the station-data block pins the swapped list NODE-SIDE — the `airports` list and `AIRPORT_TZ` map are regex-extracted from the index.html source and eval'd in node (the harness boots app scripts via `w.eval`, so top-level `const`s are eval-scoped, never global — only `function` declarations reach the page; structural const checks cannot run page-side), pinning 139 entries, no dupes, KNO/KTI/PNH/WSI present, TZ full coverage + zero orphans, and spot zones (KTI Asia/Phnom_Penh, LGW Europe/London, DRW Australia/Darwin, UPG Asia/Makassar); page-side pins then exercise the real functions — `getRegionForAirport` returns Southeast Asia for BWN and VTE, `airportZone` speaks the rebuilt map, and the landing phrases read the new stations (KTI and KNO both land 11:00 SGT off a 10:00 local arrival). Round 13 (+4): the KUL wake-up exception — a KUL-bound part-one card suggests alarm STD−3h30m with the report line at STD−1h30m (every other station keeps the NRT-pinned −4h/−2h chain), and the display window follows the alarm it shows: KUL's opens 15.5h before STD, pinned hidden at 15h45m out — an NRT card at that same offset would already show. Round 14 (+7): the owner's own AIRPORT_TZ recode, adopted — the map regrouped one key per line with East Malaysia on Asia/Kuching (same UTC+8 clock as Kuala Lumpur, pinned), SUB restored to Asia/Jakarta after the recode dropped it (Surabaya keeps WIB — all of Java runs +7), a load-time `validateAirportTimezones()` that never throws and returns `{valid, missing, orphaned}` (pinned page-side: valid, zero missing, zero orphans), the `TZ_VALIDATION` const pinned eval-scoped (never a page global), and the single-digit-hour hardening in `zonedWallToUtcMs` (the guard always admitted '8:25', Date.parse never did — now padded, pinned equal to its padded twin). Round 16 (+2): the owner's cleaned station-data section adopted — CRITICAL: the map's closing `};` moved to column 0, so the old 8-space-anchored `tzSrc` regex OVER-CAPTURES past the map; it is now indentation-agnostic (`/const AIRPORT_TZ = {[\s\S]*?\n\s*};/`, round-16 comment in source). Two pins ride it: KUL '8:25' → '' (the same-clock compare now pads single-digit hours — the old code printed a bogus 08:25 SGT line at an SGT-matching station) and KTI '8:25' → '09:25 SGT' (a real conversion still converts). Round 17 (+7): the alarm window closes at the ALARM, not departure — pins at 05:44/05:46 around a 0545H alarm, a data-alarm-until stamp pin, and a hand-run nfAlarmSweep() after re-freezing the page clock (the harness's `now:` freeze can be re-applied mid-test via `window.Date = class extends Date …`); plus the multi-sector gate — a two-turnaround day seeds BOTH stores (the day-first check reads crewAssist.allFlights, the never-pruned twin), noon shows no suggestion for the evening sector while 03:00 still suggests 0455H for the morning first departure (KUL lead). Round 31 (+30): the rework pins — single-flight nudge is headline + CTA only (utensils icon, no row, w-full CTA); the fully-saved sweep completes the nudge IN PLACE (nfDone flag, ok pills, confirm card, inert CTA — the ca-menulaunch-card rename is retired); the anatomy block pins the hero/hero-lite/nudge surfaces, the ready pills, the amber retirement and the canonical feed order (a `w.eval('renderNextFlightCard()')` refresh keeps the card ABOVE the nudge and never reaps it); the pill-semantics block pins getcabin 101 → "Not published" (grey info, not red), a one-of-two menus failure → "1/2" partial, the "Retry failed" CTA re-running only unfinished rows, and the 7s confirm auto-dismiss; a source-pair block pins the theme tokens (2/12/6) + NF_FEED_ORDER + the four slot call sites; the TZ card pins its hero-lite surface. jsdom note: `Node.DOCUMENT_POSITION_FOLLOWING` must come from `d.defaultView.Node` — Node's CommonJS main thread has no global `Node`. Round 32 (+12): the nudge is a FIXTURE — the saved-schedule block flips contract (a saved single keeps its nudge as the offline launcher, live Open-menus door, no row), and the lifecycle block pins the all-saved reload (done form on load, no transient confirm), the offline never-strips rule, and the landing prune with a re-frozen clock + hand-run `nextFlightExpirySweep()` (landed line leaves surgically, the copy re-counts, the card goes when the last flight lands). v1.45.22 rig fix (no app change): the two split-duty blocks seeded today/tomorrow, whose 0035-MEL departure lands 21:35 SGT the same evening — any battery run in that window saw the crew airborne and the block failed; both seeds moved to tomorrow/+2 (run-hour-immune, the fixed-walls precedent) and the card’s label pin now discriminates ‘in 2 days’ (the flight day) vs ‘tomorrow’ (the report row) the same way the old pin did. menu-extraction v1.47.1: stamps 1.47.1/v299, and the vendor-precache pin flips — no painter precached at all (the cameras hand-paint; the print sheet’s own CDN exporter is untouched). v1.47.2: stamps 1.47.2/v300. v1.57.0 (B3): the menu-extraction stamps re-point at 1.57.0/v323 (sw.test.js re-stamps its own CACHE constant the same round — its cache() helper reads the constant, so a stale one crashes the suite before any pin runs). v1.57.1: next-flight’s TZ no-leak pin re-labelled (the dead const left with the sweep — the validator still runs, its result is not kept); menu-extraction stamps 1.57.1/v324. v1.58.0: menu-extraction stamps 1.58.0/v325 (sw.test.js re-stamps its own CACHE constant the same round, as ever). v1.59.0: menu-extraction stamps 1.59.0/v326 (sw.test.js the same, as ever). v1.60.0: menu-extraction stamps 1.60.0/v327 (sw.test.js the same, as ever). v1.60.1: stamps 1.60.1/v328 (sw.test.js the same, as ever). v1.60.2: stamps 1.60.2/v329 (sw.test.js the same, as ever). v1.60.3: stamps 1.60.3/v330 (sw.test.js the same, as ever). v1.60.4: stamps 1.60.4/v331 (sw.test.js the same, as ever). v1.60.5: stamps 1.60.5/v332 (sw.test.js the same, as ever). v1.61.0: stamps 1.61.0/v333 (sw.test.js the same); menu-extraction gains the light-bites block (the bites line surfaces hidden proteins inline — the DOM addition riding before its comma, the one-addition gate, the canvas tokens, both src routes; all 1,604 frozen outputs byte-identical — bites are not in the main-course corpus) and next-flight the sweep block (the copy helper mode-less — one declaration plus two call sites; the done flag, the receipt CTA and both dead copies gone everywhere).
+
+### Cached-shell upgrade check
+
+Run `cd tests/smoke && npm run test:offline` after installing smoke dependencies
+to run both the real-worker offline workflow and the upgrade test. Alternatively,
+run `node tests/smoke/cache-upgrade.js` from the repository root for the upgrade
+test alone (on
+Linux this environment may also require Chromium's shared libraries under
+`/tmp/chr-libs/lib`). This standalone Chromium test uses a **synthetic** previous
+shell and real service workers: it installs the previous cache without the
+roster helper, upgrades to the current worker, checks the old open page can
+still fetch its immutable helper offline, then reloads the current app online and offline,
+exercises old and new helpers, and checks representative profile, earnings,
+roster and sentinel storage values survive unchanged. The app also reads the
+saved earnings online and offline; this is sample data, not a migration test
+for every real backup. It is not a test of every
+historical release or of real phones.
+
+### Focused photo-swipe stress check
+
+`node tests/smoke/lightbox-gesture-stress.js` builds the smoke fixture and runs
+20 real-Chromium touch sequences with controlled local images: swipe to the
+last dish, then drag past the end and check the 30% resistance. On failure it
+reports the preceding image geometry, hit target, caption and transform. It
+does not exercise live SQ photos, physical touchscreens or phone gallery saving.
+
+Sixteen standalone browser workflows (including tour positioning, salary chart,
+roster review, photo export, rank comparison, typed transit, the lightbox stress
+check, style snapshots and accessibility scans) use `smoke/fixture-server.js`. It rebuilds the browser fixture, waits
+for its own server, fails on a port conflict or unexpected server exit, and
+waits for shutdown. `fixture-server-safety.test.js` checks these lifecycle
+cases and uses port 8799, so do not run it alongside another smoke server.
+The main `smoke.js` is run through `smoke/run.js`, which manages its own server.
+The two real-worker offline tests use their own separate fixture servers.

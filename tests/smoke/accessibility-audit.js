@@ -1,13 +1,14 @@
+const { startFixtureServer } = require('./fixture-server');
 // Automated accessibility checks for representative fixture states, not a
 // substitute for keyboard, screen-reader or real-device testing.
 const {spawn}=require('child_process'),puppeteer=require('puppeteer-core');
 process.env.LD_LIBRARY_PATH=['/tmp/chr-libs/lib',process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');const chromium=require('@sparticuz/chromium').default;
-(async()=>{const server=spawn('node',[require.resolve('./server.js')],{stdio:'ignore'});let browser,failed=false;
+(async()=>{const server=await startFixtureServer();let browser,failed=false;
 try{browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844}});
 for(const state of ['onboarding','main','archive','settings','calendar','passport','stats','calculator','flight-lookup','results','printer','images','roster-summary','save-review','saved-details','prefilled-calculator']){
  const page=await browser.newPage();await page.evaluateOnNewDocument(onboarding=>{
   if(!onboarding)localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));
-  localStorage.setItem('crewAssist.wnSeen','1.72.15');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
+  localStorage.setItem('crewAssist.wnSeen','1.72.19');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
   localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'A',monthKey:'2026-09',sectorDate:'2026-09-10',stationDisplay:'KUL',flightType:'Turnaround',amount:100}]));
   localStorage.setItem('crewAssist.allFlights',JSON.stringify({'2025-06':[{fn:'106',dep:'SIN',arr:'KUL',ymd:'2025-06-01',stdYmd:'2025-06-01',staYmd:'2025-06-01',std:'08:00',sta:'09:00',ft:'01:00',pos:false}]}));
   const data={statusCode:200,legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR',departureLocalDate:'2026-12-01 22:00:00',arrivalLocalDate:'2026-12-02 06:00:00'},menu:{language:{EN_UK:{meals:[{mealServiceName:'Lunch',selectionDetails:[{mealCourses:[{category:'Main',items:[{name:'Chicken rice',description:'Served with vegetables and sauce'}]}]}]}]}}}}]};
@@ -32,4 +33,4 @@ for(const state of ['onboarding','main','archive','settings','calendar','passpor
  if(report.violations.length){failed=true;console.error(state,JSON.stringify(report.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))));}else console.log(state+': no automated violations');await page.close();
 }
 if(failed)process.exitCode=1;
-}finally{if(browser)await browser.close();server.kill()}})().catch(e=>{console.error(e);process.exitCode=1});
+}finally{if(browser)await browser.close();await server.stop()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -445,8 +445,7 @@ the service-worker stamp. It checks:
 ```bash
 cd tests/smoke
 npm install        # once after a restore (~1 min; reinstalls chromium + tailwindcss)
-node build-app.js  # regenerates app.html from ../../index.html (run after every app change)
-node run.js        # extracts the chromium libs to /tmp, serves on 8799, runs the smoke
+node run.js        # rebuilds app.html from ../../index.html, extracts Chromium libs, serves on 8799, runs the smoke
 ```
 
 `run.js` self-heals the environment: the brotli-packed `al2023.tar.br` libs
@@ -597,3 +596,7 @@ also the one that catches stale-capture restores: jsdom re-renders
 re-set the text before every roll, so only a real browser ever shows a
 second roll reverting to the first's captured markup.
 
+
+The runner waits for a readiness message from its own server before starting
+the browser. A port conflict, server failure or startup timeout fails the run;
+it cannot silently use an unrelated process already on port 8799.

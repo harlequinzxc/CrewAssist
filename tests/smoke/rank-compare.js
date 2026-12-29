@@ -1,13 +1,16 @@
-// Run after build-app.js and while the smoke server is serving port 8799.
+// Standalone real-browser rank comparison check.
+const { startFixtureServer } = require('./fixture-server');
 const assert = require('assert');
 const puppeteer = require('puppeteer-core');
 process.env.LD_LIBRARY_PATH = ['/tmp/chr-libs/lib', process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
 const chromium = require('@sparticuz/chromium').default;
 (async () => {
-  const browser = await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});
+  const server = await startFixtureServer();
+  let browser;
   try {
+  browser = await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});
     const page = await browser.newPage();
-    await page.evaluateOnNewDocument(() => { localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'})); localStorage.setItem('crewAssist.wnSeen','1.72.15'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1'); });
+    await page.evaluateOnNewDocument(() => { localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'})); localStorage.setItem('crewAssist.wnSeen','1.72.19'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1'); });
     await page.goto('http://127.0.0.1:8799/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => typeof openArchEntry === 'function');
     await page.evaluate(() => {
@@ -45,5 +48,5 @@ const chromium = require('@sparticuz/chromium').default;
     await page.evaluate(()=>{localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'missing',sectorDate:'2026-12-01',monthKey:'2026-12'}]));openArchEntry('missing')});
     assert((await page.$eval('#ca-arch-sub-body',e=>e.textContent)).includes('Grand TotalUnavailable'),'missing saved amount is not zero');
     console.log('Rank comparison browser check passed');
-  } finally { await browser.close(); }
+  } finally { if (browser) await browser.close(); await server.stop(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

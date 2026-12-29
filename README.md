@@ -43,7 +43,8 @@ Important profile, rates and earnings changes report storage failures rather tha
 
 ## File Structure
 
-- `index.html` — UI, chat, calculators, roster import, calendar, earnings, menu overlay, printer, and all app logic.
+- `index.html` — UI and the main coordinators for chat, calculations, roster import, calendar, earnings, menus and printer; selected helpers are in the versioned scripts below.
+- `lma-date-format-v1.js`, `display-format-v1.js`, `input-parsing-v1.js`, `allowance-brackets-v1.js`, `roster-matching-v1.js` — versioned, precached helper scripts; their interfaces and safety boundaries are in `docs/SEPARATION_PLAN.md`.
 - `manifest.json` & `sw.js` — PWA install and cache.
 - `tw.css` & `tw.config.cjs` — the compiled Tailwind stylesheet and the config that rebuilds it (rebuild when class names change; the Tailwind CLI rides `tests/smoke/node_modules` because the repo root stays package-free by convention).
 - `rates.json` — the rates timeline: period snapshots of IFA modifiers and LMA region rates, newest last (fetched network-first).
@@ -57,10 +58,11 @@ Important profile, rates and earnings changes report storage failures rather tha
 
 The staged extraction map and its safety boundaries are in [`docs/SEPARATION_PLAN.md`](docs/SEPARATION_PLAN.md).
 
-The LMA date-display formatter lives in `lma-date-format-v1.js`; the app loads
-it before its main scripts and the service worker precaches it for offline use.
-The versioned filename is immutable: a future change needs a new filename and
-matching script, cache and test updates. Calculator formulas remain unchanged.
+Display helpers live in `lma-date-format-v1.js` and `display-format-v1.js`;
+the app loads them before its main scripts and precaches them for offline use.
+Input parsers also live in `input-parsing-v1.js`. Allowance bracket lookup lives in `allowance-brackets-v1.js`. Roster grouping and saved-entry identity live in `roster-matching-v1.js`.
+These versioned filenames are immutable: a future change needs a new filename
+and matching script, cache and test updates. Calculator formulas are unchanged.
 
 ## Setup & Running
 

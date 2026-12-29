@@ -1,3 +1,4 @@
+const { startFixtureServer } = require('./fixture-server');
 // Focused phone-size check for the two on-demand Earnings sheets.
 const {spawn}=require('child_process');
 const puppeteer=require('puppeteer-core');
@@ -5,7 +6,7 @@ process.env.LD_LIBRARY_PATH=['/tmp/chr-libs/lib',process.env.LD_LIBRARY_PATH].fi
 const chromium=require('@sparticuz/chromium').default;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
- const server=spawn('node',[require.resolve('./server.js')],{stdio:'ignore'}); let browser;
+ const server=await startFixtureServer(); let browser;
  try {
   browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});
   const page=await browser.newPage(),errors=[]; page.on('pageerror',e=>errors.push(e.message));
@@ -13,7 +14,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await page.evaluateOnNewDocument(()=>{
    const D=Date,f=D.parse('2026-12-16T02:00:00+08:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[f]))}static now(){return f}};
    localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'Male',rank:'FS',basicSalary:4000}));
-   localStorage.setItem('crewAssist.wnSeen','1.72.15');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
+   localStorage.setItem('crewAssist.wnSeen','1.72.19');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
    localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'a',monthKey:'2026-12',sectorDate:'2026-12-20',amount:300,detail:{ifaTotal:200,lmaTotal:100}}]));
    localStorage.setItem('crewAssist.dutyDays',JSON.stringify({'2024-04':[{ymd:'2024-04-01',kind:'off'}], '2027-10':[{ymd:'2027-10-01',kind:'off'}]}));
    localStorage.setItem('crewAssist.allFlights',JSON.stringify({'2026-12':[{fn:'1',dep:'SIN',arr:'KUL',ymd:'2026-12-20',stdYmd:'2026-12-20',staYmd:'2026-12-20',std:'10:00',sta:'11:00'},{fn:'2',dep:'KUL',arr:'SIN',ymd:'2026-12-20',stdYmd:'2026-12-20',staYmd:'2026-12-20',std:'12:00',sta:'13:00'}]}));
@@ -59,5 +60,5 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    check(await page.evaluate(()=>{const b=document.getElementById('ca-arch-sub-body');return b.scrollWidth<=b.clientWidth+1&&b.textContent.includes('4h 30m')&&b.textContent.includes('Coverage cannot be confirmed')}),width+'px summary fits and explains coverage');
   }
   check(errors.length===0,'no page errors: '+errors.join('; '));console.log(n+' focused checks passed');
- }finally{if(browser)await browser.close();server.kill()}
+ }finally{if(browser)await browser.close();await server.stop()}
 })().catch(e=>{console.error(e);process.exit(1)});

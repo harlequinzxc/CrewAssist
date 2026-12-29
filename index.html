@@ -21,6 +21,10 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="./lma-date-format-v1.js"></script>
+    <script src="./display-format-v1.js"></script>
+    <script src="./input-parsing-v1.js"></script>
+    <script src="./allowance-brackets-v1.js"></script>
+    <script src="./roster-matching-v1.js"></script>
 
 
     <style>
@@ -3515,7 +3519,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.15'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.19'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3537,6 +3541,18 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.19', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Roster matching is easier to maintain.' }
+            ] },
+            { v: '1.72.18', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Allowance bracket lookup is easier to maintain.' }
+            ] },
+            { v: '1.72.17', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Input parsing is easier to maintain.' }
+            ] },
+            { v: '1.72.16', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Display formatting is easier to maintain.' }
+            ] },
             { v: '1.72.15', d: '2026-09-15', items: [
                 { c: 'imp', t: 'A small formatting helper is easier to maintain.' }
             ] },
@@ -6339,62 +6355,7 @@
         // hotfix 7: flights → trips, extracted from rosterParse so the
         // roster calendar can rebuild a duty's trip from its stored legs and
         // price it through the very same calculator the Build path uses.
-        function rosterChainTrips(flights) {
-            const raw = [];
-            let cur = null;
-            flights.forEach(f => {
-                if (!cur) { cur = { sectors: [], startOk: f.dep === 'SIN' }; raw.push(cur); }
-                cur.sectors.push(f);
-                if (f.arr === 'SIN') cur = null;
-            });
-            // same-day back-to-back turnarounds at SIN are one 4-sector day
-            const merged = [];
-            raw.forEach(t => {
-                const prev = merged[merged.length - 1];
-                if (prev && prev.sectors.length + t.sectors.length <= 4 &&
-                    prev.sectors[prev.sectors.length - 1].arrDate === t.sectors[0].depDate &&
-                    prev.sectors[0].dep === 'SIN' && t.sectors[t.sectors.length - 1].arr === 'SIN') {
-                    prev.sectors = prev.sectors.concat(t.sectors);
-                } else merged.push(t);
-            });
-            return merged.map(t => {
-                const last = t.sectors[t.sectors.length - 1];
-                const trip = { sectors: t.sectors, type: 'Layover', stations: [], ok: true, reason: '' };
-                if (!t.startOk) { trip.ok = false; trip.reason = 'starts outside Singapore (roster begins mid-trip)'; }
-                else if (last.arr !== 'SIN') { trip.ok = false; trip.reason = 'does not return to Singapore before the roster ends'; }
-                else if (t.sectors.length !== 2 && t.sectors.length !== 4) { trip.ok = false; trip.reason = t.sectors.length + ' sectors (calculator supports 2 or 4)'; }
-                if (t.sectors.some(s => !s.stdHm || !s.staHm || (!s.ftHm && !s.paxing) || !s.depDate || !s.arrDate)) {
-                    trip.ok = false; trip.reason = (trip.reason ? trip.reason + '; ' : '') + 'some times could not be read';
-                }
-                // v1.43.0 hotfix: the Layover/Turnaround call moves ABOVE the
-                // ok-return — the calendar tags 3-sector stops (SIN-KUL-PEN-SIN)
-                // and the calculator's 2-or-4 support must not freeze them as
-                // default-Layover. Values for priced trips are unchanged.
-                let maxGround = -1;
-                for (let i = 0; i < t.sectors.length - 1; i++) {
-                    const a = t.sectors[i], b = t.sectors[i + 1];
-                    const am = a.arrDate && a.staHm ? new Date(a.arrDate + 'T' + a.staHm + ':00') : null;
-                    const bm = b.depDate && b.stdHm ? new Date(b.depDate + 'T' + b.stdHm + ':00') : null;
-                    const g = am && bm ? (bm - am) / 60000 : 99999;
-                    if (g > maxGround) maxGround = g;
-                }
-                trip.type = maxGround <= 360 ? 'Turnaround' : 'Layover';
-                if (!trip.ok) return trip;
-                for (let i = 0; i < t.sectors.length - 1; i++) {
-                    const a = t.sectors[i], b = t.sectors[i + 1];
-                    if (a.arr === 'SIN') continue;
-                    // v1.40.0: stations are per-VISIT ground time. The old
-                    // builder merged a double shuttle's two stays into one
-                    // first-in-last-out record (PEN 1102-1809), a phantom
-                    // 7-hour "presence" that counted the SIN out-and-back in
-                    // the middle — harmless while turnarounds never earned
-                    // LMA, but under Clause 36(4) it would buy a lunch the
-                    // crew never sat through. Each stay is its own station.
-                    trip.stations.push({ code: a.arr, inDate: a.arrDate, inTime: a.staHm, inFn: a.fn, outDate: b.depDate, outTime: b.stdHm, outFn: b.fn });
-                }
-                return trip;
-            });
-        }
+
         function rosterParse(items) {
             const byPage = {};
             (items || []).forEach(it => {
@@ -13976,19 +13937,7 @@ SLOT|Special Lve others`;
             }
         }
 
-        function getBracketMultiplier(brackets, hours) {
-            const list = (brackets || []).slice().sort((a, b) => {
-                const am = a.maxHours == null ? Infinity : Number(a.maxHours);
-                const bm = b.maxHours == null ? Infinity : Number(b.maxHours);
-                return am - bm;
-            });
-            const h = Number(hours);
-            for (let i = 0; i < list.length; i++) {
-                const max = list[i].maxHours;
-                if (max == null || h <= Number(max)) return Number(list[i].multiplier);
-            }
-            return 1;
-        }
+
 
         function ratesInput(value, attrs, extraClass) {
             return '<input type="text" inputmode="decimal" class="dev-rate-input' + (extraClass ? ' ' + extraClass : '') + '" ' + (attrs || '') + ' value="' + ratesEsc(String(value == null ? '' : value)) + '">';
@@ -14713,20 +14662,13 @@ SLOT|Special Lve others`;
             return formatLocalYMD(d);
         }
 
-        function parseHmToMinutes(s) {
-            const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/);
-            if (!m) return null;
-            return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-        }
+
 
         function sqSessionId() {
             return (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
         }
 
-        function normSqFlight(raw) {
-            const m = String(raw || '').trim().toUpperCase().replace(/\s+/g, '').match(/^(?:SQ|SIA)?0*(\d{1,4})[A-Z]?$/);
-            return m ? m[1] : '';
-        }
+
 
         // "Turnaround" is the longest pill label and on a narrow card it can spill
         // out of the pill. When the full word no longer fits, shorten it to "Turn" —
@@ -16462,33 +16404,12 @@ SLOT|Special Lve others`;
             });
         }
 
-        function parseDuration(str) {
-            if (!str) return null;
-            const match = str.match(/^(\d{1,2}):?(\d{2})$/);
-            if (!match) return null;
-            const h = parseInt(match[1], 10);
-            const m = parseInt(match[2], 10);
-            if (m > 59) return null;
-            const hours = h + (m / 60);
-            return hours > 0 ? hours : null;
-        }
-
-        function formatHoursHM(decimalHours) {
-            const totalMinutes = Math.round(Number(decimalHours) * 60);
-            const hh = Math.floor(totalMinutes / 60);
-            const mm = totalMinutes % 60;
-            return hh + 'H ' + String(mm).padStart(2, '0') + 'M';
-        }
 
 
-        function formatMoney(n) {
-            const x = Number(n);
-            if (!isFinite(x)) return '$0.00';
-            const sign = x < 0 ? '-' : '';
-            const parts = Math.abs(x).toFixed(2).split('.');
-            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-            return sign + '$' + parts[0] + '.' + parts[1];
-        }
+
+
+
+
 
         function ifaSectorLabel(idx) {
             return ['First Sector', 'Second Sector', 'Third Sector', 'Fourth Sector'][idx] || ('Sector ' + (idx + 1));
@@ -17550,9 +17471,7 @@ SLOT|Special Lve others`;
         // and stations = the same duty. Re-attaching a roster and saving again
         // (now the normal workflow, since the greeting remembers rosters)
         // must UPDATE the earlier entry, never stack a duplicate.
-        function archiveSignature(e) {
-            return [e.monthKey, e.sectorDate, e.flightType, e.stationDisplay].join('|');
-        }
+
         function rosterReconcileSnapshot() {
             try { return JSON.stringify([localStorage.getItem('crewAssist.dutyDays'), localStorage.getItem('crewAssist.allFlights')]); }
             catch (e) { return null; }
@@ -17983,10 +17902,7 @@ SLOT|Special Lve others`;
             const minutes = merged.reduce((sum,p) => sum + Math.max(0, Math.min(p[1],end)-Math.max(p[0],start))/60000, 0);
             return { minutes: seen || minutes ? minutes : null, incomplete: incomplete || !seen };
         }
-        function archWorkFmt(mins) {
-            const n = Math.round(mins), h = Math.floor(n / 60), m = n % 60;
-            return h + 'h' + (m ? ' ' + m + 'm' : '');
-        }
+
         function archInsights(all) {
             if (archRenderContext && all === archRenderContext.all && archRenderContext.insights) return archRenderContext.insights;
             const result = archComputeInsights(all);

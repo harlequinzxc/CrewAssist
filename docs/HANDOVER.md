@@ -14,7 +14,7 @@
 
 ## Cold start — the 60-second version
 
-**CrewAssist** is a single-file PWA chat assistant for Singapore Airlines cabin crew: a COP/IFA/LMA allowance calculator, roster-PDF import, an Earnings page, live inflight menus + a print sheet, and a guided feature tour — all inside `index.html`, no build step. The owner is SQ crew; every change ships to their phone as an installed PWA.
+**CrewAssist** is a PWA chat assistant for Singapore Airlines cabin crew: a COP/IFA/LMA allowance calculator, roster-PDF import, an Earnings page, live inflight menus + a print sheet, and a guided feature tour. Most application code remains in `index.html`; five local versioned helper scripts load alongside it. There is no runtime build step. The owner is SQ crew; every change ships to their phone as an installed PWA.
 
 The loop every round follows: **implement → extend the matching test block → bump `APP_VERSION` + `CACHE_NAME` together → `node tests/run-all.js` all green — AFTER the bump, never before: the release-stamp pins must validate the state that ships (1.45.8 ran it pre-bump and shipped four stale suites) → stamp README → HANDOVER → tests/README (one file at a time) → commit → push the session branch → owner reviews on the phone** (the onboarding stamp must read the new version — a mismatch means cache, not code).
 
@@ -22,7 +22,7 @@ Where everything lives:
 
 | Question | Answer |
 |---|---|
-| UI + engine + CSS | `index.html` (mainly one HTML file; 3 inline scripts plus Lucide and one local date formatter) |
+| UI + engine + CSS | `index.html`, `tw.css` and five versioned local helper scripts; see `docs/SEPARATION_PLAN.md` for load order and contracts |
 | Formulas / behaviour rules | `docs/LOGIC.md` |
 | SQ menu API quirks | `docs/API_REFERENCE.md` |
 | Design log, version history, traps, ship checklist | this file |
@@ -41,6 +41,16 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 ---
 
 ## In-Progress / Known Gaps
+
+**Separation reassessment:** Formatting, parsing, pure bracket lookup and roster grouping/signatures now live in immutable offline scripts. `docs/SEPARATION_PLAN.md` records why the DOM-coupled calculation core, storage transactions, focus stack, calculator renderer, tours and menu notifications remain together, and the tests needed before any future move. The entire app has not been made pure or separated.
+
+**v1.72.19 — roster and matching separation:** `rosterChainTrips` and `archiveSignature` moved unchanged into immutable, precached `roster-matching-v1.js`. Roster calculations, local-day grouping, save-review choices, snapshot guards and storage writes remain unchanged. Checks: 40/40 regression suites, 602/602 browser smoke on rerun, and real-worker offline reload passed. The initial concurrent smoke timed out on the tour invitation; the unchanged isolated rerun passed.
+
+**v1.72.18 — pure calculation separation:** `getBracketMultiplier` moved unchanged to immutable, precached `allowance-brackets-v1.js`. It still sorts a copy, uses inclusive limits and the existing fallback. The DOM-coupled pricing core, rates and agreement rules were not changed. Checks: 39/39 regression suites, 602/602 browser smoke and real-worker offline reload passed.
+
+**v1.72.17 — input parsing separation:** The existing duration, clock and SQ flight-number parsers moved unchanged into immutable, precached `input-parsing-v1.js`. Distinct acceptance rules remain unchanged; typed-command, offline and parser tests cover the integration. Checks: 38/38 regression suites, 602/602 browser smoke and real-worker offline reload passed.
+
+**v1.72.16 — display formatting separation:** `formatMoney`, `formatHoursHM` and `archWorkFmt` moved unchanged into immutable, precached `display-format-v1.js`. The harness and browser server load the real script; unit and real-service-worker offline tests cover it. No calculation or UI behaviour changed. Checks: 37/37 regression suites, 602/602 browser smoke and real-worker offline reload passed.
 
 **Separation map:** `docs/SEPARATION_PLAN.md` inventories candidates, dependencies, workflow tests and per-release guardrails. It is a staged plan; shared UI, storage and the DOM-coupled calculation core are not automatically safe to move.
 
@@ -1497,3 +1507,69 @@ Everything before the v1.5.9 sign-off predates this handover file. The owner sup
 - html2canvas for compact invert/header (1.4.19–1.4.21).
 
 ---
+
+**Cached-shell upgrade safeguard:** `node tests/smoke/cache-upgrade.js` passed
+in Chromium with real workers. A synthetic previous cached shell without the
+new roster helper upgraded to the current worker and reloaded online and
+then offline with old and new helpers available. This is not a replay of every
+historical release or a real-phone test.
+
+**Upgrade-check follow-up (test-only):** `npm run test:offline --prefix tests/smoke` runs both real-worker checks. The synthetic upgrade now also keeps
+its old page open through activation, fetches its old immutable helper while
+offline, and checks a local-storage sentinel before and after an offline reload.
+Both checks passed. This does not cover every historic release, a real device,
+or every stored-data type; no application code or calculation changed.
+
+**Representative data across upgrades (test-only):** the synthetic upgrade check
+now seeds sample profile, earnings and roster records only once in the old page,
+compares them after update and offline reload, and reads the saved earnings in
+the app both times. Both real-worker offline checks passed. It does not verify
+every historical data shape or a physical phone.
+
+**Local-script integration guard (test-only):** `tests/local-script-integration.test.js`
+discovers same-origin script tags and checks immutable names, syntax, precache,
+harness ordering and browser fixture routes. Its focused run and both real-worker
+offline checks passed. It does not replace a full browser or regression run.
+
+**Smoke runner failure propagation (test-only):** `tests/smoke/run.js` now
+returns a failure when its child is interrupted or cannot spawn, rather than
+misreporting a signal as success. Four isolated runner checks and the complete
+42/42 regression suites passed. Browser smoke passed 602/602 after rebuilding
+its ignored `app.html`; the first attempt timed out because that generated file
+was missing after workspace restore. No app code changed.
+
+**Fresh browser-smoke fixture (test-only):** `tests/smoke/run.js` now invokes
+`build-app.js` before starting either child, so a missing or stale ignored copy
+cannot be tested by mistake. A failed build prevents the run. Five focused
+runner checks and the real browser smoke (602/602) passed. No app code changed.
+
+**Smoke server readiness (test-only):** the smoke runner now waits for its own
+server’s IPC readiness and fails on startup timeout or server failure, including
+a port conflict; it stops the browser if the server dies during the run. Nine
+focused lifecycle scenarios and a real occupied-port check passed. Browser
+smoke first reported 601/602 (the last-photo drag check observed 0px rather
+than the expected 30px); an unchanged rerun passed 602/602. The cause of the
+first failure was not established. No application behaviour changed.
+
+**Photo-drag failure investigation (test-only):** inspected the actual pointer
+handling and the previous smoke sequence; the failed run did not preserve the
+hit target or intermediate gesture state, so its cause cannot be determined.
+A new focused Chromium check repeats the same two-dish swipe and end-resistance
+sequence 20 times and records geometry, hit target and transform on failure;
+20/20 passed. This is controlled imagery, not proof of physical-phone or live
+SQ-photo behaviour. No production gesture behaviour or test threshold changed.
+
+**Standalone browser test-server safety (test-only):** eleven focused
+workflows now rebuild their fixture, wait for their own IPC-ready server, fail
+on unexpected server loss, and wait for shutdown. The real lifecycle test
+checks port conflict, normal shutdown and unexpected termination. All eleven
+focused workflows passed after the final shutdown change; the axe workflow
+reported no automated violations in its 16 states. Other scripts that expect a
+manually started server are not covered by this helper. No app code changed.
+
+**Remaining standalone browser fixtures (test-only):** rank comparison, typed
+transit, backup/workflow checks, lightbox stress and style snapshots now also
+use the guarded fixture server; all five passed (the lightbox stress again
+passed 20/20). The full regression battery passed 43/43 after this change.
+The style snapshot was generated successfully; no before/after visual comparison
+was requested or claimed. No app behaviour changed.

@@ -35,11 +35,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function boot(appPath, opts) {
     // Inline the exact first-party script in its document position; jsdom
     // outside-only does not load scripts. Do not inline the smoke browser.
-    const helperTag = '<script src="./lma-date-format-v1.js"></script>';
-    const source = fs.readFileSync(APP, 'utf8');
-    if (!source.includes(helperTag)) throw new Error('Missing first-party formatter script');
-    const helper = fs.readFileSync(path.resolve(__dirname, '..', 'lma-date-format-v1.js'), 'utf8');
-    const html = source.replace(helperTag, '<script>' + helper + '</script>').replace(/<script\s+src=[^>]*><\/script>/g, '');
+    const localScripts = ['lma-date-format-v1.js', 'display-format-v1.js', 'input-parsing-v1.js', 'allowance-brackets-v1.js', 'roster-matching-v1.js'];
+    let source = fs.readFileSync(APP, 'utf8');
+    for (const name of localScripts) {
+        const tag = '<script src="./' + name + '"></script>';
+        if (!source.includes(tag)) throw new Error('Missing first-party script: ' + name);
+        const helper = fs.readFileSync(path.resolve(__dirname, '..', name), 'utf8');
+        source = source.replace(tag, () => '<script>' + helper + '</script>');
+    }
+    const html = source.replace(/<script\s+src=[^>]*><\/script>/g, '');
     const dom = new JSDOM(html, { url: 'https://crewassist.test/', pretendToBeVisual: true, runScripts: 'outside-only' });
     const w = dom.window, d = w.document;
     // The app calls lucide.createIcons() after renders; icons are cosmetic for tests.

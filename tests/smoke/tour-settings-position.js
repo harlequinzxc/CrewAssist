@@ -1,3 +1,4 @@
+const { startFixtureServer } = require('./fixture-server');
 // Focused real-browser regression for a late Settings scroll during the main tour.
 // Run after build-app.js; the test owns and cleans up its server and browser.
 const {spawn} = require('child_process');
@@ -7,7 +8,7 @@ process.env.LD_LIBRARY_PATH = ['/tmp/chr-libs/lib', process.env.LD_LIBRARY_PATH]
 const chromium = require('@sparticuz/chromium').default;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const server = spawn('node', [require.resolve('./server.js')], {stdio:'ignore'});
+  const server = await startFixtureServer();
   let browser;
   try {
     browser = await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:390,height:844,hasTouch:true}});
@@ -16,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     page.on('request', r => /^http:\/\/127\.0\.0\.1:8799\//.test(r.url()) ? r.continue() : r.abort());
     await page.evaluateOnNewDocument(() => {
       localStorage.setItem('crewAssist.profile', JSON.stringify({name:'Test',gender:'M',rank:'FS'}));
-      localStorage.setItem('crewAssist.wnSeen','1.72.15');
+      localStorage.setItem('crewAssist.wnSeen','1.72.19');
       localStorage.setItem('crewAssist.spotMainDone','1');
       localStorage.setItem('crewAssist.installHintDone','1');
     });
@@ -47,5 +48,5 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert.equal(await page.evaluate(() => document.getElementById('settings-scroll').scrollTop),scroll,'intentional user gesture prevents automatic re-centering');
     await page.evaluate(() => caSpotEnd());
     console.log('Tour positioning browser checks passed');
-  } finally { if(browser) await browser.close(); server.kill(); }
+  } finally { if(browser) await browser.close(); await server.stop(); }
 })().catch(e => {console.error(e);process.exitCode=1;});
