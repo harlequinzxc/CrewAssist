@@ -23,6 +23,7 @@
     <script src="./lma-date-format-v1.js"></script>
     <script src="./display-format-v1.js"></script>
     <script src="./input-parsing-v1.js"></script>
+    <script src="./allowance-brackets-v1.js"></script>
 
 
     <style>
@@ -3517,7 +3518,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.17'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.72.18'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3539,6 +3540,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.72.18', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Allowance bracket lookup is easier to maintain.' }
+            ] },
             { v: '1.72.17', d: '2026-09-15', items: [
                 { c: 'imp', t: 'Input parsing is easier to maintain.' }
             ] },
@@ -13984,19 +13988,7 @@ SLOT|Special Lve others`;
             }
         }
 
-        function getBracketMultiplier(brackets, hours) {
-            const list = (brackets || []).slice().sort((a, b) => {
-                const am = a.maxHours == null ? Infinity : Number(a.maxHours);
-                const bm = b.maxHours == null ? Infinity : Number(b.maxHours);
-                return am - bm;
-            });
-            const h = Number(hours);
-            for (let i = 0; i < list.length; i++) {
-                const max = list[i].maxHours;
-                if (max == null || h <= Number(max)) return Number(list[i].multiplier);
-            }
-            return 1;
-        }
+
 
         function ratesInput(value, attrs, extraClass) {
             return '<input type="text" inputmode="decimal" class="dev-rate-input' + (extraClass ? ' ' + extraClass : '') + '" ' + (attrs || '') + ' value="' + ratesEsc(String(value == null ? '' : value)) + '">';

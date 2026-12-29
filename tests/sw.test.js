@@ -13,7 +13,7 @@ const SW = fs.readFileSync(path.resolve(__dirname, '..', 'sw.js'), 'utf8');
 const IX = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
 const BASE = 'https://crewassist.test';      // the SW's scope origin (no trailing slash)
 const ORIGIN = BASE + '/';                   // base for relative-URL resolution
-const CACHE = 'crewassist-v383';
+const CACHE = 'crewassist-v384';
 
 // Real CacheStorage keys are absolute URLs — normalise the same way so the
 // install's './index.html' and a navigation to the same document collide.
@@ -99,6 +99,7 @@ function bootSW() {
     R.ok(c.addAllCalls.includes(ORIGIN + 'lma-date-format-v1.js'), 'the first-party formatter is installed with the offline shell');
     R.ok(c.addAllCalls.includes(ORIGIN + 'display-format-v1.js'), 'display formatting is installed with the offline shell');
     R.ok(c.addAllCalls.includes(ORIGIN + 'input-parsing-v1.js'), 'input parsing is installed with the offline shell');
+    R.ok(c.addAllCalls.includes(ORIGIN + 'allowance-brackets-v1.js'), 'allowance bracket lookup is installed with the offline shell');
     env.script[ORIGIN + 'lma-date-format-v1.js'] = { down: true };
     const offlineHelper = await drive({method:'GET',mode:'no-cors',destination:'script',url:ORIGIN+'lma-date-format-v1.js'});
     R.eq(await offlineHelper.res.text(), 'net:' + ORIGIN + 'lma-date-format-v1.js', 'formatter loads from cache when offline');

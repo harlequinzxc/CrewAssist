@@ -59,7 +59,7 @@ The staged extraction map and its safety boundaries are in [`docs/SEPARATION_PLA
 
 Display helpers live in `lma-date-format-v1.js` and `display-format-v1.js`;
 the app loads them before its main scripts and precaches them for offline use.
-Input parsers also live in `input-parsing-v1.js`.
+Input parsers also live in `input-parsing-v1.js`. Allowance bracket lookup lives in `allowance-brackets-v1.js`.
 These versioned filenames are immutable: a future change needs a new filename
 and matching script, cache and test updates. Calculator formulas are unchanged.
 

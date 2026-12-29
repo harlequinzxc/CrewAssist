@@ -42,6 +42,8 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.18 — pure calculation separation:** `getBracketMultiplier` moved unchanged to immutable, precached `allowance-brackets-v1.js`. It still sorts a copy, uses inclusive limits and the existing fallback. The DOM-coupled pricing core, rates and agreement rules were not changed. Checks: 39/39 regression suites, 602/602 browser smoke and real-worker offline reload passed.
+
 **v1.72.17 — input parsing separation:** The existing duration, clock and SQ flight-number parsers moved unchanged into immutable, precached `input-parsing-v1.js`. Distinct acceptance rules remain unchanged; typed-command, offline and parser tests cover the integration. Checks: 38/38 regression suites, 602/602 browser smoke and real-worker offline reload passed.
 
 **v1.72.16 — display formatting separation:** `formatMoney`, `formatHoursHM` and `archWorkFmt` moved unchanged into immutable, precached `display-format-v1.js`. The harness and browser server load the real script; unit and real-service-worker offline tests cover it. No calculation or UI behaviour changed. Checks: 37/37 regression suites, 602/602 browser smoke and real-worker offline reload passed.

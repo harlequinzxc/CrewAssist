@@ -92,6 +92,7 @@ To publish new **rates** to everyone: change `rates.json` (or paste an Export), 
 | Path | Role |
 |---|---|
 | `index.html` | Entire UI + engine (~1.5 MB; the live size rides the round entries). Three inline `<script>` blocks + one external (lucide). |
+| `allowance-brackets-v1.js` | Immutable, precached bracket lookup. It sorts a copy and preserves inclusive boundaries, fallback and custom-rate behaviour. Never pair its extraction with a rule change. |
 | `input-parsing-v1.js` | Immutable, precached duration, clock and flight-number parsers. Their distinct acceptance rules are intentional; test them and real typed-command workflows before any replacement. |
 | `display-format-v1.js` | Unchanged money, block-duration and work-hours display helpers. The versioned URL is immutable and is precached; load it before the app, update the jsdom harness and browser server for any new file, and test real offline reloads. |
 | `lma-date-format-v1.js` | Pure LMA date-display formatter, loaded before the inline app scripts and precached by `sw.js`. Its versioned URL is immutable: make a new filename for a behaviour change, update the script tag and precache together, and verify offline loading and browser workflows. The jsdom harness inlines the actual file in script order; the browser rig serves it as a separate file. |

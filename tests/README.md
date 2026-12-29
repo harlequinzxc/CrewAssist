@@ -14,6 +14,9 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+**v1.72.18:** `allowance-brackets.test.js` checks sorted-copy behaviour, inclusive boundaries, custom rates and fallback. Existing agreement and calculator browser workflows exercise the extracted lookup; the real-worker offline test covers the script.
+
+
 **v1.72.17:** `input-parsing.test.js` pins each extracted parser’s distinct input and failure behaviour. Existing typed-command and browser workflows exercise the shipping integration; the real-worker offline check covers the new file.
 
 
