@@ -306,3 +306,11 @@ roster and sentinel storage values survive unchanged. The app also reads the
 saved earnings online and offline; this is sample data, not a migration test
 for every real backup. It is not a test of every
 historical release or of real phones.
+
+### Focused photo-swipe stress check
+
+`node tests/smoke/lightbox-gesture-stress.js` builds the smoke fixture and runs
+20 real-Chromium touch sequences with controlled local images: swipe to the
+last dish, then drag past the end and check the 30% resistance. On failure it
+reports the preceding image geometry, hit target, caption and transform. It
+does not exercise live SQ photos, physical touchscreens or phone gallery saving.

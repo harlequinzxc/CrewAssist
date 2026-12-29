@@ -1550,3 +1550,11 @@ focused lifecycle scenarios and a real occupied-port check passed. Browser
 smoke first reported 601/602 (the last-photo drag check observed 0px rather
 than the expected 30px); an unchanged rerun passed 602/602. The cause of the
 first failure was not established. No application behaviour changed.
+
+**Photo-drag failure investigation (test-only):** inspected the actual pointer
+handling and the previous smoke sequence; the failed run did not preserve the
+hit target or intermediate gesture state, so its cause cannot be determined.
+A new focused Chromium check repeats the same two-dish swipe and end-resistance
+sequence 20 times and records geometry, hit target and transform on failure;
+20/20 passed. This is controlled imagery, not proof of physical-phone or live
+SQ-photo behaviour. No production gesture behaviour or test threshold changed.
