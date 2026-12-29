@@ -50,3 +50,42 @@ cached older page cannot receive incompatible code under the same URL.
 - Per release: focused edge-case and workflow tests, full regression suite,
   full browser smoke, release stamps, documentation, fetch/compare, commit,
   push. Keep each step independently reviewable and revertible.
+
+## Completed rounds and remaining boundaries
+
+- **Formatting:** `lma-date-format-v1.js` and `display-format-v1.js` now
+  contain the unchanged date, money, duration and work-hours display helpers.
+- **Parsing:** `input-parsing-v1.js` contains the unchanged duration, clock and
+  flight-number parsers. The natural-command parser remains in the page because
+  it depends on the current local date and is tied to routing and prefill.
+- **Calculation:** `allowance-brackets-v1.js` contains the unchanged pure
+  bracket lookup. The complete IFA/LMA calculation has **not** been separated:
+  `computeCardResultsCore` reads DOM controls, global profile and current rate
+  engine, while `computeCardResults` temporarily swaps dated rates and restores
+  them in a `finally` block. Splitting that core safely requires first defining
+  an explicit input snapshot and comparing complete result/detail/archive
+  payloads across real and boundary fixtures. Moving it verbatim to another file
+  would only relocate the coupling and would not make it pure.
+- **Matching:** `roster-matching-v1.js` contains unchanged roster grouping and
+  saved-entry signatures. Storage and reconciliation confirmation stay in the
+  page. Real and synthetic PDF rosters, cross-month duties and unchanged versus
+  selected removals remain regression obligations.
+
+## UI and storage reassessment
+
+| Area | Current coupling / decision | Minimum protection before a future move |
+|---|---|---|
+| Earnings writes | `persistArchive` reads/verifies localStorage and alerts; save and undo callers depend on its Boolean result. **Keep together for now.** | Thrown and silent write refusal, stale review, undo retry, multi-entry saves and existing data retained. |
+| Full backup restore | `backupPrepareData`, `applyFullBackupData` and `restoreFullBackup` share validation, the fixed key list, snapshot, verification, rollback and recovery-export state. **Do not split the transaction across files just for size.** | Invalid inputs, partial writes, silent failures, failed rollback, recovery export, onboarding and live browser restore. Storage cannot guarantee atomicity. |
+| Sheet/focus management | Focus stack, inert/hidden filters, keyboard listener and delayed close/glide timers work across nested sheets. **Keep as one shared coordinator for now.** | Stacked overlays, Tab/Shift-Tab, focus return, close/reopen races, reduced motion and screen-reader/device checks. |
+| Calculator card and prefill | Rendering, event binding, sector rebuilding, source labels and validation exchange element IDs, events and mutable state. **Do not extract the renderer separately yet.** | Manual/roster/fetch paths, date cascades, paxing and transit, source changes, four-sector cards, calculate-all and no tutorial cards. |
+| Feature tour | Stage snapshots include sheets, chat children, scrolling, menu caches and recent flights. **Keep the stage-revert coordinator intact.** | Done/Skip/Escape, every walk, sheet restoration, saved-menu restoration and final step staying visible on phone. |
+| Menu cache | `saveMenuCache` combines a best-effort write and verification with a once-per-session warning. **Keep in app coordinator until UI notification is explicitly injected.** | Fresh/stale/offline data, thrown and silent refusals, no false network error, printer/viewer return and photo workflow. |
+
+The extraction phases therefore establish safe boundaries rather than claiming
+that all app logic is now independent. Any later extraction of a coupled area
+needs its own design and parity tests; no allowance or data-safety rule should
+be changed in that same release. The immutable helper filenames must remain
+available to older cached pages. Current service-worker tests cover installation
+and offline reload; an explicit mixed-version upgrade browser fixture would add
+further confidence before changing or retiring any helper URL.
