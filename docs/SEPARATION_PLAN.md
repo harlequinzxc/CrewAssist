@@ -183,3 +183,28 @@ and pins independent historical and meal-boundary totals. These golden cases
 are a guard, not an independent proof of correctness. Real roster/PDF batch
 comparisons and broader worked examples remain necessary; the baseline must not
 be automatically rewritten to make a proposed extraction pass.
+
+### Test-only snapshot experiment
+
+`tests/helpers/calculator-snapshot-prototype.js` is a prototype used only by
+`tests/calculator-snapshot-prototype.test.js`; the shipped application does not
+call it. It represents mode, card type/count, sector controls and route/time
+attributes, station controls, duty-end attribute, seeded profile, rate timeline,
+engine state and fixed clock/timezone metadata. A separate fixture rebuilds the
+card and restores the sampled state, then both instances use the **existing DOM
+calculator**. Twelve full-output comparisons include two/four sectors, two
+stations, historical and overridden rates, airport metadata, duty end, a meal
+boundary, missing rank and invalid airport. Negative controls show that a
+changed duration or route attribute changes the compared result.
+
+This is not yet a pure calculator and is not proof that the snapshot is
+complete for every runtime path. In particular, the test fixtures deliberately
+synchronize stored and active profiles, use a fixed Singapore clock and share the
+app's current lookup tables and helper code; card reconstruction itself still
+uses UI rendering and events. It does not simulate every roster-prefill shape,
+missing DOM element, invalid/custom rate, device timezone, or clock fallback.
+Before production extraction, design a versioned input contract for those cases,
+separate deterministic calculation from payload IDs/timestamps and rendered
+HTML, and compare against the frozen baseline and real roster/browser paths.
+Do not ship the prototype or treat two executions of the same core as an
+independent calculation oracle.

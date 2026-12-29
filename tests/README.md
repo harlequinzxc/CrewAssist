@@ -383,3 +383,8 @@ full results and archived payloads (except generated IDs and timestamps) with
 fixed pre-extraction fixtures and checks that engine rates are restored on both
 success and error. It complements rather than replaces the worked examples,
 roster/PDF parity tests and real-browser workflows.
+
+`node tests/calculator-snapshot-prototype.test.js` exercises a test-only
+structured card/profile/rates snapshot, rebuilds a second fixture, and compares
+full results. Both sides still run the original DOM calculator; this is not a
+pure-engine correctness proof or a production snapshot API.

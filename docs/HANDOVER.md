@@ -42,6 +42,15 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Calculator snapshot experiment:** A test-only structured card/profile/rate
+snapshot was rebuilt in a separate fixture and compared against the original
+DOM calculator for 12 scenarios, including four sectors, two stations and a
+custom rate; negative duration and route controls differ as expected. Full
+regression passed 50/50. Both sides still run the same calculator and controlled
+fixtures share lookup tables; this is not a pure engine or a completeness
+proof. See `SEPARATION_PLAN.md` for limitations and next steps. No app or
+formula change and no new browser smoke was needed for this test-only round.
+
 **Calculator separation preparation:** The effective calculator inputs,
 outputs and rate-restoration contract are mapped in `SEPARATION_PLAN.md`.
 `calculator-parity.test.js` fixes a pre-extraction baseline for 12 full result
