@@ -401,3 +401,9 @@ across 2,002 cases and explicit anniversary/leap-day boundaries.
 existing wrapper against the pre-move prototype in real Chromium across five
 emulated time zones, including leap-day and date-boundary cases. It uses an
 isolated test profile and checks that seeded earnings remain unchanged.
+
+`node tests/smoke/chart-focus-stress.js` repeats the isolated chart-focus path
+after insight and work-info interactions. `CA_DISABLE_CHART_FOCUS=1` is a
+deliberately failing negative control, not a normal test mode. Passing the
+isolated check does not establish the cause of intermittent long-smoke or
+physical-device issues.

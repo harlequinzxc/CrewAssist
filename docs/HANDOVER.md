@@ -42,6 +42,13 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**Chart focus diagnostic:** `node tests/smoke/chart-focus-stress.js` reproduces
+the same insight expand/collapse, work-info sheet and chart-focus path in an
+isolated fixture. Five of five runs passed. A negative control with
+`CA_DISABLE_CHART_FOCUS=1` failed as expected when scroll was disabled. This
+does not explain the chart geometry failure observed in the long smoke or
+prove real-device behavior; no production fix was made.
+
 **Browser smoke investigation:** Failure-only diagnostics now record Escape
 delivery and prompt state, reduced-motion state, sideways photo pointer
 delivery, and milestone roll structure, without changing app behavior or
