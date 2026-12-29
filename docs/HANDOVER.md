@@ -1624,3 +1624,11 @@ for both actual target and ring to fit. Five repetitions passed; a temporary
 negative control with repair disabled failed as intended. This explains the
 captured test failure, not every possible device issue. No app code changed;
 real-phone verification remains outstanding.
+
+**Photo-rail focused context (test-only):** the lightbox stress check can now
+open a controlled saved-menu viewer at the same 375px viewport as the full
+smoke, with the preceding pinch/drag gestures. Ten of ten iterations passed,
+and two subsequent full smoke runs passed 602/602. The earlier intermittent
+photo-drag failures remain unexplained: no failure has occurred while the new
+full-smoke event diagnostics were active. Do not claim a production fix or
+real-device/live-photo verification.

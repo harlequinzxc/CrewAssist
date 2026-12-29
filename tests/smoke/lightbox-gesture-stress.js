@@ -8,6 +8,7 @@ const chromium = require('@sparticuz/chromium').default;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const prelude = process.env.CA_TEST_GESTURE_PRELUDE === '1';
+const menuContext = process.env.CA_TEST_MENU_CONTEXT === '1';
 const iterations = prelude ? 10 : 20;
 const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 (async () => {
@@ -26,6 +27,23 @@ const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABA
         });
         await page.goto('http://127.0.0.1:8799/', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => typeof openMenuLightbox === 'function');
+        if (menuContext) {
+            // Match the full smoke: a saved flight viewer is already open,
+            // then the device viewport narrows before opening the photo rail.
+            const date = await page.evaluate(() => {
+                const dt = new Date(); dt.setDate(dt.getDate() + 7);
+                const day = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+                const fd = { departureAirportCode:'SIN', departureCityName:'SINGAPORE', arrivalAirportCode:'REP', arrivalCityName:'SIEM REAP ANGKOR', departureLocalDate:day+' 09:20:00', arrivalLocalDate:day+' 10:45:00', departureUtcDate:day+' 01:20:00', arrivalUtcDate:day+' 03:45:00', flightDuration:'2h 25m' };
+                localStorage.setItem('SQ836:'+day+':CABINS',JSON.stringify({timestamp:Date.now(),data:{statusCode:200,aircraftType:'787-10',cabinClasses:['JCL'],legs:[{flightDetails:fd}]}}));
+                localStorage.setItem('SQ836:'+day+':JCL',JSON.stringify({timestamp:Date.now(),data:{statusCode:200,legs:[{flightDetails:fd}]}}));
+                return day;
+            });
+            await page.evaluate(d => openNextFlightViewer('836',d),date);
+            await sleep(600);
+            await page.setViewport({ width:375, height:812, hasTouch:true });
+            await sleep(400);
+            assert(await page.evaluate(() => !document.getElementById('menu-backdrop').classList.contains('hidden') && !document.getElementById('menu-sheet').classList.contains('translate-y-full')), 'saved menu viewer is open');
+        }
         const cdp = await page.createCDPSession();
         for (let i = 0; i < iterations; i++) {
             if (prelude) {
@@ -89,7 +107,7 @@ const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABA
             await page.waitForFunction(() => document.getElementById('menu-lightbox').classList.contains('hidden'));
         }
         await cdp.detach();
-        console.log(`${iterations}/${iterations} controlled photo-rail swipe and end-resistance sequences passed${prelude ? ' with gesture prelude' : ''}`);
+        console.log(`${iterations}/${iterations} controlled photo-rail swipe and end-resistance sequences passed${prelude ? ' with gesture prelude' : ''}${menuContext ? ' over saved menu viewer' : ''}`);
     } finally {
         if (browser) await browser.close();
         await server.stop();

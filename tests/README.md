@@ -338,3 +338,8 @@ One intermittent failure was traced to the test resetting scroll after both
 bounded repair timers had fired. The test now schedules its simulated layout
 shift and user gesture from the page as step eight appears, and checks both the
 actual target and ring. It does not prove every physical-device timing case.
+
+For a closer reproduction of the full smoke's photo context, set both
+`CA_TEST_GESTURE_PRELUDE=1` and `CA_TEST_MENU_CONTEXT=1` when running the
+lightbox stress check. It opens a controlled saved-menu viewer at a 375px
+viewport before performing the preceding gestures and ten rail swipes.
