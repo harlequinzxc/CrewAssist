@@ -290,5 +290,8 @@ Linux this environment may also require Chromium's shared libraries under
 shell and real service workers: it installs the previous cache without the
 roster helper, upgrades to the current worker, checks the old open page can
 still fetch its immutable helper offline, then reloads the current app online and offline,
-exercises old and new helpers, and checks a local-storage sentinel survives. It is not a test of every
+exercises old and new helpers, and checks representative profile, earnings,
+roster and sentinel storage values survive unchanged. The app also reads the
+saved earnings online and offline; this is sample data, not a migration test
+for every real backup. It is not a test of every
 historical release or of real phones.

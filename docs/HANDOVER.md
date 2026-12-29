@@ -1519,3 +1519,9 @@ its old page open through activation, fetches its old immutable helper while
 offline, and checks a local-storage sentinel before and after an offline reload.
 Both checks passed. This does not cover every historic release, a real device,
 or every stored-data type; no application code or calculation changed.
+
+**Representative data across upgrades (test-only):** the synthetic upgrade check
+now seeds sample profile, earnings and roster records only once in the old page,
+compares them after update and offline reload, and reads the saved earnings in
+the app both times. Both real-worker offline checks passed. It does not verify
+every historical data shape or a physical phone.
