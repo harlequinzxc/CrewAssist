@@ -1599,3 +1599,13 @@ no production change or relaxation of its assertion was made.
 shutdown now fails and escalates to SIGKILL if its server does not exit, rather
 than hanging indefinitely. Lifecycle tests include a stopped-process case on
 Unix; the photo-export browser workflow passed 71/71. No app code changed.
+
+**Final-tour position investigation (unresolved):** the focused positioning
+check intermittently reported the final Settings section below the viewport
+after a scripted, non-user scroll reset. Failure diagnostics recorded the
+scroll container at zero with no pointer/touch/wheel events. Several subsequent
+runs passed, including instrumented runs, so neither an app defect nor a test
+race is established. The test now records geometry, scroll ancestry and user
+events on failure without changing the app or weakening the assertion. The
+final step and deliberate-user-scroll protections still need further focused
+investigation and real-phone verification.

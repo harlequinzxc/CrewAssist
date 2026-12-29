@@ -331,3 +331,8 @@ To include the preceding pinch, veil tap, spring-back and dismissal sequence
 from the full smoke, run `CA_TEST_GESTURE_PRELUDE=1 node
 tests/smoke/lightbox-gesture-stress.js`. It runs 10 sequences and still uses
 controlled images rather than a physical phone or live SQ service.
+
+The focused `smoke/tour-settings-position.js` check records the final-step
+geometry, scroll ancestors and pointer/touch/wheel events if positioning fails.
+Intermittent offscreen results were observed after a scripted scroll reset;
+their cause remains unresolved and real-phone verification is still needed.
