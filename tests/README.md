@@ -363,3 +363,7 @@ checks the same six write refusals, 12 unreadable or malformed read cases,
 two background-sweep cases and the incomplete-review safeguard in Chromium. Roster writes are independent, not an atomic transaction: successful
 sibling writes can remain after a failure. These tests do not prove all storage
 failures or substitute for device testing.
+
+Earnings read safety: `node tests/earnings-read-failures.test.js` and
+`node tests/smoke/earnings-read-failures.js` exercise failed and malformed
+reads, review safeguards and retry with isolated fixture data.

@@ -901,7 +901,7 @@ const fs = require('fs');
     // the gold-tint glass over the dim scrim composites to dark olive with
     // near-black text (~3.4:1) — unreadable confirms ("Delete all entries?")
     R.ok(/html:not\(\.dark\) #app-dialog-backdrop \.glass-bubble\s*{[^}]*var\(--ca-sheet-solid\)/.test(src), 'the alert/confirm pop-up gets the cream card in light mode'); // v1.44.4: the cream rides the token now
-    R.ok(src.includes("archToast('Deleted ' + removed.length + ' entr' + (removed.length === 1 ? 'y' : 'ies'), () => { if (!persistArchive(loadArchive().concat(removed))) return false; renderArch(); }, 10000)"), 'deleting entries holds its Undo for the ten-second window');
+    R.ok(/archToast\('Deleted ' \+ removed\.length[^\n]+loadArchiveForChange\(\)[^\n]+, 10000\)/.test(src), 'deleting entries holds its Undo for the ten-second window');
   }
 
   // --- v1.32.0 (E1, owner ruling): a confirmed save can be taken back for ten seconds ---

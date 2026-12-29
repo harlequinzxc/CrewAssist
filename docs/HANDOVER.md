@@ -42,6 +42,17 @@ Non-negotiables (each one has cost a regression — details in the sections belo
 
 ## In-Progress / Known Gaps
 
+**v1.72.21 — earnings read safety:** A transient read exception previously
+could replace existing earnings with only the newly saved entry. Mutating
+paths now distinguish an absent archive from an unreadable or invalid one;
+review and confirmation use checked snapshots, and save Undo captures the
+actual pre-save archive. Normal display fallback remains unchanged; these
+checks are not a cross-tab storage transaction and cannot recover prior loss.
+The focused jsdom suite passed 26/26, Chromium read-failure checks passed,
+full regression passed 46/46 and smoke passed 602/602 on isolated rerun. The
+first smoke timed out reversing an emulated reduced-motion setting; this was
+not reproduced on rerun. Offline service-worker and upgrade checks passed.
+
 **v1.72.20 — roster read safety:** A transient read failure or malformed
 roster store previously fell back to an empty object and an import could
 overwrite other saved months without warning. Import now preserves the
