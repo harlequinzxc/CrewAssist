@@ -5,8 +5,10 @@ recorded from the owner's message of November 2026. The **wef 01 Jan 2024**
 sheet below prices duties dated 2022–2024 (it also covers 2022/2023 — the
 owner holds no older sheets, so the 2024 sheet stands in with an honest
 on-screen note); the **wef 01 Jan 2025** sheet prices duties dated 2025. The
-app's **current** table (`rates.json` + LOGIC.md §3.6) is the **wef 01 Jan
-2026** vintage.
+app's table (`rates.json` + LOGIC.md §3.6) uses the latest bundled vintage,
+**wef 01 Jan 2026**; this does not establish
+that later company rates have not changed. Check the owner-supplied source
+before adding or claiming a newer rate.
 
 The Collective Agreements themselves never list meal dollar rates — both the
 2022 CA (Clause 37(5)) and the 2025 CA (Clause 36(5)) defer to a separate
@@ -45,7 +47,7 @@ Cross-check: every Daily Total below equals Breakfast + Lunch + Dinner. ✔
 | South Asia | $36.00 | $64.00 | $82.00 | $182.00 |
 | Southeast Asia | $29.00 | $50.00 | $65.00 | $144.00 |
 
-## Full LMA timeline as now known
+## Supplied LMA timeline (check for newer sheets)
 
 | Vintage | Status | Would cover |
 |---|---|---|
@@ -53,7 +55,7 @@ Cross-check: every Daily Total below equals Breakfast + Lunch + Dinner. ✔
 | Jan 2023 | **missing** | 2023 duties |
 | Jan 2024 | supplied (this doc) | 2024 duties |
 | Jan 2025 | supplied (this doc) | 2025 duties |
-| Jan 2026 | in the app today (LOGIC.md §3.6) | 2026 duties — current |
+| Jan 2026 | in the app today (LOGIC.md §3.6) | 2026 duties — latest bundled sheet |
 
 ## B3 rulings (the decision log — every ruling below shipped in v1.57.0)
 

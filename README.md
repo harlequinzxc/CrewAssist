@@ -1,6 +1,6 @@
 # CrewAssist
 
-An **unofficial** Progressive Web App for Singapore Airlines (SIA) cabin crew: a mobile-first, chatbot-style assistant for inflight and layover allowance calculations, roster reading, and live digital inflight menus. Calculation rules are verified against the Staff Members' Agreements in force — the 2025 agreement (Clauses 34–36) today, the 2022 agreement for older duties; both PDFs live in `docs/`, and every duty prices with the agreement of its day.
+An **unofficial** Progressive Web App for Singapore Airlines (SIA) cabin crew: a mobile-first, chatbot-style assistant for inflight and layover allowance calculations, roster reading, and live digital inflight menus. Calculation rules draw on the Staff Members' Agreements and owner rulings — the 2025 agreement (Clauses 34–36) today, the 2022 agreement for older duties; both PDFs live in `docs/`, and every duty prices with the agreement of its day.
 
 ## Docs
 

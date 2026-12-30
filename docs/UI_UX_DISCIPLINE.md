@@ -566,6 +566,11 @@ Establish and stick to a casing system. Recommended default for this app:
 
 ## UI Regression Rules
 
+Version-labelled examples in this section preserve why rules were made; they
+are not evidence that every historical implementation detail remains current.
+Follow explicit later owner rulings where they supersede an earlier example,
+and verify the current UI and tests.
+
 Hard-won constraints. Each one exists because breaking it shipped a visible
 defect. Treat them as locks, not preferences — and never "simplify" one away
 without evidence that its original cause is gone.

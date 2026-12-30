@@ -60,6 +60,10 @@
 
 ## 4. Behaviour, State & Data Integrity
 
+Version-labelled owner rulings below are retained as decision history. Where a
+later ruling explicitly supersedes an earlier one, follow the later ruling;
+verify current behavior in code and tests before describing it as implemented.
+
 - **Preserve state ownership.** Keep state changes in the appropriate layer and follow the application's established data-flow model.
 
 - **Keep interactions complete.** Every new or modified control must have a defined outcome, including relevant loading, success, empty, disabled and error states.

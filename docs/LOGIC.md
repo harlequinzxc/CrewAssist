@@ -1,6 +1,6 @@
 # LOGIC.md — Calculation Engine & Business Rules Specification
 
-> **Source of truth for formulas and rules.** Upstream authority: the **Singapore Airlines Staff Members' Agreement 2025 (CA No.058/2025)** — see *The official basis* below. Default coefficients (rank rates, buffers, brackets, LMA B/L/D) ship in `rates.json` as a **versioned timeline of period snapshots** (see *The periods* below); Developer mode can override them on this device (`localStorage`), and publishing a new `rates.json` on GitHub updates every install. If this document and the code disagree on *behaviour*, this document wins. If a live rate disagrees with the tables below, the live `rates.json` / device override wins. If this document disagrees with the Agreement, **the Agreement wins** — file the correction.
+> **Source of truth for formulas and rules.** Upstream authority: the **Singapore Airlines Staff Members' Agreement 2025 (CA No.058/2025)** — see *The official basis* below. Default coefficients (rank rates, buffers, brackets, LMA B/L/D) ship in `rates.json` as a **versioned timeline of period snapshots** (see *The periods* below); Developer mode can override them on this device (`localStorage`), and publishing a new `rates.json` makes it available to installs without a device override when they fetch it. If this document and the code disagree on *behaviour*, this document wins. If a live rate disagrees with the tables below, the live `rates.json` / device override wins. If this document disagrees with the Agreement, **the Agreement wins** — file the correction.
 
 ---
 
@@ -8,11 +8,11 @@
 
 ## 0. THE OFFICIAL BASIS
 
-Every formula in this file traces to **Clauses 34–36 of the Singapore Airlines Staff Members' Agreement 2025 (CA No.058/2025, ASCA N (120925))**, verified line-by-line against the official document on 7 October 2026 — the full Agreement is committed at `docs/CA_058_of_2025_Singapore_Airlines_Staff_Members_Agreement.pdf` (Clauses 34–36 are the ones this app implements):
+The IFA, turnaround and meal rules below reference **Clauses 34–36 of the Singapore Airlines Staff Members' Agreement 2025 (CA No.058/2025, ASCA N (120925))**. The historical comparison was recorded on 7 October 2026; the full Agreement is committed at `docs/CA_058_of_2025_Singapore_Airlines_Staff_Members_Agreement.pdf`. The later salary and taxi calculations also reference clauses 26, 37 and 38 (§1.14); not every official rule is modelled:
 
 - **Clause 34 — Incentive Flying Allowance.** Paid per hour flown, in addition to basic salary. Sets the hourly rates by grade (34(2)(a)), the scheduled-duty-period multipliers (34(2)(b)), the delay multipliers based on Actual Duty Period (34(2)(c)), the 85-hour excess rule (34(3)), deadheading (34(4)), positioning (34(5)), diversions (34(6)) and the definitions of duty periods and flying hours (34(7)).
 - **Clause 35 — Turnaround Allowance.** $90 per turnaround flight; a 4-sector COP of two consecutive turnarounds earns both ($180). A turnaround is a duty that commences and ends at base with no overnight stop at any overseas slip station.
-- **Clause 36 — Meal Allowances.** Reimbursements for meals on duty overseas at a slip station, payable when a meal window falls within duty time (36(2)); duty times run from the scheduled arrival to the **reporting time** for the next departure (36(3)); **a transit of three hours or more earns meals at the transit location, even without an overnight** (36(4)); rates are renegotiated every January (36(5)) — the current table is **wef 01 Jan 2026**.
+- **Clause 36 — Meal Allowances.** Reimbursements for meals on duty overseas at a slip station, payable when a meal window falls within duty time (36(2)); duty times run from the scheduled arrival to the **reporting time** for the next departure (36(3)); **a transit of three hours or more earns meals at the transit location, even without an overnight** (36(4)); rates are renegotiated every January (36(5)) — the latest bundled table is **wef 01 Jan 2026**.
 
 Two definitions from Clause 34(7) anchor the math:
 
@@ -39,7 +39,7 @@ Two definitions from Clause 34(7) anchor the math:
 |---|---|---|---|---|---|---|
 | from **2022-01-01** | **CA 057/2022** (35 / 36 / 37) | 1.0× ≤14h · 2.5× ≤18h · 3.0× >18h | flat 1.0× + $90 | **0.5×** | **none** — a flagged sector prices on its bracket | Jan-2024 sheet¹ |
 | from **2025-01-01** | **CA 058/2025** (34 / 35 / 36) | 1.3× ≤14h · 2.5× ≤18h · 3.0× >18h | 1.3× ≤12h · 1.6× ≤14h · 2.5× ≤18h · 3.0× >18h | 0.75× | 3.5× | Jan-2025 sheet |
-| from **2026-01-01** (current) | **CA 058/2025** (34 / 35 / 36) | same as 2025 | same as 2025 | 0.75× | 3.5× | wef 01 Jan 2026 (current) |
+| from **2026-01-01** (latest bundled) | **CA 058/2025** (34 / 35 / 36) | same as 2025 | same as 2025 | 0.75× | 3.5× | wef 01 Jan 2026 (latest bundled) |
 
 ¹ Clause 36(5) renegotiates meal rates every January. The owner does not hold the Jan-2022/2023 sheets, so **2022–2024 duties price with the Jan-2024 sheet** (owner ruling; the sheets are recorded verbatim in `docs/LMA_RATE_SHEETS.md`). Before 2022 there is no data at all: those duties price with the **2022 rules** — the earliest known — and the note says so.
 

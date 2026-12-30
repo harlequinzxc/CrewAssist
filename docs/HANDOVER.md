@@ -12,6 +12,17 @@
 
 ---
 
+## Markdown maintenance audit
+
+All tracked Markdown files were inventoried and their relative links checked.
+Current setup, release instructions and selected claims were compared with the
+repository and tests; stale counts, unsafe blanket reset advice and conflicting
+motion guidance were corrected. Version-labelled notes, menu-review evidence and
+owner rulings remain as history, not guarantees of present behavior. The old SQ
+API observations and rate sheets are not newly verified against live services
+or later agreements. This was a documentation-only change; it does not resolve
+the open browser-smoke or roster atomicity issues below.
+
 ## Maintenance validation — locked installs and smoke timing
 
 The test and smoke npm dependency trees are locked; clean `npm ci` installs,
@@ -46,9 +57,9 @@ Where everything lives:
 | The owner's real roster/menu PDFs | `docs/_reference_rosters/` — committed reference fixtures (owner order 2026-10-07; formerly the gitignored-untracked `_inbox/`); each new file goes through the suite loop (parse clean or record honest flags) |
 | Rates data | `rates.json` — a v2 period timeline since v1.57.0 (network-first; devices with dev overrides keep them — an override is one always-current period that wins every date) |
 
-Non-negotiables (each one has cost a regression — details in the sections below): work only on this session's `arena/<id>-crewassist` branch; **fetch-compare before every commit** (sandbox drift is real — see the next section); both version stamps bump together; every feature ships with its test block; every show/hide animates; **Lucide icons only, never emoji**; all `:hover` behind `@media (hover:hover)`; never fabricate data a source did not provide (unfetched flight times, TVL sectors, offline numbers); never derive calendar dates from `toISOString()`; never edit two markdown files in parallel.
+Non-negotiables (each one has cost a regression — details in the sections below): work only on this session's `arena/<id>-crewassist` branch; **fetch-compare before every commit** (sandbox drift is real — see the next section); app changes normally bump both version stamps; every feature ships with its test block; motion follows the current UI discipline (including instant exits and reduced-motion exceptions); **Lucide icons only, never emoji**; all `:hover` behind `@media (hover:hover)`; never fabricate data a source did not provide (unfetched flight times, TVL sectors, offline numbers); never derive calendar dates from `toISOString()`; never write the same markdown file concurrently.
 
-**Standing rule (owner, 2026-09-16): any content that appears, hides, changes, transitions, expands or collapses in the app must be animated — never an instant show/hide. New UI (archive overlays, cards, trip bars) follows the max-height/opacity `transition-all` pattern; migrate remaining instant `hidden` toggles to it on touch.**
+**Motion:** Follow `UI_UX_DISCIPLINE.md` for the current rules and exceptions. The earlier blanket animation rule is qualified by later owner rulings, including instant exits and reduced-motion behavior.
 
 **Product status (owner, 2026-09-15):** v1.5.9 was **signed off** — its issues fixed (LMA out-date = the typed sector date; calendar weekday / Today button / fixed height). The v1.5.10 → v1.19.11 run that followed (calculator interface modes, Lucide icons, pill selectors, trip bars + Fetch all, the earnings archive, the refetch gate, scroll choreography) shipped release-by-release and was accepted; every feature through v1.19.22 was signed off 2026-09-19 and the app is **essentially complete**. What each version added lives in `APP_CHANGELOG` (v1.0.0 → current, in `index.html`) and the version-history sections below — this paragraph no longer repeats it. Two rulings from those rounds still bind: **Fetch may pre-tick Shuttle only when the transit is under 3 hours from scheduled arrival to report time (v1.40.0; the v1.5.9-era same-calendar-day-or-under-6h rule is superseded)**, and **never hardcode flight numbers** (no SQ478/479 or any other).
 
@@ -90,7 +101,7 @@ explain the earlier long-smoke failure or verify physical-phone gestures. No
 production change.
 
 **Milestone roll diagnostic:** A focused Chromium fixture observes actual
-DOM changes rather than relying only on the long smoke's fixed 460 ms sample.
+DOM changes rather than relying on a fixed-time sample; the long smoke now also observes the roll.
 Eight of eight animations were observed with correct icon/wrapper structure,
 including three induced main-thread stalls; all fixed-time samples happened
 to catch the roll. The negative control (`CA_DISABLE_MILESTONE_ROLL=1`) failed
