@@ -12,6 +12,24 @@
 
 ---
 
+## v1.73.0 — monthly Net graph expense marker
+
+The salary graph keeps its two existing components and gross/net switch. In
+monthly Net views, recorded expenses add a line at net after expenses, with a
+legend and an accessible amount on each affected bar. Zero-expense months and
+future projected bars have no marker; annual bars are unchanged. A negative
+result is marked at the baseline and announced with its actual negative amount.
+No earnings, expense, CPF, average or saved-data calculation was changed.
+App v1.73.0 / service-worker cache v390.
+
+Checks: focused chart suite 47/47; Chromium salary-chart workflow 34/34 across
+320/390px and light/dark themes; full regression 52/52; full browser smoke
+602/602; automated accessibility audit reported no violations in its covered
+states. The first offline run failed with a detached-page Chromium protocol
+error; an isolated rerun passed both real-worker offline and synthetic upgrade
+checks. Neither the cause of that first error nor phone and screen-reader
+behavior is established by these tests.
+
 ## Markdown maintenance audit
 
 All tracked Markdown files were inventoried and their relative links checked.

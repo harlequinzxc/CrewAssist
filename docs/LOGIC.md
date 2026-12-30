@@ -243,6 +243,15 @@ Aggregation rules:
 
 ---
 
+### Monthly Net graph expense marker (v1.73.0)
+
+In the monthly salary graph’s Net view, a line marks estimated net less the
+recorded expenses for that month. The bar itself, its two components, the
+average and the existing salary calculations remain unchanged. The line is
+omitted for zero expenses and future projections, and is not drawn on annual
+bars. When expenses exceed net, the line sits at the baseline while the bar’s
+accessible label states the actual negative amount; it is not a zero result.
+
 ## 2. INPUTS & VARIABLES
 
 ### 2.1 IFA Inputs

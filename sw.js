@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crewassist-v389';
+const CACHE_NAME = 'crewassist-v390';
 const ASSETS = [
     './',
     './index.html',

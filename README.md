@@ -19,6 +19,9 @@ Saved flights show qualifying Singapore reports and arrivals for after-hours tra
 
 ## Features
 
+The monthly salary graph’s Net view marks net after recorded expenses; the
+bar itself remains estimated net before expenses.
+
 Browser zoom is allowed. Backup restore uses keyboard-operable picker buttons; calendar month and earnings filters expose their actions and selection states. Roster review disclosures and saved-entry inspection are keyboard accessible; automated checks do not replace phone or screen-reader testing.
 
 Important profile, rates and earnings changes report storage failures rather than claiming success. Menu lookup remains usable if offline caching fails and warns that the menu was not saved; preference and tour-choice failures are also reported. Backup export reports storage-read or delivery failures; expired-menu cleanup retries when storage refuses removal. Failed undo actions remain retryable while the undo is available.
@@ -51,7 +54,7 @@ Important profile, rates and earnings changes report storage failures rather tha
 - `rates.json` — the rates timeline: period snapshots of IFA modifiers and LMA region rates, newest last (fetched network-first).
 - `api/sq.js` — JSON proxy to SQ `POST …/api/getcabin` and `…/api/menu` (avoids CORS / WAF issues).
 - `icons/` — transparent dart for in-app (`logo-192.png`, `logo-512.png`); navy + gold PWA icons (`app-icon-180/192/512.png`).
-- `docs/` — all written matter: `LOGIC.md` (formulas), `HANDOVER.md` (agent handoff), `STANDING_RULES.md` (universal agent conduct), `UI_UX_DISCIPLINE.md` (binding UI rules), `REPO_RULES.md` (branch/commit/test/ship mechanics), `API_REFERENCE.md` (SQ API), `FEATURE_TOUR.md` (the spotlight tour contract), `LMA_RATE_SHEETS.md` (the yearly meal sheets), `_reference_rosters/` (the owner's real roster/menu PDFs the regression suite reads), and the full Staff Members' Agreement PDFs (CA 057/2022, CA 058/2025) plus `ROSTER_CODES.pdf` — Clauses 34–36 are the ones this app implements.
+- `docs/` — all written matter: `LOGIC.md` (formulas), `HANDOVER.md` (agent handoff), `STANDING_RULES.md` (universal agent conduct), `UI_UX_DISCIPLINE.md` (binding UI rules), `REPO_RULES.md` (branch/commit/test/ship mechanics), `API_REFERENCE.md` (SQ API), `FEATURE_TOUR.md` (the spotlight tour contract), `LMA_RATE_SHEETS.md` (the yearly meal sheets), `_reference_rosters/` (the owner's real roster/menu PDFs the regression suite reads), and the full Staff Members' Agreement PDFs (CA 057/2022, CA 058/2025) plus `ROSTER_CODES.pdf` — Clauses 34–36 cover flying and meal allowances; salary and transport references also use clauses 26, 37 and 38.
 - `tests/` — the jsdom behaviour suite plus `tests/smoke/`, the real-Chromium browser rig (`cd tests && npm ci && npm test`; see `tests/README.md`).
 - `README.md` — this overview.
 

@@ -14,6 +14,11 @@ npm test           # or: node run-all.js
 
 ## What each suite covers
 
+The monthly Net graph expense marker is covered by
+`earnings-chart-net.test.js` and `smoke/salary-chart.js` (including negative
+balances, scope and theme/layout checks). The browser fixture is not a
+physical-phone or screen-reader test.
+
 The older version-labelled notes below describe coverage when those changes
 shipped; consult the test files for current assertions and the run summary for
 current counts. They are not a substitute for running the suites.
