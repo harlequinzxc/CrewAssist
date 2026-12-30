@@ -1,10 +1,11 @@
 # CrewAssist
 
-An **unofficial** Progressive Web App for Singapore Airlines (SIA) cabin crew: a mobile-first, chatbot-style assistant for inflight and layover allowance calculations, roster reading, and live digital inflight menus. Calculation rules are verified against the Staff Members' Agreements in force — the 2025 agreement (Clauses 34–36) today, the 2022 agreement for older duties; both PDFs live in `docs/`, and every duty prices with the agreement of its day.
+An **unofficial** Progressive Web App for Singapore Airlines (SIA) cabin crew: a mobile-first, chatbot-style assistant for inflight and layover allowance calculations, roster reading, and live digital inflight menus. Calculation rules draw on the Staff Members' Agreements and owner rulings — the 2025 agreement (Clauses 34–36) today, the 2022 agreement for older duties; both PDFs live in `docs/`, and every duty prices with the agreement of its day.
 
 ## Docs
 
-- [`docs/HANDOVER.md`](docs/HANDOVER.md) — next-agent instructions; start with its **Cold start** section
+- [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) — concise current maintainer orientation, setup and known limitations
+- [`docs/HANDOVER.md`](docs/HANDOVER.md) — detailed handover and project history
 - [`docs/STANDING_RULES.md`](docs/STANDING_RULES.md) — universal agent conduct: scope, safety, quality bars, verification, reporting
 - [`docs/UI_UX_DISCIPLINE.md`](docs/UI_UX_DISCIPLINE.md) — the binding UI rules: typography rungs, colour tokens, spacing, motion
 - [`docs/REPO_RULES.md`](docs/REPO_RULES.md) — how work lands: branch strategy, safe commands, build/test/release mechanics
@@ -17,6 +18,9 @@ An **unofficial** Progressive Web App for Singapore Airlines (SIA) cabin crew: a
 Saved flights show qualifying Singapore reports and arrivals for after-hours transport. For arrivals, end duty is treated as landing plus 30 minutes; landing at 2230H–0530H inclusive therefore corresponds to end duty at 2300H–0600H inclusive.
 
 ## Features
+
+The monthly salary graph’s Net view marks net after recorded expenses; the
+bar itself remains estimated net before expenses.
 
 Browser zoom is allowed. Backup restore uses keyboard-operable picker buttons; calendar month and earnings filters expose their actions and selection states. Roster review disclosures and saved-entry inspection are keyboard accessible; automated checks do not replace phone or screen-reader testing.
 
@@ -44,14 +48,14 @@ Important profile, rates and earnings changes report storage failures rather tha
 ## File Structure
 
 - `index.html` — UI and the main coordinators for chat, calculations, roster import, calendar, earnings, menus and printer; selected helpers are in the versioned scripts below.
-- `lma-date-format-v1.js`, `display-format-v1.js`, `input-parsing-v1.js`, `allowance-brackets-v1.js`, `roster-matching-v1.js` — versioned, precached helper scripts; their interfaces and safety boundaries are in `docs/SEPARATION_PLAN.md`.
+- `lma-date-format-v1.js`, `display-format-v1.js`, `input-parsing-v1.js`, `allowance-brackets-v1.js`, `roster-matching-v1.js`, `ifa-rank-v1.js` — versioned, precached helper scripts; their interfaces and safety boundaries are in `docs/SEPARATION_PLAN.md`.
 - `manifest.json` & `sw.js` — PWA install and cache.
 - `tw.css` & `tw.config.cjs` — the compiled Tailwind stylesheet and the config that rebuilds it (rebuild when class names change; the Tailwind CLI rides `tests/smoke/node_modules` because the repo root stays package-free by convention).
 - `rates.json` — the rates timeline: period snapshots of IFA modifiers and LMA region rates, newest last (fetched network-first).
 - `api/sq.js` — JSON proxy to SQ `POST …/api/getcabin` and `…/api/menu` (avoids CORS / WAF issues).
 - `icons/` — transparent dart for in-app (`logo-192.png`, `logo-512.png`); navy + gold PWA icons (`app-icon-180/192/512.png`).
-- `docs/` — all written matter: `LOGIC.md` (formulas), `HANDOVER.md` (agent handoff), `STANDING_RULES.md` (universal agent conduct), `UI_UX_DISCIPLINE.md` (binding UI rules), `REPO_RULES.md` (branch/commit/test/ship mechanics), `API_REFERENCE.md` (SQ API), `FEATURE_TOUR.md` (the spotlight tour contract), `LMA_RATE_SHEETS.md` (the yearly meal sheets), `_reference_rosters/` (the owner's real roster/menu PDFs the regression suite reads), and the full Staff Members' Agreement PDFs (CA 057/2022, CA 058/2025) plus `ROSTER_CODES.pdf` — Clauses 34–36 are the ones this app implements.
-- `tests/` — the jsdom behaviour suite plus `tests/smoke/`, the real-Chromium browser rig (`cd tests && npm install && npm test`; see `tests/README.md`).
+- `docs/` — all written matter: `LOGIC.md` (formulas), `HANDOVER.md` (agent handoff), `STANDING_RULES.md` (universal agent conduct), `UI_UX_DISCIPLINE.md` (binding UI rules), `REPO_RULES.md` (branch/commit/test/ship mechanics), `API_REFERENCE.md` (SQ API), `FEATURE_TOUR.md` (the spotlight tour contract), `LMA_RATE_SHEETS.md` (the yearly meal sheets), `_reference_rosters/` (the owner's real roster/menu PDFs the regression suite reads), and the full Staff Members' Agreement PDFs (CA 057/2022, CA 058/2025) plus `ROSTER_CODES.pdf` — Clauses 34–36 cover flying and meal allowances; salary and transport references also use clauses 26, 37 and 38.
+- `tests/` — the jsdom behaviour suite plus `tests/smoke/`, the real-Chromium browser rig (`cd tests && npm ci && npm test`; see `tests/README.md`).
 - `README.md` — this overview.
 
 ## Maintenance
@@ -60,7 +64,7 @@ The staged extraction map and its safety boundaries are in [`docs/SEPARATION_PLA
 
 Display helpers live in `lma-date-format-v1.js` and `display-format-v1.js`;
 the app loads them before its main scripts and precaches them for offline use.
-Input parsers also live in `input-parsing-v1.js`. Allowance bracket lookup lives in `allowance-brackets-v1.js`. Roster grouping and saved-entry identity live in `roster-matching-v1.js`.
+Input parsers also live in `input-parsing-v1.js`. Allowance bracket lookup lives in `allowance-brackets-v1.js`. Roster grouping and saved-entry identity live in `roster-matching-v1.js`; the rank/first-solo decision lives in `ifa-rank-v1.js`.
 These versioned filenames are immutable: a future change needs a new filename
 and matching script, cache and test updates. Calculator formulas are unchanged.
 
@@ -75,4 +79,4 @@ Install as a PWA from the phone browser. What changed and when: the in-app chang
 
 ## Tests
 
-`tests/` holds the jsdom behaviour suite — it boots the real `index.html` in a fake browser and asserts the feature contracts. `tests/smoke/` is the real-browser layer — it boots the app in actual Chromium and checks boot health, release stamps, What's New and the headline calculation semantics. Run: `cd tests && npm install && npm test` for the suite, `cd tests/smoke && npm install && node run.js` for the smoke. Suite and assert counts are not recorded here — the run-all summary is the live source of truth. The real-roster regression tests read every PDF in `docs/_reference_rosters/`, so a fresh clone runs the full suite out of the box. New features bring their test block; intentional behaviour changes update the matching block in the same sitting. Details and conventions: [`tests/README.md`](tests/README.md).
+`tests/` holds the jsdom behaviour suite — it boots the real `index.html` in a fake browser and asserts the feature contracts. `tests/smoke/` is the real-browser layer — it boots the app in actual Chromium and checks boot health, release stamps, What's New and the headline calculation semantics. Run: `cd tests && npm ci && npm test` for the suite, `cd tests/smoke && npm ci && node run.js` for the smoke. Suite and assert counts are not recorded here — the run-all summary is the live source of truth. The real-roster regression tests read every PDF in `docs/_reference_rosters/`, so a fresh clone runs the full suite out of the box. New features bring their test block; intentional behaviour changes update the matching block in the same sitting. Details and conventions: [`tests/README.md`](tests/README.md).

@@ -12,9 +12,52 @@
 
 ---
 
+## v1.73.0 — monthly Net graph expense marker
+
+The salary graph keeps its two existing components and gross/net switch. In
+monthly Net views, recorded expenses add a line at net after expenses, with a
+legend and an accessible amount on each affected bar. Zero-expense months and
+future projected bars have no marker; annual bars are unchanged. A negative
+result is marked at the baseline and announced with its actual negative amount.
+No earnings, expense, CPF, average or saved-data calculation was changed.
+App v1.73.0 / service-worker cache v390.
+
+Checks: focused chart suite 47/47; Chromium salary-chart workflow 34/34 across
+320/390px and light/dark themes; full regression 52/52; full browser smoke
+602/602; automated accessibility audit reported no violations in its covered
+states. The first offline run failed with a detached-page Chromium protocol
+error; an isolated rerun passed both real-worker offline and synthetic upgrade
+checks. Neither the cause of that first error nor phone and screen-reader
+behavior is established by these tests.
+
+## Markdown maintenance audit
+
+All tracked Markdown files were inventoried and their relative links checked.
+Current setup, release instructions and selected claims were compared with the
+repository and tests; stale counts, unsafe blanket reset advice and conflicting
+motion guidance were corrected. Version-labelled notes, menu-review evidence and
+owner rulings remain as history, not guarantees of present behavior. The old SQ
+API observations and rate sheets are not newly verified against live services
+or later agreements. This was a documentation-only change; it does not resolve
+the open browser-smoke or roster atomicity issues below.
+
+## Maintenance validation — locked installs and smoke timing
+
+The test and smoke npm dependency trees are locked; clean `npm ci` installs,
+52/52 regression suites, a 602/602 Chromium workflow and the real-worker offline
+and synthetic upgrade checks passed. The milestone roll check now observes the
+animation from before opening through settlement instead of taking one fixed-time
+sample; it still requires an observed roll and its wrapper/icon invariants.
+A subsequent full smoke run passed that check but was 601/602 because chart
+focus positioned the chart above the viewport. That intermittent failure remains
+open; the earlier focused chart diagnostic passing does not establish a cause or
+fix. No app behavior, data format, rates or formulas were changed in this round.
+
 ## Cold start — the 60-second version
 
-**CrewAssist** is a PWA chat assistant for Singapore Airlines cabin crew: a COP/IFA/LMA allowance calculator, roster-PDF import, an Earnings page, live inflight menus + a print sheet, and a guided feature tour. Most application code remains in `index.html`; five local versioned helper scripts load alongside it. There is no runtime build step. The owner is SQ crew; every change ships to their phone as an installed PWA.
+For the concise current entry point, setup and known gaps, start with [`GETTING_STARTED.md`](GETTING_STARTED.md). Historical entries below are records, not necessarily current instructions.
+
+**CrewAssist** is a PWA chat assistant for Singapore Airlines cabin crew: a COP/IFA/LMA allowance calculator, roster-PDF import, an Earnings page, live inflight menus + a print sheet, and a guided feature tour. Most application code remains in `index.html`; six local versioned helper scripts load alongside it. There is no runtime build step. The owner is SQ crew; every change ships to their phone as an installed PWA.
 
 The loop every round follows: **implement → extend the matching test block → bump `APP_VERSION` + `CACHE_NAME` together → `node tests/run-all.js` all green — AFTER the bump, never before: the release-stamp pins must validate the state that ships (1.45.8 ran it pre-bump and shipped four stale suites) → stamp README → HANDOVER → tests/README (one file at a time) → commit → push the session branch → owner reviews on the phone** (the onboarding stamp must read the new version — a mismatch means cache, not code).
 
@@ -22,7 +65,7 @@ Where everything lives:
 
 | Question | Answer |
 |---|---|
-| UI + engine + CSS | `index.html`, `tw.css` and five versioned local helper scripts; see `docs/SEPARATION_PLAN.md` for load order and contracts |
+| UI + engine + CSS | `index.html`, `tw.css` and six versioned local helper scripts; see `docs/SEPARATION_PLAN.md` for load order and contracts |
 | Formulas / behaviour rules | `docs/LOGIC.md` |
 | SQ menu API quirks | `docs/API_REFERENCE.md` |
 | Design log, version history, traps, ship checklist | this file |
@@ -32,15 +75,110 @@ Where everything lives:
 | The owner's real roster/menu PDFs | `docs/_reference_rosters/` — committed reference fixtures (owner order 2026-10-07; formerly the gitignored-untracked `_inbox/`); each new file goes through the suite loop (parse clean or record honest flags) |
 | Rates data | `rates.json` — a v2 period timeline since v1.57.0 (network-first; devices with dev overrides keep them — an override is one always-current period that wins every date) |
 
-Non-negotiables (each one has cost a regression — details in the sections below): work only on this session's `arena/<id>-crewassist` branch; **fetch-compare before every commit** (sandbox drift is real — see the next section); both version stamps bump together; every feature ships with its test block; every show/hide animates; **Lucide icons only, never emoji**; all `:hover` behind `@media (hover:hover)`; never fabricate data a source did not provide (unfetched flight times, TVL sectors, offline numbers); never derive calendar dates from `toISOString()`; never edit two markdown files in parallel.
+Non-negotiables (each one has cost a regression — details in the sections below): work only on this session's `arena/<id>-crewassist` branch; **fetch-compare before every commit** (sandbox drift is real — see the next section); app changes normally bump both version stamps; every feature ships with its test block; motion follows the current UI discipline (including instant exits and reduced-motion exceptions); **Lucide icons only, never emoji**; all `:hover` behind `@media (hover:hover)`; never fabricate data a source did not provide (unfetched flight times, TVL sectors, offline numbers); never derive calendar dates from `toISOString()`; never write the same markdown file concurrently.
 
-**Standing rule (owner, 2026-09-16): any content that appears, hides, changes, transitions, expands or collapses in the app must be animated — never an instant show/hide. New UI (archive overlays, cards, trip bars) follows the max-height/opacity `transition-all` pattern; migrate remaining instant `hidden` toggles to it on touch.**
+**Motion:** Follow `UI_UX_DISCIPLINE.md` for the current rules and exceptions. The earlier blanket animation rule is qualified by later owner rulings, including instant exits and reduced-motion behavior.
 
 **Product status (owner, 2026-09-15):** v1.5.9 was **signed off** — its issues fixed (LMA out-date = the typed sector date; calendar weekday / Today button / fixed height). The v1.5.10 → v1.19.11 run that followed (calculator interface modes, Lucide icons, pill selectors, trip bars + Fetch all, the earnings archive, the refetch gate, scroll choreography) shipped release-by-release and was accepted; every feature through v1.19.22 was signed off 2026-09-19 and the app is **essentially complete**. What each version added lives in `APP_CHANGELOG` (v1.0.0 → current, in `index.html`) and the version-history sections below — this paragraph no longer repeats it. Two rulings from those rounds still bind: **Fetch may pre-tick Shuttle only when the transit is under 3 hours from scheduled arrival to report time (v1.40.0; the v1.5.9-era same-calendar-day-or-under-6h rule is superseded)**, and **never hardcode flight numbers** (no SQ478/479 or any other).
 
 ---
 
 ## In-Progress / Known Gaps
+
+**Roster consistency design note:** `ROSTER_STORAGE_SAFETY.md` describes the
+current non-atomic stores, the in-memory-only warning, possible marker,
+rollback and consolidated-format directions, and their crash/cross-tab/backup
+limitations. It is a proposal for review, not an implemented transaction or
+an approved migration. No app or storage change in this documentation round.
+
+**Roster partial-state retry:** The refusal matrix now retries each thrown or
+silently refused write from the actual partially updated state (no reseed),
+and checks all three stores agree for the imported month while the next
+month and saved earnings remain intact. The focused suite passed 117/117;
+Chromium passed all six partial-state retries alongside the existing storage
+failure scenarios. This is not atomicity, rollback, cross-tab safety or a
+proof of recovery while the storage failure persists. No app change.
+
+**Motion emulation follow-up:** A focused Chromium check passed 23/23
+media-query transitions and stored overrides. `CA_DISABLE_MOTION_UPDATES=1`
+failed as expected when the app update was deliberately disabled. The
+earlier long-smoke timeout remains unexplained; this is emulated browser
+behavior, not proof of physical-device OS settings. No production change.
+
+**Tour invitation Escape follow-up:** Ten isolated Chromium boot/invitation
+sequences passed the real Tab/Tab/Escape path and What’s New handoff. The
+`CA_SUPPRESS_PROMPT_ESCAPE=1` negative control failed when Escape delivery
+was deliberately blocked. The earlier long-smoke timeout remains unexplained;
+no production tour change or claim about real-device keyboard behavior.
+
+**Photo axis-lock follow-up:** The focused Chromium photo-rail test now checks
+the intermediate axis-lock pose and records pointer delivery on failure. Ten
+sequences with the preceding gestures and saved-menu viewer passed; the
+`CA_TEST_SKIP_AXIS_MOVE=1` negative control failed as expected. This does not
+explain the earlier long-smoke failure or verify physical-phone gestures. No
+production change.
+
+**Milestone roll diagnostic:** A focused Chromium fixture observes actual
+DOM changes rather than relying on a fixed-time sample; the long smoke now also observes the roll.
+Eight of eight animations were observed with correct icon/wrapper structure,
+including three induced main-thread stalls; all fixed-time samples happened
+to catch the roll. The negative control (`CA_DISABLE_MILESTONE_ROLL=1`) failed
+as expected. An initial 1.4-second settling assumption failed once; the
+diagnostic now waits up to eight seconds for actual settlement and reports
+the trace if it never settles. This does not explain the intermittent
+long-smoke failure or prove real-phone behaviour. No production change.
+
+**Chart focus diagnostic:** `node tests/smoke/chart-focus-stress.js` reproduces
+the same insight expand/collapse, work-info sheet and chart-focus path in an
+isolated fixture. Five of five runs passed. A negative control with
+`CA_DISABLE_CHART_FOCUS=1` failed as expected when scroll was disabled. This
+does not explain the chart geometry failure observed in the long smoke or
+prove real-device behavior; no production fix was made.
+
+**Browser smoke investigation:** Failure-only diagnostics now record Escape
+delivery and prompt state, reduced-motion state, sideways photo pointer
+delivery, and milestone roll structure, without changing app behavior or
+relaxing assertions. Two full runs with these test-only changes were not fully
+green: the first was 601/602 (sideways photo pose stayed at the first move),
+and the second 600/602 (chart focus was above its viewport and milestone roll
+was absent at the sampled instant). Root causes are not established; do not
+assume these are only test timing. Earlier v1.72.23 smoke passed 602/602.
+The diagnostics were added to support focused investigation, not to claim a
+fix. Real-phone gestures and chart behavior remain unverified.
+
+**Rank helper timezone follow-up:** A focused Chromium check compared the
+pre-extraction rank rule to the shipped helper and its wrapper in Singapore,
+London, New York, Apia and UTC: 10,010 profile/date comparisons passed, and
+seeded earnings remained unchanged in every fixture. This tests emulated
+timezones, not real phones or every timezone. No app change or full browser
+smoke was needed for this test-only round.
+
+**v1.72.23 — rank decision separation:** The existing rank/first-solo date
+rule moved unchanged to the precached immutable `ifa-rank-v1.js`, taking a
+profile as an explicit argument; its original wrapper and all formulas remain.
+The independent pre-move prototype matched 2,002 cases plus boundary controls,
+12 golden calculator outputs and 17 real-roster card comparisons passed, and
+full regression passed 52/52. Browser rank workflow, offline install and
+synthetic upgrade passed; full smoke passed 602/602 on isolated rerun after
+an earlier unrelated invitation-teardown timeout. The main calculator remains
+inline. Physical phone/offline behaviour is not established by these tests.
+
+**Snapshot roster follow-up:** Seventeen roster-prefilled cards from three
+local reference months round-tripped through the test-only snapshot and
+matched full results. Focused snapshot and frozen-baseline tests passed 12/12
+each; roster reconciliation passed 25/25. The prior full regression was
+50/50; this test-only addition did not rerun the full battery or browser smoke.
+Both comparisons still use the existing DOM calculator; extraction is not yet
+proven safe.
+
+**Calculator snapshot experiment:** A test-only structured card/profile/rate
+snapshot was rebuilt in a separate fixture and compared against the original
+DOM calculator for 12 scenarios, including four sectors, two stations and a
+custom rate; negative duration and route controls differ as expected. Full
+regression passed 50/50. Both sides still run the same calculator and controlled
+fixtures share lookup tables; this is not a pure engine or a completeness
+proof. See `SEPARATION_PLAN.md` for limitations and next steps. No app or
+formula change and no new browser smoke was needed for this test-only round.
 
 **Calculator separation preparation:** The effective calculator inputs,
 outputs and rate-restoration contract are mapped in `SEPARATION_PLAN.md`.

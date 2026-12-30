@@ -20,11 +20,11 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
             const RealDate = Date, fixed = RealDate.parse('2026-10-20T04:00:00Z');
             window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [fixed])); } static now() { return fixed; } };
             localStorage.setItem('crewAssist.profile', JSON.stringify({ name:'Chart Test', gender:'Male', rank:'FS', basicSalary:4000 }));
-            localStorage.setItem('crewAssist.wnSeen', '1.72.22');
+            localStorage.setItem('crewAssist.wnSeen', '1.73.0');
             localStorage.setItem('crewAssist.spotMainDone', '1');
             localStorage.setItem('crewAssist.installHintDone', '1');
             localStorage.setItem('crewAssist.archive', JSON.stringify([
-                {id:'oct',monthKey:'2026-10',sectorDate:'2026-10-10',amount:200,detail:{ifaTotal:150,lmaTotal:50}},
+                {id:'oct',monthKey:'2026-10',sectorDate:'2026-10-10',amount:200,detail:{ifaTotal:150,lmaTotal:50,expense:500}},
                 {id:'dec',monthKey:'2026-12',sectorDate:'2026-12-10',amount:300,detail:{ifaTotal:200,lmaTotal:100}}
             ]));
             localStorage.setItem('crewAssist.dutyDays', JSON.stringify({
@@ -101,6 +101,21 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         nov=await column('2026-11'); dec=await column('2026-12');
         check(nov.height==='0px' && nov.label.includes('No data yet') && dec.projected, 'net: unknown month remains flat and saved future earnings remain');
         check(await page.$eval('#ca-arch-chartbasis', e => e.getAttribute('aria-checked')==='true' && e.getAttribute('aria-label').includes('estimated net after CPF')), 'net switch announces its estimate');
+        for (const width of [320,390]) for (const dark of [false,true]) {
+            await page.setViewport({width,height:844,hasTouch:true});
+            await page.evaluate(d => document.documentElement.classList.toggle('dark',d),dark);
+            await sleep(450);
+            const marker=await page.evaluate(() => {
+                const col=document.querySelector('#ca-arch-chart [data-mk="2026-10"]'), bar=col.querySelector('.ca-arch-bar'), line=col.querySelector('.ca-arch-exp-marker');
+                const unit=archChartUnits(loadArchive()).items.find(x=>x.mk==='2026-10');
+                const r=bar.getBoundingClientRect(), m=line.getBoundingClientRect(), legend=document.getElementById('ca-arch-leg-exp').getBoundingClientRect();
+                return {height:r.height,width:m.width,actual:r.bottom-(m.top+m.height/2),expected:r.height*(unit.total-500)/unit.total,label:col.getAttribute('aria-label'),legend:legend.width>0 && legend.height>0,barWidth:r.width};
+            });
+            check(marker.legend && marker.width>0 && Math.abs(marker.width-marker.barWidth)<1 && Math.abs(marker.actual-marker.expected)<2 && marker.label.includes('Expenses $500.00') && marker.label.includes('Net after expenses'), width+'px '+(dark?'dark':'light')+': expense marker and accessible amount '+JSON.stringify(marker));
+        }
+        await page.evaluate(() => document.querySelector('[data-scope="all"]').click());
+        check(await page.evaluate(() => !document.querySelector('.ca-arch-exp-marker') && document.getElementById('ca-arch-leg-exp').classList.contains('hidden')), 'annual graph has no monthly marker');
+        await page.evaluate(() => document.querySelector('[data-scope="year"]').click());
         const painted=await page.evaluate(() => {
             const root=document.getElementById('ca-arch-trend'), track=document.querySelector('.ca-chart-track'), thumb=document.querySelector('.ca-chart-thumb');
             const colours=[getComputedStyle(track).backgroundColor,getComputedStyle(thumb).backgroundColor], seen=[false,false], original=rosterShotPaintBox;

@@ -3,12 +3,18 @@
 This folder lives **inside the repo** so a workspace restore can never wipe it again
 (the original rig lived at `/home/user/smoke` and was lost to a restore on
 2026-10-07 — rebuilt compact the same day, then moved here on the owner's order).
-Only `node_modules` is excluded from snapshots; `npm install` brings it back in
-about a minute.
+Ignored dependencies and generated artifacts may be absent after a restore;
+use the committed lockfile with `npm ci` to reinstall dependencies.
 
 ## What it is
 
-The jsdom suite (`tests/`, 15 suites since v1.56.0) is the behavioural contract; this rig is
+The version-labelled coverage and rig notes below are historical context; the
+current `smoke.js` and runner are authoritative for what is actually tested.
+The milestone-roll check now observes mutations until settlement rather than
+relying on a fixed-time sample. Long-run intermittent failures remain open;
+see `docs/HANDOVER.md`.
+
+The jsdom suites (`tests/`) provide behavioural coverage; this rig is
 the **real-browser layer**: it boots the actual app in actual Chromium and holds
 it to things jsdom cannot see — rendering, computed styles, console/page errors,
 the service-worker stamp. It checks:
@@ -294,8 +300,6 @@ the service-worker stamp. It checks:
   against the wrapper, tolerance <1px, since the wrapper's top moves with
   composer growth); and the imp badge's textContent reads POLISH in the
   rendered rows. Version pins: 1.45.36 / v267, two-pointer changelog entry.
-  Mid-round note: a recycle wiped both node_modules; npm install under
-  tests/ and tests/smoke/ is the whole recovery.
 - v1.45.37 the crisp-edges release, all three changes proven live with the
   theme-flip idiom (the same h.classList.remove/add('dark') + wasDark
   restore the both-theme pins use): the flight status card's four computed
@@ -308,8 +312,6 @@ the service-worker stamp. It checks:
   shadow list is brittle); and in dark the chip's glass hairline reads
   exactly 'rgba(255, 255, 255, 0.08)' (eq-match is safe for a single
   colour). Version pins: 1.45.37 / v268, three-pointer changelog entry.
-  The rig again: tests/smoke/node_modules was recycled away; npm install
-  there + node build-app.js before the run.
 - v1.45.38 the podium release, all proven live: the records page opens over
   the calendar (a direct body child at the archive sub-sheet's rung — the
   cluster-order pin extends to the podium button), the chip row reads the
@@ -444,13 +446,15 @@ the service-worker stamp. It checks:
 
 ```bash
 cd tests/smoke
-npm install        # once after a restore (~1 min; reinstalls chromium + tailwindcss)
+npm ci             # installs the committed Chromium and tooling dependency tree
 node run.js        # rebuilds app.html from ../../index.html, extracts Chromium libs, serves on 8799, runs the smoke
 ```
 
 `run.js` self-heals the environment: the brotli-packed `al2023.tar.br` libs
 (libnspr4/libnss3) are re-extracted to `/tmp/chr-libs/lib` and put on
-`LD_LIBRARY_PATH` whenever missing, then the server starts and the smoke runs.
+`LD_LIBRARY_PATH` for the smoke process, then the server starts and the smoke runs.
+Run `node run.js` before standalone browser scripts on a fresh sandbox if their
+Chromium shared libraries are missing; `npm run test:offline` does not extract them.
 
 ## The tailwindcss CLI rides here
 
@@ -581,7 +585,11 @@ cells; both waits widened 300 → 1000ms. Text pins rode through the
 same window untouched — the roll never touches textContent, so the
 truth is readable at every instant; only SHAPE lies mid-roll.
 
-## Roll pins read mid-roll in the click's own task; shape pins wait the settle (v1.45.56)
+## Historical roll timing notes (v1.45.56)
+
+These describe that release, not a universal timing recipe. Prefer an observed
+condition over fixed sleeps where possible; the milestone check now uses an
+observer and a bounded settlement wait.
 
 The digit roll mounts its reel cells synchronously with the tap that
 triggers it, so a "the reels are mounted" pin goes IMMEDIATELY after

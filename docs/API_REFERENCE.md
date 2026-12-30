@@ -1,7 +1,7 @@
 # Singapore Airlines In-flight Menu — Reverse-Engineered API Reference
 
 **Target site:** https://inflightmenu.singaporeair.com/home
-**Host update:** v2 address supplied by the owner; live access has not been verified in this environment. Historical discovery details below date to 2026-09-11.
+**Status:** Historical observations below date to 2026-09-11. The v2 address was supplied by the owner but live access has not been verified in this environment. Endpoint, authentication, payload and image behavior may have changed; examples are not a current live-service guarantee. For the shipping proxy and allowed image hosts, inspect `api/sq.js` and its tests.
 
 **Discovered:** 2026-09-11 · by static analysis of the site's public JS bundles (no hacking, no credentials, no bypassed auth — the app ships its API contract to every browser that opens it)
 

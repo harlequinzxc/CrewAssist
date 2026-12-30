@@ -22,7 +22,7 @@ const chromium = require('@sparticuz/chromium').default;
         await page.waitForFunction(() => typeof upcomingRemember === 'function');
         const failures=await page.evaluate(() => {
             const keys=['crewAssist.upcoming','crewAssist.allFlights','crewAssist.dutyDays'], p=Storage.prototype, set=p.setItem, get=p.getItem, issues=[];
-            const old=JSON.stringify({'2026-12':[{ymd:'2026-12-01',fn:'old',kind:'off'}]});
+            const old=JSON.stringify({'2026-12':[{ymd:'2026-12-01',fn:'old',kind:'off'}],'2027-01':[{ymd:'2027-01-10',fn:'keep',kind:'off'}]});
             const archive=JSON.stringify([{id:'old',monthKey:'2026-12',sectorDate:'2026-12-01',flightType:'Layover',stationDisplay:'ZZZ',amount:55}]);
             const make=()=>({trips:[],days:[{ymd:'2026-12-05',kind:'fly',code:'NEW',fns:['123']}],flights:[{fn:'123',ymd:'2026-12-05',depDate:'2026-12-05',arrDate:'2026-12-05',dep:'SIN',arr:'KUL',stdHm:'09:00',staHm:'10:00',ft:'01:00'}],flyingDays:1,skippedDays:0,monthLabel:'2026-12',reconcileMonths:['2026-12']});
             for(const key of keys) for(const kind of ['throw','silent']) {
@@ -33,6 +33,10 @@ const chromium = require('@sparticuz/chromium').default;
                 renderRosterConfirm(parsed,'Roster.pdf');
                 const text=document.getElementById('chat-container').lastElementChild.textContent;
                 if(!injected || !parsed.rosterStorageError || localStorage.getItem(key)!==old || localStorage.getItem('crewAssist.archive')!==archive || !text.includes('Some roster data could not be saved'))issues.push(key+' '+kind);
+                // Retry the real partial state, rather than starting from a fresh seed.
+                upcomingRemember(parsed);
+                const values=keys.map(k=>JSON.parse(get.call(localStorage,k)));
+                if(parsed.rosterStorageError || values.some((v,i)=>!Array.isArray(v['2026-12']) || v['2026-12'].length!==1 || (i===2 ? v['2026-12'][0].code!=='NEW' : v['2026-12'][0].fn!=='123') || JSON.stringify(v['2027-01'])!==JSON.stringify(JSON.parse(old)['2027-01'])) || get.call(localStorage,'crewAssist.archive')!==archive)issues.push(key+' '+kind+' retry');
             }
             for(const key of keys) for(const scenario of ['read-error','corrupt-json','invalid-array','empty-value']) {
                 keys.forEach(k=>set.call(localStorage,k,old));set.call(localStorage,'crewAssist.archive',archive);
@@ -62,6 +66,6 @@ const chromium = require('@sparticuz/chromium').default;
         });
         assert.deepStrictEqual(failures, [], 'storage read/write refusals and incomplete save review are safe');
         assert.deepStrictEqual(errors, [], 'no page errors');
-        console.log('18/18 roster read/write scenarios, two sweep cases and incomplete-review safeguard passed in Chromium');
+        console.log('18/18 roster read/write scenarios, six partial-state retries, two sweep cases and incomplete-review safeguard passed in Chromium');
     } finally { if (browser) await browser.close(); await server.stop(); }
 })().catch(e => { console.error(e); process.exitCode=1; });

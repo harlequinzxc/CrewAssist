@@ -8,7 +8,7 @@ try{browser=await puppeteer.launch({executablePath:await chromium.executablePath
 for(const state of ['onboarding','main','archive','settings','calendar','passport','stats','calculator','flight-lookup','results','printer','images','roster-summary','save-review','saved-details','prefilled-calculator']){
  const page=await browser.newPage();await page.evaluateOnNewDocument(onboarding=>{
   if(!onboarding)localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'M',rank:'FS'}));
-  localStorage.setItem('crewAssist.wnSeen','1.72.22');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
+  localStorage.setItem('crewAssist.wnSeen','1.73.0');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');
   localStorage.setItem('crewAssist.archive',JSON.stringify([{id:'A',monthKey:'2026-09',sectorDate:'2026-09-10',stationDisplay:'KUL',flightType:'Turnaround',amount:100}]));
   localStorage.setItem('crewAssist.allFlights',JSON.stringify({'2025-06':[{fn:'106',dep:'SIN',arr:'KUL',ymd:'2025-06-01',stdYmd:'2025-06-01',staYmd:'2025-06-01',std:'08:00',sta:'09:00',ft:'01:00',pos:false}]}));
   const data={statusCode:200,legs:[{flightDetails:{departureAirportCode:'SIN',arrivalAirportCode:'LHR',departureLocalDate:'2026-12-01 22:00:00',arrivalLocalDate:'2026-12-02 06:00:00'},menu:{language:{EN_UK:{meals:[{mealServiceName:'Lunch',selectionDetails:[{mealCourses:[{category:'Main',items:[{name:'Chicken rice',description:'Served with vegetables and sauce'}]}]}]}]}}}}]};

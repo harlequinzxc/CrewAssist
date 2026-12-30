@@ -1,5 +1,9 @@
 # Main-course extraction — full review digest (v1.3 — rulings applied: G-class English protein hints KEPT, sauce-level traces IGNORED)
 
+This is a historical review and ruling record, not a live menu or a complete
+statement of current extraction behavior. Preserve the reviewed examples and
+owner decisions; check current code and tests before drawing conclusions.
+
 Corpus: 5,531 records · 1,139 unique (name, description) pairs · the 2024–2026 corpus — archived since v1.60.5 as `sq_main_courses_archive_2024-2026.json` beside this digest (the canonical `sq_main_courses.json` is the adopted snapshot; its fresh pairs live in the v1.4 addendum below).
 
 | Section | Unique dishes | Share |

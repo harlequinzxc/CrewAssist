@@ -7,7 +7,8 @@ that system — the copy, the targets, the mechanics and the rules. Any change
 to a walk (copy, target, step order, step count) goes through this file first,
 then `index.html`'s `CA_SPOT_TOURS` registry, then the test suites.
 
-Everything here is present tense and reflects the tour as it ships today.
+This is the intended current contract. Verify the registry and `tests/tour.test.js`
+when changing it; a document alone does not prove the current UI or phone behavior.
 
 ## How to read the walk tables
 

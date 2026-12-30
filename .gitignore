@@ -3,5 +3,7 @@ package-lock.json
 package.json
 icon-options/
 !tests/package.json
+!tests/package-lock.json
 .DS_Store
 !tests/smoke/package.json
+!tests/smoke/package-lock.json

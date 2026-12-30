@@ -3,9 +3,9 @@ const {R,boot,APP}=require('./_harness');
 (async()=>{
  const entries=[
   {id:'a',monthKey:'2025-03',sectorDate:'2025-03-10',savedAt:'2025-03-10',flightType:'Layover',stationDisplay:'KUL',amount:300,detail:{ifaTotal:200,lmaTotal:100}},
-  {id:'b',monthKey:'2026-09',sectorDate:'2026-09-10',savedAt:'2026-09-10',flightType:'Layover',stationDisplay:'NRT',amount:500,detail:{ifaTotal:400,lmaTotal:100}},
+  {id:'b',monthKey:'2026-09',sectorDate:'2026-09-10',savedAt:'2026-09-10',flightType:'Layover',stationDisplay:'NRT',amount:500,detail:{ifaTotal:400,lmaTotal:100,expense:100}},
   {id:'c',monthKey:'2026-10',sectorDate:'2026-10-25',savedAt:'2026-10-01',flightType:'Layover',stationDisplay:'LHR',amount:700,detail:{ifaTotal:500,lmaTotal:200}},
-  {id:'d',monthKey:'2026-11',sectorDate:'2026-11-10',savedAt:'2026-10-01',flightType:'Turnaround',stationDisplay:'KUL',amount:200,detail:{ifaTotal:200,lmaTotal:0}}
+  {id:'d',monthKey:'2026-11',sectorDate:'2026-11-10',savedAt:'2026-10-01',flightType:'Turnaround',stationDisplay:'KUL',amount:200,detail:{ifaTotal:200,lmaTotal:0,expense:50}}
  ];
  const {w,d}=await boot(APP,{now:'2026-10-20T12:00:00+08:00',seed:x=>{
   x.localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'Male',rank:'FS',basicSalary:4000}));
@@ -20,6 +20,7 @@ const {R,boot,APP}=require('./_harness');
  d.querySelector('[data-mode="salary"]').click();
  R.eq(tools.getAttribute('aria-hidden'),'false','salary view reveals chart basis');
  R.eq(basis.getAttribute('aria-checked'),'false','gross selected initially');
+ R.ok(!d.querySelector('.ca-arch-exp-marker'),'gross graph has no expense markers');
  let units=w.archChartUnits(w.loadArchive()).items;
  R.eq(units.find(x=>x.mk==='2026-09').total,w.archSalaryMonth('2026-09',by('2026-09')).gross,'gross month uses existing gross formula');
  const previous=d.getElementById('ca-arch-total').textContent;
@@ -33,7 +34,22 @@ const {R,boot,APP}=require('./_harness');
  const complete=units.filter(x=>x.mk<'2026-10'&&x.total>0.004).map(x=>x.total);
  const expected=complete.reduce((a,b)=>a+b,0)/complete.length;
  R.eq(d.getElementById('ca-arch-avglab').textContent,'Avg '+w.archKFmt(expected),'average line uses net completed months');
+ const sepCol=d.querySelector('#ca-arch-chart [data-mk="2026-09"]');
+ const marker=sepCol.querySelector('.ca-arch-exp-marker');
+ R.ok(!!marker,'recorded monthly expense creates a marker in net view');
+ R.ok(!d.getElementById('ca-arch-leg-exp').classList.contains('hidden'),'marker is explained in the legend');
+ R.ok(Math.abs(parseFloat(marker.style.bottom)-100*(sep.total-100)/sep.total)<0.01,'marker position represents net after expenses');
+ R.ok(sepCol.getAttribute('aria-label').includes('Expenses '+w.formatMoney(100)) && sepCol.getAttribute('aria-label').includes('Net after expenses '+w.formatMoney(sep.total-100)),'accessible bar names both expense and remaining net');
+ R.ok(!d.querySelector('#ca-arch-chart [data-mk="2026-10"] .ca-arch-exp-marker'),'zero expenses do not create a marker');
+ const updated=JSON.parse(w.localStorage.getItem('crewAssist.archive'));
+ updated.find(e=>e.id==='b').detail.expense=sep.total+200;
+ w.localStorage.setItem('crewAssist.archive',JSON.stringify(updated)); w.renderArch();
+ const negative=d.querySelector('#ca-arch-chart [data-mk="2026-09"]');
+ R.eq(negative.querySelector('.ca-arch-exp-marker').style.bottom,'0%','negative after-expenses amount clamps to the baseline');
+ R.ok(negative.getAttribute('aria-label').includes('below zero') && negative.getAttribute('aria-label').includes(w.formatMoney(-200)),'negative remainder is announced without misrepresenting it as zero');
+ w.localStorage.setItem('crewAssist.archive',JSON.stringify(entries)); w.renderArch();
  const future=d.querySelector('#ca-arch-chart [data-mk="2026-11"]');
+ R.ok(!future.querySelector('.ca-arch-exp-marker'),'future projection does not show an expense marker');
  R.ok(future.getAttribute('aria-label').includes(w.formatMoney(nov.total)),'future known salary projection is net, not gross');
  R.ok(!future.getAttribute('aria-label').includes(w.formatMoney(nov.sal.gross)),'future projection does not leak gross into net');
  d.querySelector('[data-scope="all"]').click();
@@ -43,6 +59,7 @@ const {R,boot,APP}=require('./_harness');
  R.eq(Math.round(y.total*100),Math.round(sum*100),'annual net sums month-by-month net');
  R.ok(d.getElementById('ca-arch-chartnote').textContent.toLowerCase().includes('annual net projection not shown'),'unavailable annual net projection is explained');
  R.ok(!d.querySelector('#ca-arch-chart [data-yr="2026"] .ca-arch-barproj'),'annual net graph does not invent a CPF projection');
+ R.ok(!d.querySelector('.ca-arch-exp-marker') && d.getElementById('ca-arch-leg-exp').classList.contains('hidden'),'annual graph has no monthly expense marker');
  R.ok(d.getElementById('ca-arch-leg-base').textContent.includes('Salary + fixed')&&d.getElementById('ca-arch-leg-flying').textContent.includes('Flying allowances'),'net stack legend identifies after-CPF components');
  basis.click();
  R.eq(w.archChartUnits(w.loadArchive()).items.find(x=>x.yr==='2026').total,w.archSalaryAgg(['2026-09','2026-10','2026-11'],entries).gross,'gross annual chart remains unchanged');

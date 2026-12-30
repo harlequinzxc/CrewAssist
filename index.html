@@ -25,6 +25,7 @@
     <script src="./input-parsing-v1.js"></script>
     <script src="./allowance-brackets-v1.js"></script>
     <script src="./roster-matching-v1.js"></script>
+    <script src="./ifa-rank-v1.js"></script>
 
 
     <style>
@@ -1254,7 +1255,11 @@
         .ca-arch-barcol { border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; padding: 0; flex: 1 1 0; min-width: 0; }
         .ca-arch-barcol:active .ca-arch-barlab { color: var(--sia-gold-ink, #7d650f); }
         .ca-arch-bararea { width: 100%; height: 120px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-        .ca-arch-bar { width: 100%; max-width: 26px; border-radius: 3px 3px 0 0; background: var(--ca-arch-bar); }
+        .ca-arch-bar { position: relative; width: 100%; max-width: 26px; border-radius: 3px 3px 0 0; background: var(--ca-arch-bar); }
+        /* A two-tone line remains legible over either salary segment. */
+        .ca-arch-exp-marker { position: absolute; z-index: 1; left: 0; right: 0; height: 2px; background: #fff; border-top: 1px solid #181818; border-bottom: 1px solid #181818; transform: translateY(50%); pointer-events: none; }
+        .ca-arch-exp-key { display: inline-block; width: 12px; height: 2px; background: #fff; border-top: 1px solid #181818; border-bottom: 1px solid #181818; }
+
         .ca-arch-bar.ca-arch-baron { background: linear-gradient(180deg, var(--sia-goldlt, #e7c860), var(--sia-gold, var(--ca-gold))); }
         .ca-arch-barproj { width: 100%; max-width: 26px; border-top: 1px dashed var(--ca-arch-proj-ink); background: repeating-linear-gradient(45deg, var(--ca-arch-proj) 0 4px, var(--ca-arch-proj-fade) 4px 8px); }
         /* v1.45.13: the diagonal stripe belongs to the FUTURE alone - an
@@ -2782,6 +2787,7 @@
                         <div class="ca-arch-legend-inner">
                             <span class="flex items-center gap-1.5"><span class="ca-arch-legsw"><span class="ca-arch-legsw-sal"></span></span><span class="ca-arch-leglab" id="ca-arch-leg-base">Salary + fixed</span></span>
                             <span class="flex items-center gap-1.5"><span class="ca-arch-legsw"><span class="ca-arch-legsw-fly"></span></span><span class="ca-arch-leglab" id="ca-arch-leg-flying">Flying allowances</span></span>
+                            <span class="flex items-center gap-1.5 hidden" id="ca-arch-leg-exp"><span class="ca-arch-exp-key" aria-hidden="true"></span><span class="ca-arch-leglab">Net after expenses</span></span>
                         </div>
                     </div>
                     <div class="ca-arch-chartwarning" id="ca-arch-chartwarning" aria-hidden="true"><p id="ca-arch-chartnote">Annual net projection not shown.</p></div>
@@ -3519,7 +3525,7 @@
             }
         }
 
-        var APP_VERSION = '1.72.22'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.73.0'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3541,6 +3547,12 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.73.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'See net earnings after expenses on the monthly graph.' }
+            ] },
+            { v: '1.72.23', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Rank selection is easier to maintain.' }
+            ] },
             { v: '1.72.22', d: '2026-09-15', items: [
                 { c: 'fix', t: 'Earnings exports are protected when device storage cannot be read.' }
             ] },
@@ -16476,15 +16488,7 @@ SLOT|Special Lve others`;
         // first solo (onboarding). Other ranks never tier; a profile with no
         // solo date (pre-hotfix install) keeps its stored rank untouched.
         function ifaRankKeyForDate(ymd) {
-            const rank = appProfile ? String(appProfile.rank || '') : '';
-            if (rank !== 'FS' && rank !== 'FSS') return rank;
-            const solo = appProfile ? String(appProfile.firstSoloYMD || '') : '';
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(solo) || !/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || ''))) return rank;
-            const flight = new Date(ymd + 'T00:00:00');
-            const cutoff = new Date(solo + 'T00:00:00');
-            if (isNaN(flight.getTime()) || isNaN(cutoff.getTime())) return rank;
-            cutoff.setMonth(cutoff.getMonth() + 24);
-            return flight < cutoff ? ('Jr. ' + rank) : rank;
+            return ifaRankForProfile(appProfile, ymd);
         }
 
         // v1.40.1 (owner order): a PAXING sector the roster gave no flight
@@ -18947,8 +18951,8 @@ SLOT|Special Lve others`;
         // expenses the crew actually spent on a stop (meals the company did
         // not cover, transport, laundry - one SGD lump sum per trip, filed
         // on the saved entry via its summary sheet). The figure is post-CPF
-        // money: it never touches the net headline, the chart or the
-        // insights - it only rides the salary surfaces as context.
+        // money: it does not change net, bar heights or insights; the monthly
+        // net chart marks the separately calculated after-expenses amount.
         function archEntryExp(e) {
             return Math.round((Number(e && e.detail && e.detail.expense) || 0) * 100) / 100;
         }
@@ -19253,7 +19257,7 @@ SLOT|Special Lve others`;
                 const noData = !m.count && (!lastRoster || mk > lastRoster);
                 const cop = archCopTotal(by[mk] || []);
                 const sal = isSalary && !noData ? archSalaryMonth(mk, by[mk] || []) : null;
-                return { mk: mk, total: (isSalary && sal) ? (isNet ? sal.net : sal.gross) : cop, cop: cop, sal: sal, netBase: isNet && sal ? archChartNetBase(sal) : 0, count: m.count, noData: noData };
+                return { mk: mk, total: (isSalary && sal) ? (isNet ? sal.net : sal.gross) : cop, cop: cop, sal: sal, netBase: isNet && sal ? archChartNetBase(sal) : 0, expenses: archExpTotal(by[mk] || []), count: m.count, noData: noData };
             };
             if (archState.scope === 'year') {
                 const yr = archSelYr();
@@ -19310,6 +19314,7 @@ SLOT|Special Lve others`;
             // The two-colour legend applies to salary bars in every scope.
             const legend = archEl('ca-arch-legend');
             if (legend) { legend.classList.toggle('ca-on', isSalary); legend.setAttribute('aria-hidden', String(!isSalary)); }
+            archEl('ca-arch-leg-exp').classList.toggle('hidden', !(isNet && units.kind === 'months'));
             let maxTotal = 0;
             units.items.forEach((u) => { maxTotal = Math.max(maxTotal, u.total); });
             archEl('ca-arch-peak').textContent = maxTotal > 0 ? archPeakFmt(maxTotal) : '';
@@ -19375,7 +19380,14 @@ SLOT|Special Lve others`;
                 const stub = !u.noData && (u.total <= 0 && projPx <= 0 && !isFuture);
                 const label = units.kind === 'years' ? u.yr : (MON3[parseInt(u.mk.slice(5, 7), 10) - 1] || '');
                 const tipLabel = units.kind === 'years' ? u.yr : archiveMonthLabel(u.mk);
-                const tipValue = u.noData ? 'No data yet' : formatMoney(tipNow) + (projTotal ? ' \u2192 ' + formatMoney(projTotal) : '');
+                let tipValue = u.noData ? 'No data yet' : formatMoney(tipNow) + (projTotal ? ' \u2192 ' + formatMoney(projTotal) : '');
+                // Future bars are projections, so do not imply their expenses
+                // or after-expenses earnings are final. Annual bars are outside
+                // the requested monthly graph.
+                const showExpense = isNet && units.kind === 'months' && !isFuture && !u.noData && u.expenses > 0.004 && u.total > 0;
+                const afterExpense = showExpense ? Math.round((u.total - u.expenses) * 100) / 100 : 0;
+                const markerPct = showExpense ? Math.max(0, Math.min(100, afterExpense / u.total * 100)) : 0;
+                const accessibleValue = tipValue + (showExpense ? ' \u00b7 Expenses ' + formatMoney(u.expenses) + ' \u00b7 Net after expenses ' + formatMoney(afterExpense) + (afterExpense < 0 ? ' (below zero)' : '') : '');
                 let inner = '';
                 if (isSalary && u.sal && !isFuture) {
                     // Salary is the upper bronze slice; flying sits below.
@@ -19385,11 +19397,11 @@ SLOT|Special Lve others`;
                     inner = '<div class="ca-arch-barsal" style="height:' + Math.max(0, salPx) + 'px"></div>'
                         + '<div class="ca-arch-barfly" style="height:' + flyPx + 'px"></div>';
                 }
-                html += '<button type="button" class="ca-arch-barcol' + (on ? ' ca-arch-baron' : '') + '" data-' + (units.kind === 'years' ? 'yr' : 'mk') + '="' + key + '" aria-label="' + tipLabel + ' \u00b7 ' + tipValue + '">'
+                html += '<button type="button" class="ca-arch-barcol' + (on ? ' ca-arch-baron' : '') + '" data-' + (units.kind === 'years' ? 'yr' : 'mk') + '="' + key + '" aria-label="' + tipLabel + ' \u00b7 ' + accessibleValue + '">'
                     + '<div class="ca-arch-bararea">'
                     + '<span class="ca-arch-bartip">' + tipLabel + ' \u00b7 ' + tipValue + '</span>'
                     + (projPx > 0 ? '<div class="ca-arch-barproj" style="height:' + projPx + 'px"></div>' : '')
-                    + '<div class="ca-arch-bar' + (on ? ' ca-arch-baron' : '') + ((isFuture && !u.noData && u.total <= 0.004) ? ' ca-arch-barfuture' : '') + '" style="height:' + (u.noData ? 0 : (stub ? 2 : (isFuture && u.total <= 0.004 ? 16 : Math.max(2, barPx)))) + 'px">' + (stub ? '' : inner) + '</div>'
+                    + '<div class="ca-arch-bar' + (on ? ' ca-arch-baron' : '') + ((isFuture && !u.noData && u.total <= 0.004) ? ' ca-arch-barfuture' : '') + '" style="height:' + (u.noData ? 0 : (stub ? 2 : (isFuture && u.total <= 0.004 ? 16 : Math.max(2, barPx)))) + 'px">' + (stub ? '' : inner) + (showExpense ? '<span class="ca-arch-exp-marker" aria-hidden="true" style="bottom:' + markerPct + '%"></span>' : '') + '</div>'
                     + '</div>'
                     + '<span class="ca-arch-barlab' + (on ? ' ca-arch-baron' : '') + '">' + label + '</span>'
                     + '</button>';
