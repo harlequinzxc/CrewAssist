@@ -1363,7 +1363,7 @@ function todayYmd() {
       // v1.45.13: the Year-by-Year legend names the stacked golds (salary only)
       const legend = d.getElementById('ca-arch-legend');
       R.ok(legend && legend.classList.contains('ca-on'), 'the legend rides under the Year-by-Year title in salary view');
-      R.ok(legend.textContent.indexOf('Salary + fixed') !== -1 && legend.textContent.indexOf('Flying allowances') !== -1, 'the legend names both stacked segments');
+      R.ok(legend.querySelector('[aria-label="Salary plus fixed"]') && legend.querySelector('[aria-label="Flying allowances"]'), 'the legend names both stacked segments');
       d.querySelector('.ca-arch-seg[data-mode="cop"]').click(); await wait(150);
       R.ok(!legend.classList.contains('ca-on'), 'the legend steps aside in COP view');
     }

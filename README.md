@@ -20,7 +20,8 @@ Saved flights show qualifying Singapore reports and arrivals for after-hours tra
 ## Features
 
 The monthly salary graph’s Net view marks net after recorded expenses; the
-bar itself remains estimated net before expenses.
+bar itself remains estimated net before expenses. Its compact legend uses
+Salary, Allowances and Net− (net after expenses).
 
 Browser zoom is allowed. Backup restore uses keyboard-operable picker buttons; calendar month and earnings filters expose their actions and selection states. Roster review disclosures and saved-entry inspection are keyboard accessible; automated checks do not replace phone or screen-reader testing.
 
