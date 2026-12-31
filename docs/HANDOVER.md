@@ -12,6 +12,40 @@
 
 ---
 
+## v1.74.0 — Singapore weather
+
+The chat chip opens a bottom sheet with forecast, station temperatures and an
+observed-radar history slider. `weather-v1.js` keeps each feed independent,
+refreshes every two minutes while visible and online, follows the latest frame
+unless the user chose history, and aborts or ignores requests after close or
+hide. Radar older than 30 minutes and future timestamps are identified; the
+forecast is checked against its validity period. Check Weather SG's observation
+endpoint does not supply reading times, so their freshness cannot be verified.
+The sheet uses no location permission. The map is approximate, and live data and
+map tiles are not precached.
+
+The reference was Check Weather SG (MIT code); its derived radar imagery has
+separate rights. `api/weather.js` instead obtains the latest 70 km radar images
+from NEA's data.gov.sg dataset under the Singapore Open Data Licence, including
+the previous Singapore date when needed at midnight. It uses the reference's
+forecast and observation services. It allowlists fixed upstreams, bounds the
+response, denies redirects and returns no-store. Browser images are restricted
+to the official radar bucket/path. OSM tiles are requested directly only when
+the sheet opens and carry visible attribution. Source access, availability,
+image delivery and licence coverage may change independently. Code attribution:
+`docs/CHECKWEATHER_LICENSE.md`.
+
+App v1.74.0 / cache v392. Checks: full regression 54/54 suites; full Chromium
+smoke 602/602 on the isolated rerun; focused weather Chromium and sheet axe
+checks passed at 320/390px in both themes; the weather chip and rail passed
+3/3 pointer runs. Real-worker offline and synthetic upgrade checks passed.
+The first full smoke, run concurrently with the battery, had rail timing and
+chart-focus failures; focused rail and chart checks passed, and their long-run
+root causes were not established. A later offline run hit the known detached
+Chromium page error; its isolated retry passed, without establishing the cause.
+Physical phone, screen-reader and live deployed third-party behaviour are not
+established by fixture tests.
+
 ## v1.73.1 — earnings graph marker and legend
 
 The monthly Net-after-expenses threshold now extends two pixels past each side

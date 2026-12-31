@@ -15,6 +15,7 @@ http.createServer((req, res) => {
         : url === '/rates.json' ? path.join(repo, 'rates.json')
         : url === '/ops.json' ? path.join(repo, 'ops.json')
         : url === '/sw.js' ? path.join(repo, 'sw.js')
+        : url === '/weather-v1.js' ? path.join(repo, 'weather-v1.js')
         : url === '/lma-date-format-v1.js' ? path.join(repo, 'lma-date-format-v1.js')
         : url === '/display-format-v1.js' ? path.join(repo, 'display-format-v1.js')
         : url === '/input-parsing-v1.js' ? path.join(repo, 'input-parsing-v1.js')

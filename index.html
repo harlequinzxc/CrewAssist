@@ -20,6 +20,7 @@
 
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="./weather-v1.js"></script>
     <script src="./lma-date-format-v1.js"></script>
     <script src="./display-format-v1.js"></script>
     <script src="./input-parsing-v1.js"></script>
@@ -29,6 +30,13 @@
 
 
     <style>
+        .weather-map { position: relative; width: 100%; aspect-ratio: 217 / 120; overflow: hidden; background: #a9c7cd; border-radius: 1rem; }
+        .weather-map-tiles { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .weather-map-tiles img, .weather-radar-image { position: absolute; max-width: none; }
+        .weather-radar-image { opacity: .72; pointer-events: none; }
+        .weather-map-credit { position: absolute; bottom: 0; right: 0; background: rgba(255,255,255,.92); color: #192029; font-size: 11px; padding: 2px 4px; }
+        .weather-copy p + p { margin-top: .45rem; }
+        .weather-slider { width: 100%; accent-color: #C9A227; min-height: 44px; }
         :root {
             /* Dark Mode Variables */
             --bg-color: #04070F;
@@ -2322,6 +2330,10 @@
                             <i data-lucide="printer" class="w-3.5 h-3.5 shrink-0"></i>
                             Print the menu.
                         </button>
+                        <button class="action-chip shrink-0 glass-panel rounded-full px-4 py-3.5 min-h-[48px] text-xs font-bold whitespace-nowrap transition-colors inline-flex items-center gap-1.5" data-intent="weather">
+                            <i data-lucide="cloud-sun" class="w-3.5 h-3.5 shrink-0"></i>
+                            Check Singapore weather
+                        </button>
                     </div>
 
                     <!-- Chat Input -->
@@ -2349,6 +2361,29 @@
         <div id="cabin-shutter" class="fixed inset-x-0 top-0 h-0 bg-[#E5E0D8] dark:bg-[#1A1F2E] z-50 overflow-hidden flex items-end justify-center transition-all duration-500 ease-in-out shadow-2xl pointer-events-none">
             <div class="w-full h-8 bg-[#D5D0C8] dark:bg-[#111520] rounded-b-xl flex items-center justify-center shadow-inner border-b border-black/10 dark:border-white/5">
                 <div class="w-16 h-1.5 rounded-full bg-black/20 dark:bg-white/20"></div>
+            </div>
+        </div>
+
+        <!-- Singapore weather -->
+        <div id="weather-backdrop" class="fixed inset-0 bg-black/60 z-40 hidden opacity-0 transition-opacity duration-300"></div>
+        <div id="weather-sheet" role="dialog" aria-modal="true" aria-labelledby="weather-title" class="fixed inset-x-0 bottom-0 top-[calc(60px+env(safe-area-inset-top,20px))] z-50 glass-sheet rounded-t-3xl translate-y-full transition-transform duration-300 flex flex-col">
+            <div class="w-full flex justify-center py-3 shrink-0"><div class="w-8 h-1.5 rounded-full bg-gray-400 dark:bg-gray-600"></div></div>
+            <div class="px-6 pb-8 overflow-y-auto max-w-xl mx-auto w-full space-y-6">
+                <div class="flex items-center justify-between"><h2 id="weather-title" class="text-xl font-bold">Singapore weather</h2><button id="weather-close" aria-label="Close weather" class="p-3.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+                <section aria-labelledby="weather-radar-title" class="space-y-2">
+                    <h3 id="weather-radar-title" class="font-bold">Rain radar</h3>
+                    <p id="weather-radar-status" role="status" class="text-xs">Loading radar…</p>
+                    <div class="weather-map"><div id="weather-map-tiles" class="weather-map-tiles" aria-hidden="true"></div><img id="weather-radar-image" class="weather-radar-image" alt="" aria-hidden="true"><a class="weather-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div>
+                    <p id="weather-map-status" role="status" class="text-xs"></p>
+                    <p id="weather-image-status" role="status" class="text-xs"></p>
+                    <p class="text-xs">Rain intensity: light <span style="color:#2CC53B">●</span> moderate <span style="color:#FCC344">●</span> heavy <span style="color:#F9282A">●</span></p>
+                    <label for="weather-slider" class="text-sm font-bold">Observed radar history</label>
+                    <input id="weather-slider" class="weather-slider" type="range" min="0" max="0" value="0" disabled>
+                    <p id="weather-frame-time" class="text-xs" aria-live="polite">Waiting for radar…</p>
+                </section>
+                <section aria-labelledby="weather-forecast-title" class="space-y-2"><h3 id="weather-forecast-title" class="font-bold">Two-hour forecast</h3><p id="weather-forecast-status" role="status" class="text-xs">Loading forecast…</p><p id="weather-forecast-period" class="text-xs"></p><div id="weather-forecast-list" class="weather-copy text-sm"></div></section>
+                <section aria-labelledby="weather-observations-title" class="space-y-2"><h3 id="weather-observations-title" class="font-bold">Station observations</h3><p id="weather-observations-status" role="status" class="text-xs">Loading observations…</p><div id="weather-observations-list" class="weather-copy text-sm"></div></section>
+                <p class="text-xs">Weather data: <a href="https://checkweather.sg/" target="_blank" rel="noopener noreferrer">Check Weather SG</a> and NEA / Meteorological Service Singapore via <a href="https://data.gov.sg/datasets/d_418e9ac3414fd927b7405631e0a7bc82/view" target="_blank" rel="noopener noreferrer">Weather Radar Images</a>. <a href="https://www.nea.gov.sg/open-data-licence/" target="_blank" rel="noopener noreferrer">Singapore Open Data Licence</a>. Radar is observed, not a forecast; map alignment is approximate. Availability is not guaranteed. <span id="weather-data-access"></span></p>
             </div>
         </div>
 
@@ -3526,7 +3561,7 @@
             }
         }
 
-        var APP_VERSION = '1.73.1'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.74.0'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3548,6 +3583,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.74.0', d: '2026-09-15', items: [
+                { c: 'new', t: 'Check Singapore weather and observed rain radar from chat.' }
+            ] },
             { v: '1.73.1', d: '2026-09-15', items: [
                 { c: 'imp', t: 'The earnings graph marker and legend are easier to read.' }
             ] },
@@ -4902,6 +4940,7 @@
                 const podcapx = document.getElementById('ca-rc-podcap-sheet');   // v1.46.1 hotfix: the passport picker rides above its passport
                 if (podcapx && !podcapx.classList.contains('translate-y-full')) { closePodCapPicker(); return; }
                 const closers = [
+                    ['weather-sheet', closeSingaporeWeather],
                     ['whatsnew-backdrop', closeWhatsNew],
                     ['ca-changelog-sheet', closeChangelog],
                     ['ca-arch-sheet', closeArchOverlay],
@@ -5468,7 +5507,8 @@
             document.querySelectorAll('.action-chip').forEach(chip => {
                 chip.addEventListener('click', (e) => {
                     if (isChatBusy()) return;
-                    processInput(e.currentTarget.innerText.trim());
+                    if (e.currentTarget.dataset.intent === 'weather') openSingaporeWeather();
+                    else processInput(e.currentTarget.innerText.trim());
                     // v1.48.1 (owner order): the rail scrolls back to its
                     // home position after every tap — a swiped rail never
                     // stays stranded mid-row when the crew's next glance

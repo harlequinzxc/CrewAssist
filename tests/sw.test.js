@@ -13,7 +13,7 @@ const SW = fs.readFileSync(path.resolve(__dirname, '..', 'sw.js'), 'utf8');
 const IX = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
 const BASE = 'https://crewassist.test';      // the SW's scope origin (no trailing slash)
 const ORIGIN = BASE + '/';                   // base for relative-URL resolution
-const CACHE = 'crewassist-v391';
+const CACHE = 'crewassist-v392';
 
 // Real CacheStorage keys are absolute URLs — normalise the same way so the
 // install's './index.html' and a navigation to the same document collide.
@@ -151,6 +151,8 @@ function bootSW() {
     const { drive, cache } = bootSW();
     const r = await drive({method:'GET',mode:'cors',destination:'',url:ORIGIN+'api/menu-photo?path=one'});
     R.ok(!r.handled && !cache(), 'photo endpoint bypasses service-worker caching');
+    const weather = await drive({method:'GET',mode:'cors',destination:'',url:ORIGIN+'api/weather?kind=radar'});
+    R.ok(!weather.handled && !cache(), 'weather endpoint bypasses service-worker caching');
   }
 
   // --- fetch: network-first for the shell ---
