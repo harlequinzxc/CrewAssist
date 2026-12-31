@@ -1,7 +1,8 @@
-const CACHE_NAME = 'crewassist-v391';
+const CACHE_NAME = 'crewassist-v392';
 const ASSETS = [
     './',
     './index.html',
+    './weather-v1.js',
     './lma-date-format-v1.js',
     './display-format-v1.js',
     './input-parsing-v1.js',
@@ -93,7 +94,7 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(req.url);
     // Photo references can be large; do not accumulate them in the app cache.
-    if (url.origin === self.location.origin && url.pathname === '/api/menu-photo') return;
+    if (url.origin === self.location.origin && (url.pathname === '/api/menu-photo' || url.pathname === '/api/weather')) return;
     const isAppShell =
         req.mode === 'navigate' ||
         req.destination === 'document' ||
