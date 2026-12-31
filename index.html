@@ -1256,9 +1256,10 @@
         .ca-arch-barcol:active .ca-arch-barlab { color: var(--sia-gold-ink, #7d650f); }
         .ca-arch-bararea { width: 100%; height: 120px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
         .ca-arch-bar { position: relative; width: 100%; max-width: 26px; border-radius: 3px 3px 0 0; background: var(--ca-arch-bar); }
-        /* A two-tone line remains legible over either salary segment. */
-        .ca-arch-exp-marker { position: absolute; z-index: 1; left: 0; right: 0; height: 2px; background: #fff; border-top: 1px solid #181818; border-bottom: 1px solid #181818; transform: translateY(50%); pointer-events: none; }
-        .ca-arch-exp-key { display: inline-block; width: 12px; height: 2px; background: #fff; border-top: 1px solid #181818; border-bottom: 1px solid #181818; }
+        /* The threshold and its key share the theme's foreground and surface. */
+        .ca-arch-exp-marker, .ca-arch-exp-key { height: 3px; background: var(--arch-fg); box-shadow: 0 0 0 1px var(--arch-surface); border-radius: 999px; }
+        .ca-arch-exp-marker { position: absolute; z-index: 1; left: -2px; right: -2px; transform: translateY(50%); pointer-events: none; }
+        .ca-arch-exp-key { display: inline-block; flex: none; width: 12px; }
 
         .ca-arch-bar.ca-arch-baron { background: linear-gradient(180deg, var(--sia-goldlt, #e7c860), var(--sia-gold, var(--ca-gold))); }
         .ca-arch-barproj { width: 100%; max-width: 26px; border-top: 1px dashed var(--ca-arch-proj-ink); background: repeating-linear-gradient(45deg, var(--ca-arch-proj) 0 4px, var(--ca-arch-proj-fade) 4px 8px); }
@@ -1268,7 +1269,7 @@
         /* Bronze is salary plus fixed items; gold is flying allowances. */
         .ca-arch-legend { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .25s ease, opacity .25s ease; }
         .ca-arch-legend.ca-on { grid-template-rows: 1fr; opacity: 1; }
-        .ca-arch-legend-inner { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 0; overflow: hidden; }
+        .ca-arch-legend-inner { display: flex; align-items: center; flex-wrap: nowrap; gap: 4px; min-height: 0; overflow: hidden; }
         html.ca-reduced .ca-arch-legend { transition: none; }
         .ca-arch-legend.ca-on ~ .relative { margin-top: 4px; }
         /* Each swatch repeats the same two layers as an unselected bar.
@@ -1277,7 +1278,7 @@
         .ca-arch-legsw-sal, .ca-arch-legsw-fly { display: block; width: 100%; height: 100%; }
         .ca-arch-legsw-sal { background: rgba(146, 94, 14, 0.45); }
         .ca-arch-legsw-fly { background: var(--ca-arch-bar); }
-        .ca-arch-leglab { font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--arch-muted); }
+        .ca-arch-leglab { font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; color: var(--arch-muted); }
         .ca-arch-barlab { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--arch-muted); margin-top: 6px; }
         .ca-arch-barlab.ca-arch-baron { color: var(--sia-gold-ink, #7d650f); }
         .ca-arch-bartip { display: none; position: relative; margin-bottom: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; background: rgba(10,12,20,.92); color: var(--ca-tip-ink); padding: 3px 7px; border-radius: 6px; font-variant-numeric: tabular-nums; }
@@ -2785,9 +2786,9 @@
                     </div>
                     <div class="ca-arch-legend" id="ca-arch-legend" aria-hidden="true">
                         <div class="ca-arch-legend-inner">
-                            <span class="flex items-center gap-1.5"><span class="ca-arch-legsw"><span class="ca-arch-legsw-sal"></span></span><span class="ca-arch-leglab" id="ca-arch-leg-base">Salary + fixed</span></span>
-                            <span class="flex items-center gap-1.5"><span class="ca-arch-legsw"><span class="ca-arch-legsw-fly"></span></span><span class="ca-arch-leglab" id="ca-arch-leg-flying">Flying allowances</span></span>
-                            <span class="flex items-center gap-1.5 hidden" id="ca-arch-leg-exp"><span class="ca-arch-exp-key" aria-hidden="true"></span><span class="ca-arch-leglab">Net after expenses</span></span>
+                            <span class="flex items-center gap-1.5" role="img" aria-label="Salary plus fixed" title="Salary + fixed"><span class="ca-arch-legsw"><span class="ca-arch-legsw-sal"></span></span><span class="ca-arch-leglab" id="ca-arch-leg-base">Salary</span></span>
+                            <span class="flex items-center gap-1.5" role="img" aria-label="Flying allowances" title="Flying allowances"><span class="ca-arch-legsw"><span class="ca-arch-legsw-fly"></span></span><span class="ca-arch-leglab" id="ca-arch-leg-flying">Allowances</span></span>
+                            <span class="flex items-center gap-1.5 hidden" id="ca-arch-leg-exp" role="img" aria-label="Net after expenses" title="Net after expenses"><span class="ca-arch-exp-key" aria-hidden="true"></span><span class="ca-arch-leglab">Net−</span></span>
                         </div>
                     </div>
                     <div class="ca-arch-chartwarning" id="ca-arch-chartwarning" aria-hidden="true"><p id="ca-arch-chartnote">Annual net projection not shown.</p></div>
@@ -3525,7 +3526,7 @@
             }
         }
 
-        var APP_VERSION = '1.73.0'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.73.1'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3547,6 +3548,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.73.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'The earnings graph marker and legend are easier to read.' }
+            ] },
             { v: '1.73.0', d: '2026-09-15', items: [
                 { c: 'new', t: 'See net earnings after expenses on the monthly graph.' }
             ] },

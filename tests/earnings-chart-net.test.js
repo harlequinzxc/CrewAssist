@@ -60,7 +60,7 @@ const {R,boot,APP}=require('./_harness');
  R.ok(d.getElementById('ca-arch-chartnote').textContent.toLowerCase().includes('annual net projection not shown'),'unavailable annual net projection is explained');
  R.ok(!d.querySelector('#ca-arch-chart [data-yr="2026"] .ca-arch-barproj'),'annual net graph does not invent a CPF projection');
  R.ok(!d.querySelector('.ca-arch-exp-marker') && d.getElementById('ca-arch-leg-exp').classList.contains('hidden'),'annual graph has no monthly expense marker');
- R.ok(d.getElementById('ca-arch-leg-base').textContent.includes('Salary + fixed')&&d.getElementById('ca-arch-leg-flying').textContent.includes('Flying allowances'),'net stack legend identifies after-CPF components');
+ R.ok(d.getElementById('ca-arch-leg-base').parentElement.getAttribute('aria-label')==='Salary plus fixed'&&d.getElementById('ca-arch-leg-flying').parentElement.getAttribute('aria-label')==='Flying allowances','net stack legend identifies after-CPF components');
  basis.click();
  R.eq(w.archChartUnits(w.loadArchive()).items.find(x=>x.yr==='2026').total,w.archSalaryAgg(['2026-09','2026-10','2026-11'],entries).gross,'gross annual chart remains unchanged');
  R.ok(basis.getAttribute('aria-label').includes('gross before CPF'),'gross basis labelled');

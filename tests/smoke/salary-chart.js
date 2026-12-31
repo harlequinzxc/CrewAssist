@@ -20,7 +20,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
             const RealDate = Date, fixed = RealDate.parse('2026-10-20T04:00:00Z');
             window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [fixed])); } static now() { return fixed; } };
             localStorage.setItem('crewAssist.profile', JSON.stringify({ name:'Chart Test', gender:'Male', rank:'FS', basicSalary:4000 }));
-            localStorage.setItem('crewAssist.wnSeen', '1.73.0');
+            localStorage.setItem('crewAssist.wnSeen', '1.73.1');
             localStorage.setItem('crewAssist.spotMainDone', '1');
             localStorage.setItem('crewAssist.installHintDone', '1');
             localStorage.setItem('crewAssist.archive', JSON.stringify([
@@ -34,6 +34,10 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
             localStorage.setItem('crewAssist.allFlights', JSON.stringify({'2026-10':[{ymd:'2026-10-31',fn:'1'}], '2026-11':[{ymd:'2026-11-01',fn:'2'}]}));
         });
         await page.goto('http://127.0.0.1:8799/', { waitUntil:'domcontentloaded', timeout:30000 });
+        // CDN fonts are blocked by this fixture. Load the shipped house faces
+        // so narrow-screen legend measurements use the real font metrics.
+        await page.addStyleTag({content:[400,500,600,700].map(w => `@font-face { font-family: "Plus Jakarta Sans"; src: url("/vendor/fonts/plus-jakarta-sans-${w}.woff2") format("woff2"); font-style: normal; font-weight: ${w}; }`).join('\n')});
+        await page.evaluate(() => Promise.all([400,500,600,700].map(w => document.fonts.load(w+' 11px "Plus Jakarta Sans"'))));
         await page.evaluate(() => { window.lucide = { createIcons() {} }; showArchiveOverlay(); document.querySelector('[data-scope="year"]').click(); document.querySelector('[data-mode="salary"]').click(); });
         await sleep(700);
         let count = 0;
@@ -74,7 +78,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
                 const sal=document.querySelector('.ca-arch-legsw-sal'), fly=document.querySelector('.ca-arch-legsw-fly');
                 return {visible:l.getAttribute('aria-hidden')==='false' && l.getBoundingClientRect().height>0,text:l.textContent,sal:getComputedStyle(sal).backgroundColor,fly:getComputedStyle(fly).backgroundColor,salBase:getComputedStyle(sal.parentElement).backgroundColor,flyBase:getComputedStyle(fly.parentElement).backgroundColor};
             });
-            check(legend.visible && legend.text.includes('Salary + fixed') && legend.text.includes('Flying allowances') && legend.sal==='rgba(146, 94, 14, 0.45)' && legend.fly==='rgba(212, 175, 55, 0.65)' && legend.salBase===legend.fly && legend.flyBase===legend.fly, (dark?'dark':'light')+' theme: legend labels and segment colours');
+            check(legend.visible && legend.text.includes('Salary') && legend.text.includes('Allowances') && legend.sal==='rgba(146, 94, 14, 0.45)' && legend.fly==='rgba(212, 175, 55, 0.65)' && legend.salBase===legend.fly && legend.flyBase===legend.fly, (dark?'dark':'light')+' theme: legend labels and segment colours');
             // Compare rendered pixels, not just raw RGBA values: each bar
             // slice is translucent over the bar's own translucent base.
             const points = await page.evaluate(() => {
@@ -109,9 +113,37 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
                 const col=document.querySelector('#ca-arch-chart [data-mk="2026-10"]'), bar=col.querySelector('.ca-arch-bar'), line=col.querySelector('.ca-arch-exp-marker');
                 const unit=archChartUnits(loadArchive()).items.find(x=>x.mk==='2026-10');
                 const r=bar.getBoundingClientRect(), m=line.getBoundingClientRect(), legend=document.getElementById('ca-arch-leg-exp').getBoundingClientRect();
-                return {height:r.height,width:m.width,actual:r.bottom-(m.top+m.height/2),expected:r.height*(unit.total-500)/unit.total,label:col.getAttribute('aria-label'),legend:legend.width>0 && legend.height>0,barWidth:r.width};
+                const root=document.querySelector('.ca-arch-legend-inner'), box=root.getBoundingClientRect();
+                const items=Array.from(root.children).map(e=>{const q=e.getBoundingClientRect();return {left:q.left,right:q.right,top:q.top,bottom:q.bottom,label:e.getAttribute('aria-label'),text:e.textContent.trim()};});
+                const key=document.querySelector('.ca-arch-exp-key'), a=getComputedStyle(line), b=getComputedStyle(key), surface=getComputedStyle(document.getElementById('ca-arch-trend'));
+                const lbl=getComputedStyle(document.getElementById('ca-arch-leg-base'));
+                return {height:r.height,width:m.width,actual:r.bottom-(m.top+m.height/2),expected:r.height*(unit.total-500)/unit.total,label:col.getAttribute('aria-label'),legend:legend.width>0 && legend.height>0,barWidth:r.width,
+                  sameStyle:a.backgroundColor===b.backgroundColor && a.boxShadow===b.boxShadow && a.height===b.height && a.borderRadius===b.borderRadius,
+                  fg:a.backgroundColor, shadow:a.boxShadow, surface:surface.backgroundColor, labelColor:lbl.color, labelSize:lbl.fontSize,
+                  oneRow:items.length===3 && items.every(i=>i.left>=box.left-0.5 && i.right<=box.right+0.5 && Math.abs(i.top-items[0].top)<1 && Math.abs(i.bottom-items[0].bottom)<1) && items.every((i,n)=>n===0 || i.left>=items[n-1].right), items};
             });
-            check(marker.legend && marker.width>0 && Math.abs(marker.width-marker.barWidth)<1 && Math.abs(marker.actual-marker.expected)<2 && marker.label.includes('Expenses $500.00') && marker.label.includes('Net after expenses'), width+'px '+(dark?'dark':'light')+': expense marker and accessible amount '+JSON.stringify(marker));
+            check(marker.legend && marker.width>0 && Math.abs(marker.width-marker.barWidth-4)<1 && Math.abs(marker.actual-marker.expected)<2 && marker.label.includes('Expenses $500.00') && marker.label.includes('Net after expenses'), width+'px '+(dark?'dark':'light')+': expense marker and accessible amount '+JSON.stringify(marker));
+            check(marker.sameStyle && marker.fg=== (dark?'rgb(255, 255, 255)':'rgb(17, 24, 39)') && marker.shadow.includes(marker.surface), width+'px '+(dark?'dark':'light')+': line and legend share themed foreground and surface outline '+JSON.stringify(marker));
+            check(marker.oneRow && marker.labelSize==='11px' && marker.items.map(i=>i.text).join('|')==='Salary|Allowances|Net−' && marker.items.map(i=>i.label).join('|')==='Salary plus fixed|Flying allowances|Net after expenses', width+'px '+(dark?'dark':'light')+': readable single-row legend with full accessible labels '+JSON.stringify(marker));
+            if (width===320) for (const selected of [false,true]) {
+                const points=await page.evaluate(on => {
+                    const col=document.querySelector('#ca-arch-chart [data-mk="2026-10"]'), bar=col.querySelector('.ca-arch-bar');
+                    col.classList.toggle('ca-arch-baron',on); bar.classList.toggle('ca-arch-baron',on);
+                    return ['.ca-arch-barsal','.ca-arch-barfly'].map(sel=>{const r=col.querySelector(sel).getBoundingClientRect();return {x:Math.floor((r.left+r.right)/2),y:Math.floor((r.top+r.bottom)/2)};});
+                },selected);
+                const png=await page.screenshot({encoding:'base64'});
+                const samples=await page.evaluate(async ({png,points})=>{
+                    const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],{type:'image/png'}));
+                    const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0);
+                    return points.map(p=>Array.from(ctx.getImageData(p.x,p.y,1,1).data).slice(0,3));
+                },{png,points});
+                const rgb=s=>s.match(/\d+/g).slice(0,3).map(Number);
+                const luminance=c=>c.map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[0.2126,0.7152,0.0722][i],0);
+                const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);};
+                const fg=rgb(marker.fg), outline=rgb(marker.surface), contrasts=samples.map(c=>Math.max(ratio(fg,c),ratio(outline,c)));
+                check(ratio(fg,outline)>=3 && contrasts.every(c=>c>=3), (dark?'dark':'light')+' '+(selected?'selected':'unselected')+': foreground or outline separates from both rendered bar fills '+JSON.stringify(contrasts));
+            }
+            await page.evaluate(()=>{const col=document.querySelector('#ca-arch-chart [data-mk="2026-10"]');col.classList.remove('ca-arch-baron');col.querySelector('.ca-arch-bar').classList.remove('ca-arch-baron');});
         }
         await page.evaluate(() => document.querySelector('[data-scope="all"]').click());
         check(await page.evaluate(() => !document.querySelector('.ca-arch-exp-marker') && document.getElementById('ca-arch-leg-exp').classList.contains('hidden')), 'annual graph has no monthly marker');

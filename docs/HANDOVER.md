@@ -12,6 +12,23 @@
 
 ---
 
+## v1.73.1 — earnings graph marker and legend
+
+The monthly Net-after-expenses threshold now extends two pixels past each side
+of the bar. It and its matching legend line share `--arch-fg` with an
+`--arch-surface` outline. The single-row legend reads Salary, Allowances and
+Net−; its accessible names retain the full meanings. Labels use the existing
+11px MICRO rung and muted theme ink. The earnings and expense calculations,
+marker position, data and graph scopes are unchanged.
+
+Focused Chromium salary-chart workflow: 46/46, including the locally shipped
+Plus Jakarta Sans faces, 320/390px light/dark layout and contrast-boundary
+checks against rendered selected and unselected bar fills. Full regression:
+52/52 suites; full browser smoke: 602/602; actual-worker offline and synthetic
+upgrade checks passed; automated accessibility audit found no violations in
+its covered states. Physical phones and screen readers were not tested.
+App v1.73.1 / cache v391.
+
 ## v1.73.0 — monthly Net graph expense marker
 
 The salary graph keeps its two existing components and gross/net switch. In

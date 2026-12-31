@@ -104,11 +104,11 @@ async function calcCard(page, { type, t1, t2, lma }) {
         ok(await page.evaluate(() => { const h = document.documentElement; const wasDark = h.classList.contains('dark'); h.classList.remove('dark'); const s = document.createElement('span'); s.className = 'text-sia-gold'; s.textContent = '.'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); if (wasDark) h.classList.add('dark'); return c; }) === 'rgb(125, 101, 15)', 'light-mode gold text computes to the measured #7d650f ink (divergence #3b: the rule rides the var token)');
 
         console.log('— release stamps —');
-        eq(await page.evaluate(() => window.APP_VERSION), '1.73.0', 'APP_VERSION is 1.73.0');
+        eq(await page.evaluate(() => window.APP_VERSION), '1.73.1', 'APP_VERSION is 1.73.1');
         eq(await page.evaluate(() => window.APP_OPS.sq.enabled === true && window.APP_OPS.sq.path === '/api/sq' && window.APP_OPS.notice === null), true, 'the ops config boots with the shipped defaults — SQ on, default path, no notice');
         ok(await page.evaluate(() => fetch('/ops.json').then((r) => r.ok)), 'ops.json is served beside rates.json');
-        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.73.0' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'new'; }), 'the changelog carries the 1.73.0 expense marker');
-        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v390'), 'the service-worker cache name is bumped to v390');
+        ok(await page.evaluate(() => { const e = APP_CHANGELOG[0]; return e && e.v === '1.73.1' && e.d === '2026-09-15' && e.items.length === 1 && e.items[0].c === 'imp'; }), 'the changelog carries the 1.73.1 graph legibility improvement');
+        ok((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('crewassist-v391'), 'the service-worker cache name is bumped to v391');
         ok(!((await page.evaluate(() => fetch('/sw.js').then((r) => r.text()))).includes('html2canvas')), 'v1.47.1: the service worker precaches no painter at all — the cameras hand-paint, so captures are offline by construction');
         ok(await page.evaluate(() => Promise.all([400, 500, 600, 700].map((w) => fetch('/vendor/fonts/plus-jakarta-sans-' + w + '.woff2').then((r) => r.ok))).then((xs) => xs.every(Boolean))), 'v1.46.1: all four house-font weights are served locally — the capture arms them in the live document and the painter\u2019s clone inherits true metrics (no fallback widths, no wrapping, no clipped descenders)');
         ok(await page.evaluate(async () => {
@@ -170,7 +170,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
 
         console.log('— what\'s new —');
         await page.waitForFunction(() => { const b = document.getElementById('whatsnew-backdrop'); return b && !b.classList.contains('hidden'); }, { timeout: 15000 });
-        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.73.0'; }), 'the What\'s New sheet carries the v1.73.0 header');
+        ok(await page.evaluate(() => { const heads = document.querySelectorAll('#whatsnew-list .ca-micro'); return heads[0].textContent === 'v1.73.1'; }), 'the What\'s New sheet carries the v1.73.1 header');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('Menu lookups use the updated SQ service address.') !== -1), 'the What\'s New sheet carries the SQ host pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('After-hours transport appears on eligible saved flights.') !== -1), 'the What\'s New sheet carries the after-hours pointer');
         ok(await page.evaluate(() => document.getElementById('whatsnew-list').innerText.indexOf('The year toggle moves forward before wrapping around.') !== -1), 'the What\'s New sheet carries the year-cycle pointer');
@@ -2094,7 +2094,7 @@ async function calcCard(page, { type, t1, t2, lma }) {
         console.log('— v1.45.13: the fresh-open earnings, chart mute + future stripes —');
         // still in salary + All-time (Year-by-Year): the legend must show
         ok(await page.evaluate(() => document.getElementById('ca-arch-legend').classList.contains('ca-on')), 'the Year-by-Year legend shows in salary view');
-        ok(await page.evaluate(() => { const l = document.getElementById('ca-arch-legend'); return l.textContent.indexOf('Salary + fixed') !== -1 && l.textContent.indexOf('Flying allowances') !== -1; }), 'the legend names both stacked golds');
+        ok(await page.evaluate(() => { const l = document.getElementById('ca-arch-legend'); return l.querySelector('[aria-label="Salary plus fixed"]') && l.querySelector('[aria-label="Flying allowances"]'); }), 'the legend names both stacked golds');
         const legSw = await page.evaluate(() => {
             const sal = document.querySelector('.ca-arch-legsw-sal'), fly = document.querySelector('.ca-arch-legsw-fly');
             const base = getComputedStyle(document.querySelector('.ca-arch-bar')).backgroundColor;
