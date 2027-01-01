@@ -20,8 +20,9 @@ Saved flights show qualifying Singapore reports and arrivals for after-hours tra
 ## Features
 
 The **Check Singapore weather** chat chip opens a Singapore-only forecast,
-station observations and observed rain-radar history. No location permission
-is needed. Data refreshes while the sheet is open and resumes after reconnecting;
+station observations and observed rain-radar history. The radar has playback,
+forecast groups can be expanded, and station readings can be searched. The
+map adapts to the selected theme. No location permission is needed. Data refreshes while the sheet is open and resumes after reconnecting;
 unavailable, expired and untimestamped information is labelled. Radar imagery
 comes from NEA's data.gov.sg API; forecast and observations use Check Weather
 SG's service. Map tiles come from OpenStreetMap. These online services can fail
@@ -58,7 +59,7 @@ Important profile, rates and earnings changes report storage failures rather tha
 ## File Structure
 
 - `index.html` — UI and the main coordinators for chat, calculations, roster import, calendar, earnings, menus and printer; selected helpers are in the versioned scripts below.
-- `weather-v1.js` / `api/weather.js` — the Singapore weather sheet and its fixed-source, no-store transport.
+- `weather-v2.js` / `api/weather.js` — the Singapore weather sheet and its fixed-source, no-store transport; `weather-v1.js` remains available for older cached pages.
 - `lma-date-format-v1.js`, `display-format-v1.js`, `input-parsing-v1.js`, `allowance-brackets-v1.js`, `roster-matching-v1.js`, `ifa-rank-v1.js` — versioned, precached helper scripts; their interfaces and safety boundaries are in `docs/SEPARATION_PLAN.md`.
 - `manifest.json` & `sw.js` — PWA install and cache.
 - `tw.css` & `tw.config.cjs` — the compiled Tailwind stylesheet and the config that rebuilds it (rebuild when class names change; the Tailwind CLI rides `tests/smoke/node_modules` because the repo root stays package-free by convention).

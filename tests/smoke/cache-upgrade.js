@@ -3,10 +3,10 @@ const http=require('http'),fs=require('fs'),path=require('path'),assert=require(
 process.env.LD_LIBRARY_PATH=['/tmp/chr-libs/lib',process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
 const chromium=require('@sparticuz/chromium').default,repo=path.resolve(__dirname,'../..');
 const sw=fs.readFileSync(path.join(repo,'sw.js'),'utf8'),app=fs.readFileSync(path.join(repo,'index.html'),'utf8');
-const previous=sw.replace(/const CACHE_NAME = '[^']+';/,"const CACHE_NAME = 'crewassist-previous-test';").replace("    './ifa-rank-v1.js',\n",'').replace("    './weather-v1.js',\n",'');
-if(previous===sw||!sw.includes("'./ifa-rank-v1.js'")||previous.includes("'./ifa-rank-v1.js'")||!sw.includes("'./weather-v1.js'")||previous.includes("'./weather-v1.js'"))throw Error('Worker fixture cannot model the previous shell');
+const previous=sw.replace(/const CACHE_NAME = '[^']+';/,"const CACHE_NAME = 'crewassist-previous-test';").replace("    './ifa-rank-v1.js',\n",'').replace("    './weather-v2.js',\n",'');
+if(previous===sw||!sw.includes("'./ifa-rank-v1.js'")||previous.includes("'./ifa-rank-v1.js'")||!sw.includes("'./weather-v2.js'")||previous.includes("'./weather-v2.js'"))throw Error('Worker fixture cannot model the previous shell');
 const oldPage='<!doctype html><html><head><script src="/lma-date-format-v1.js"></script><script src="/display-format-v1.js"></script><script src="/input-parsing-v1.js"></script><script src="/allowance-brackets-v1.js"></script><script src="/roster-matching-v1.js"></script></head><body>Previous shell<script>navigator.serviceWorker.register("/sw.js");</script></body></html>';
-const allowed=new Set(['/weather-v1.js','/lma-date-format-v1.js','/display-format-v1.js','/input-parsing-v1.js','/allowance-brackets-v1.js','/roster-matching-v1.js','/ifa-rank-v1.js','/tw.css','/manifest.json','/rates.json','/ops.json',...['favicon.png','logo-192.png','logo-512.png','app-icon-180.png','app-icon-192.png','app-icon-512.png'].map(x=>'/icons/'+x),...['400','500','600','700'].map(x=>'/vendor/fonts/plus-jakarta-sans-'+x+'.woff2')]);
+const allowed=new Set(['/weather-v2.js','/weather-v1.js','/lma-date-format-v1.js','/display-format-v1.js','/input-parsing-v1.js','/allowance-brackets-v1.js','/roster-matching-v1.js','/ifa-rank-v1.js','/tw.css','/manifest.json','/rates.json','/ops.json',...['favicon.png','logo-192.png','logo-512.png','app-icon-180.png','app-icon-192.png','app-icon-512.png'].map(x=>'/icons/'+x),...['400','500','600','700'].map(x=>'/vendor/fonts/plus-jakarta-sans-'+x+'.woff2')]);
 (async()=>{let stage='old',browser;const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://localhost').pathname;res.setHeader('Cache-Control','no-store');
 if(url==='/sw.js'){res.writeHead(200,{'content-type':'application/javascript'});return res.end(stage==='old'?previous:sw)}
 if(url==='/'||url==='/index.html'){res.writeHead(200,{'content-type':'text/html'});return res.end(stage==='old'?oldPage:app)}
@@ -16,7 +16,7 @@ try{browser=await puppeteer.launch({executablePath:await chromium.executablePath
 await page.evaluateOnNewDocument(()=>{localStorage.setItem('crewAssist.wnSeen','99.0.0');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');window.lucide={createIcons(){}}});
 await page.goto('http://127.0.0.1:8805/index.html',{waitUntil:'domcontentloaded'});await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,r)=>setTimeout(()=>r(Error('previous worker timed out')),45000))]));
 await page.reload({waitUntil:'domcontentloaded'});assert(await page.evaluate(()=>!!navigator.serviceWorker.controller),'previous worker controls old shell');
-assert(await page.evaluate(async()=>{const c=await caches.open('crewassist-previous-test');return !!(await c.match('/roster-matching-v1.js'))&&!(await c.match('/ifa-rank-v1.js'))&&!(await c.match('/weather-v1.js'))}),'previous cache has old scripts only');
+assert(await page.evaluate(async()=>{const c=await caches.open('crewassist-previous-test');return !!(await c.match('/roster-matching-v1.js'))&&!(await c.match('/ifa-rank-v1.js'))&&!(await c.match('/weather-v2.js'))}),'previous cache has old scripts only');
 // Keep the old document open during activation: the new worker must still
 // serve its immutable helper URL, and app data must survive the upgrade.
 const savedData={
@@ -30,7 +30,7 @@ await page.evaluate(data=>Object.entries(data).forEach(([k,v])=>localStorage.set
 const checkSavedData=async(label)=>{const actual=await page.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(savedData));assert.deepStrictEqual(actual,savedData,label)};
 stage='new';await page.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()});
 await page.waitForFunction(async()=>{const keys=await caches.keys();return !keys.includes('crewassist-previous-test')&&keys.some(k=>/^crewassist-v\d+$/.test(k))},{timeout:60000});
-assert(await page.evaluate(async()=>!!(await caches.match('/weather-v1.js'))),'upgrade precaches the weather sheet');
+assert(await page.evaluate(async()=>!!(await caches.match('/weather-v2.js'))),'upgrade precaches the weather sheet');
 await page.setOfflineMode(true);
 assert(await page.evaluate(async()=>{const response=await fetch('/display-format-v1.js');return response.ok&&(await response.text()).includes('function formatMoney');}),'old page can still fetch its immutable helper offline after upgrade');
 await page.setOfflineMode(false);

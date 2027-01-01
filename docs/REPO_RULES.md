@@ -90,7 +90,8 @@ To publish new **rates** to everyone: change `rates.json` (or paste an Export), 
 
 | Path | Role |
 |---|---|
-| `index.html` | Main UI and calculator coordinator, with inline scripts and six local helper scripts; see `SEPARATION_PLAN.md`. |
+| `index.html` | Main UI and calculator coordinator, with inline scripts and versioned local scripts; see `SEPARATION_PLAN.md`. |
+| `weather-v2.js` | Singapore weather sheet, buffered observed radar playback and refresh lifecycle. Retain `weather-v1.js` for older cached pages. |
 | `ifa-rank-v1.js` | Immutable, precached rank and first-solo decision helper. |
 | `roster-matching-v1.js` | Immutable, precached pure roster grouping and archive identity helpers. Duty boundaries, date handling, signatures and incomplete-trip flags must retain their existing semantics. |
 | `allowance-brackets-v1.js` | Immutable, precached bracket lookup. It sorts a copy and preserves inclusive boundaries, fallback and custom-rate behaviour. Never pair its extraction with a rule change. |

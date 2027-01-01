@@ -16,10 +16,11 @@ npm test           # or: node run-all.js
 
 `weather-transport.test.js` exercises the fixed, bounded weather proxy,
 including Singapore-midnight history and failures. `weather-ui.test.js`
-exercises the shipping sheet, independent feeds, selection, stale/offline
-states and rejected image hosts. `smoke/weather.js` drives the sheet in real
-Chromium with fixtures across narrow light/dark layouts and runs axe on the
-sheet. `smoke/weather-chip-rail.js` tests pointer access and the rail reset;
+exercises the shipping sheet, independent feeds, forecast groups, station search,
+selection, stale/offline states and rejected image hosts. `smoke/weather.js`
+drives the sheet in real Chromium with fixtures, including delayed radar
+frames, playback, unchanged forecast and station nodes while scrubbing, and
+narrow light/dark layouts; it runs axe on the sheet in both themes. `smoke/weather-chip-rail.js` tests pointer access and the rail reset;
 `smoke/lma-format-offline.js` checks the sheet's offline status with the real
 worker. These fixture tests do not establish third-party uptime, live image
 delivery or physical-phone access.
