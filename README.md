@@ -33,7 +33,7 @@ The monthly salary graph’s Net view marks net after recorded expenses; the
 bar itself remains estimated net before expenses. Its compact legend uses
 Salary, Allowances and Net− (net after expenses).
 
-Browser zoom is allowed. Backup restore uses keyboard-operable picker buttons; calendar month and earnings filters expose their actions and selection states. Roster review disclosures and saved-entry inspection are keyboard accessible; automated checks do not replace phone or screen-reader testing.
+The app restricts page zoom from touch gestures; this limits users who rely on zoom to read. Browser and accessibility settings can override viewport restrictions. The menu-photo viewer retains its own pinch-to-zoom and the printer retains its zoom controls. Backup restore uses keyboard-operable picker buttons; calendar month and earnings filters expose their actions and selection states. Roster review disclosures and saved-entry inspection are keyboard accessible; automated checks do not replace phone or screen-reader testing.
 
 Important profile, rates and earnings changes report storage failures rather than claiming success. Menu lookup remains usable if offline caching fails and warns that the menu was not saved; preference and tour-choice failures are also reported. Backup export reports storage-read or delivery failures; expired-menu cleanup retries when storage refuses removal. Failed undo actions remain retryable while the undo is available.
 

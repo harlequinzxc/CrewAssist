@@ -25,6 +25,12 @@ narrow light/dark layouts; it runs axe on the sheet in both themes. `smoke/weath
 worker. These fixture tests do not establish third-party uptime, live image
 delivery or physical-phone access.
 
+`weather-zoom.test.js` checks the weather title, visible linked map attribution,
+and that cancelable page-zoom gesture events are prevented without stopping
+propagation. `smoke/weather-zoom.js` exercises mobile Chromium touch pinch and
+double tap, photo-specific pinch, and a zoomable positive control. It does not
+establish iOS Safari, device accessibility settings or physical-phone behaviour.
+
 The monthly Net graph expense marker is covered by
 `earnings-chart-net.test.js` and `smoke/salary-chart.js` (including negative
 balances, scope, marker/legend matching, contrast separation against rendered
