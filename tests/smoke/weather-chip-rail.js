@@ -11,7 +11,7 @@ const sleep = ms => new Promise(r => setTimeout(r,ms));
   browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:chromium.headless,defaultViewport:{width:320,height:720,hasTouch:true}});
   const page=await browser.newPage();
   await page.setRequestInterception(true); page.on('request',r=>r.url().startsWith('http://127.0.0.1:8802/')?r.continue():r.abort());
-  await page.evaluateOnNewDocument(()=>{localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'Male',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.74.1');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');});
+  await page.evaluateOnNewDocument(()=>{localStorage.setItem('crewAssist.profile',JSON.stringify({name:'Test',gender:'Male',rank:'FS'}));localStorage.setItem('crewAssist.wnSeen','1.74.2');localStorage.setItem('crewAssist.spotMainDone','1');localStorage.setItem('crewAssist.installHintDone','1');});
   await page.goto('http://127.0.0.1:8802/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof isChatBusy==='function'&&!isChatBusy());
   const oldChip = await page.evaluate(async () => { const rail=document.getElementById('action-chips'), width=rail.style.width; rail.style.width='220px'; rail.scrollLeft=60; document.querySelectorAll('.action-chip')[0].click(); await new Promise(r=>setTimeout(r,900)); const left=rail.scrollLeft; rail.style.width=width; return left; });
   assert.equal(oldChip,0,'existing action still returns the rail home');

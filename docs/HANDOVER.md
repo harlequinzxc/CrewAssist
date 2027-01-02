@@ -12,6 +12,19 @@
 
 ---
 
+## v1.74.2 — weather title and touch zoom
+
+The weather sheet title reads “Singapore Weather”. The map keeps the visible,
+linked OpenStreetMap attribution at 11px: the tile policy requires clear
+attribution, and reducing it below the app's minimum text size would impair
+legibility. The viewport requests no scaling and the root uses touch-action
+manipulation; cancelable WebKit gesture-start/change events are prevented
+without stopping event propagation. The menu-photo pinch and printer zoom are
+separate app features and remain available. Restricting page zoom limits
+accessibility; some browser or operating-system settings may override viewport
+restrictions. Actual phone/iOS behaviour is not established by Chromium
+emulation. App v1.74.2 / cache v394.
+
 ## v1.74.1 — weather sheet usability
 
 The weather sheet uses theme-token surface cards and a dark-only filter on the

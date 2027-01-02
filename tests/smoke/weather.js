@@ -33,7 +33,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
             const D = Date, fixed = D.parse('2026-09-15T04:40:00Z');
             window.Date = class extends D { constructor(...a) { super(...(a.length?a:[fixed])); } static now() { return fixed; } };
             localStorage.setItem('crewAssist.profile', JSON.stringify({name:'Test',gender:'Male',rank:'FS'}));
-            localStorage.setItem('crewAssist.wnSeen','1.74.1'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1');
+            localStorage.setItem('crewAssist.wnSeen','1.74.2'); localStorage.setItem('crewAssist.spotMainDone','1'); localStorage.setItem('crewAssist.installHintDone','1');
         });
         await page.goto('http://127.0.0.1:8801/', {waitUntil:'domcontentloaded'});
         await page.waitForSelector('[data-intent="weather"]');
