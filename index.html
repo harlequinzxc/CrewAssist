@@ -20,7 +20,7 @@
 
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="./weather-v1.js"></script>
+    <script src="./weather-v2.js"></script>
     <script src="./lma-date-format-v1.js"></script>
     <script src="./display-format-v1.js"></script>
     <script src="./input-parsing-v1.js"></script>
@@ -30,13 +30,30 @@
 
 
     <style>
-        .weather-map { position: relative; width: 100%; aspect-ratio: 217 / 120; overflow: hidden; background: #a9c7cd; border-radius: 1rem; }
+        .weather-card { padding: 16px; border: 1px solid var(--ca-hairline); border-radius: 18px; background: var(--ca-surface-2); }
+        .weather-map { position: relative; width: 100%; aspect-ratio: 217 / 120; overflow: hidden; background: var(--ca-surface-2); border: 1px solid var(--ca-hairline); border-radius: 1rem; }
         .weather-map-tiles { position: absolute; inset: 0; width: 100%; height: 100%; }
+        html.dark .weather-map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
         .weather-map-tiles img, .weather-radar-image { position: absolute; max-width: none; }
-        .weather-radar-image { opacity: .72; pointer-events: none; }
-        .weather-map-credit { position: absolute; bottom: 0; right: 0; background: rgba(255,255,255,.92); color: #192029; font-size: 11px; padding: 2px 4px; }
-        .weather-copy p + p { margin-top: .45rem; }
-        .weather-slider { width: 100%; accent-color: #C9A227; min-height: 44px; }
+        .weather-radar-image { opacity: 0; pointer-events: none; }
+        .weather-radar-image.is-visible { opacity: .72; }
+        .weather-map-credit { position: absolute; bottom: 0; right: 0; background: var(--ca-panel-bg); color: var(--ca-ink-stone); font-size: 11px; padding: 2px 4px; }
+        html:not(.dark) .weather-map-credit { color: var(--ca-panel-ink); }
+        .weather-slider { width: 100%; accent-color: var(--ca-gold); min-height: 44px; }
+        .weather-frame-time { font-variant-numeric: tabular-nums; line-height: 1.4; height: 1.4em; white-space: nowrap; overflow-x: auto; }
+        .weather-play { min-width: 64px; min-height: 44px; border-radius: 999px; border: 1px solid var(--ca-gold-line); color: var(--sia-gold-ink); padding: 0 12px; font-size: 12px; font-weight: 700; }
+        .weather-controls { display: flex; align-items: center; gap: 10px; }
+        .weather-groups { display: grid; gap: 8px; }
+        .weather-group { padding: 10px; border: 1px solid var(--ca-hairline); border-radius: 12px; }
+        .weather-group-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+        .weather-condition { color: var(--sia-gold-ink); background: var(--ca-gold-soft-12); border: 1px solid var(--ca-gold-line); border-radius: 999px; padding: 3px 9px; font-weight: 700; }
+        .weather-expand { order: 2; min-height: 40px; color: var(--text-main); font-weight: 700; }
+        .weather-areas { order: 3; flex-basis: 100%; display: block; margin-top: 8px; color: var(--ca-ink-stone); line-height: 1.5; }
+        .weather-areas[hidden], .weather-station[hidden] { display: none; }
+        .weather-search { width: 100%; min-height: 44px; border: 1px solid var(--ca-input-line); border-radius: 12px; background: var(--ca-surface-1); color: var(--text-main); padding: 8px 12px; }
+        .weather-station { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--ca-hairline); }
+        .weather-metric { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+        .weather-footer { color: var(--ca-ink-stone); line-height: 1.5; }
         :root {
             /* Dark Mode Variables */
             --bg-color: #04070F;
@@ -2370,20 +2387,20 @@
             <div class="w-full flex justify-center py-3 shrink-0"><div class="w-8 h-1.5 rounded-full bg-gray-400 dark:bg-gray-600"></div></div>
             <div class="px-6 pb-8 overflow-y-auto max-w-xl mx-auto w-full space-y-6">
                 <div class="flex items-center justify-between"><h2 id="weather-title" class="text-xl font-bold">Singapore weather</h2><button id="weather-close" aria-label="Close weather" class="p-3.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button></div>
-                <section aria-labelledby="weather-radar-title" class="space-y-2">
+                <section aria-labelledby="weather-radar-title" class="weather-card space-y-2">
                     <h3 id="weather-radar-title" class="font-bold">Rain radar</h3>
                     <p id="weather-radar-status" role="status" class="text-xs">Loading radar…</p>
-                    <div class="weather-map"><div id="weather-map-tiles" class="weather-map-tiles" aria-hidden="true"></div><img id="weather-radar-image" class="weather-radar-image" alt="" aria-hidden="true"><a class="weather-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div>
+                    <div class="weather-map"><div id="weather-map-tiles" class="weather-map-tiles" aria-hidden="true"></div><img id="weather-radar-image" class="weather-radar-image" alt="" aria-hidden="true"><img id="weather-radar-buffer" class="weather-radar-image" alt="" aria-hidden="true"><a class="weather-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div>
+                    <p id="weather-frame-time" class="weather-frame-time text-xs" aria-live="polite">Waiting for radar…</p>
                     <p id="weather-map-status" role="status" class="text-xs"></p>
                     <p id="weather-image-status" role="status" class="text-xs"></p>
                     <p class="text-xs">Rain intensity: light <span style="color:#2CC53B">●</span> moderate <span style="color:#FCC344">●</span> heavy <span style="color:#F9282A">●</span></p>
                     <label for="weather-slider" class="text-sm font-bold">Observed radar history</label>
-                    <input id="weather-slider" class="weather-slider" type="range" min="0" max="0" value="0" disabled>
-                    <p id="weather-frame-time" class="text-xs" aria-live="polite">Waiting for radar…</p>
+                    <div class="weather-controls"><button id="weather-play" class="weather-play" type="button" aria-label="Play radar history" aria-pressed="false" disabled>Play</button><input id="weather-slider" class="weather-slider" type="range" min="0" max="0" value="0" disabled></div>
                 </section>
-                <section aria-labelledby="weather-forecast-title" class="space-y-2"><h3 id="weather-forecast-title" class="font-bold">Two-hour forecast</h3><p id="weather-forecast-status" role="status" class="text-xs">Loading forecast…</p><p id="weather-forecast-period" class="text-xs"></p><div id="weather-forecast-list" class="weather-copy text-sm"></div></section>
-                <section aria-labelledby="weather-observations-title" class="space-y-2"><h3 id="weather-observations-title" class="font-bold">Station observations</h3><p id="weather-observations-status" role="status" class="text-xs">Loading observations…</p><div id="weather-observations-list" class="weather-copy text-sm"></div></section>
-                <p class="text-xs">Weather data: <a href="https://checkweather.sg/" target="_blank" rel="noopener noreferrer">Check Weather SG</a> and NEA / Meteorological Service Singapore via <a href="https://data.gov.sg/datasets/d_418e9ac3414fd927b7405631e0a7bc82/view" target="_blank" rel="noopener noreferrer">Weather Radar Images</a>. <a href="https://www.nea.gov.sg/open-data-licence/" target="_blank" rel="noopener noreferrer">Singapore Open Data Licence</a>. Radar is observed, not a forecast; map alignment is approximate. Availability is not guaranteed. <span id="weather-data-access"></span></p>
+                <section aria-labelledby="weather-forecast-title" class="weather-card space-y-2"><h3 id="weather-forecast-title" class="font-bold">Two-hour forecast</h3><p id="weather-forecast-status" role="status" class="text-xs">Loading forecast…</p><p id="weather-forecast-period" class="text-xs"></p><div id="weather-forecast-list" class="weather-groups text-sm"></div></section>
+                <section aria-labelledby="weather-observations-title" class="weather-card space-y-2"><h3 id="weather-observations-title" class="font-bold">Station observations</h3><p id="weather-observations-status" role="status" class="text-xs">Loading observations…</p><label for="weather-search" class="text-sm font-bold">Search stations</label><input id="weather-search" class="weather-search text-sm" type="search" placeholder="Search by station name" autocomplete="off"><p id="weather-search-empty" class="text-xs" hidden>No stations match.</p><div id="weather-observations-list" class="text-sm"></div></section>
+                <p class="weather-footer text-xs">Weather data: <a href="https://checkweather.sg/" target="_blank" rel="noopener noreferrer">Check Weather SG</a> and NEA / Meteorological Service Singapore via <a href="https://data.gov.sg/datasets/d_418e9ac3414fd927b7405631e0a7bc82/view" target="_blank" rel="noopener noreferrer">Weather Radar Images</a>. <a href="https://www.nea.gov.sg/open-data-licence/" target="_blank" rel="noopener noreferrer">Singapore Open Data Licence</a>. Radar is observed, not a forecast; map alignment is approximate. Availability is not guaranteed. <span id="weather-data-access"></span></p>
             </div>
         </div>
 
@@ -3561,7 +3578,7 @@
             }
         }
 
-        var APP_VERSION = '1.74.0'; // var: tests and the console can read the running version
+        var APP_VERSION = '1.74.1'; // var: tests and the console can read the running version
         // v1.35.0 (owner ruling, supersedes the flat list): the app keeps a
         // full versioned CHANGELOG, newest first. What's New shows only the
         // delta — every version NEWER than the last one the crew saw
@@ -3583,6 +3600,9 @@
         // twenty "Hotfix:" rows read as noise. Each line keeps one
         // sentence; the substance survives the fold.
         const APP_CHANGELOG = [
+            { v: '1.74.1', d: '2026-09-15', items: [
+                { c: 'imp', t: 'Explore Singapore weather with clearer cards and radar playback.' }
+            ] },
             { v: '1.74.0', d: '2026-09-15', items: [
                 { c: 'new', t: 'Check Singapore weather and observed rain radar from chat.' }
             ] },

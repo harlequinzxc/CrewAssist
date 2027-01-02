@@ -12,6 +12,27 @@
 
 ---
 
+## v1.74.1 — weather sheet usability
+
+The weather sheet uses theme-token surface cards and a dark-only filter on the
+OSM tile pane; radar colours remain unfiltered. Forecast conditions show area
+counts with expandable lists, and observations use searchable station rows
+with non-breaking metrics. The map timestamp uses tabular figures and a stable
+single-line layout. Playback pauses on close, hidden or offline.
+
+`weather-v2.js` keeps the displayed radar layer and timestamp together while
+another image loads, then swaps the two layers without rebuilding the sheet.
+An image failure retains the last displayed frame and says so. Slider input
+does not rebuild forecast or observation nodes. `weather-v1.js` remains
+precached for older pages; the new worker precaches v2. Data sources, freshness
+rules, radar projection approximation and no-location behaviour are unchanged.
+App v1.74.1 / cache v393. Checks: 54/54 regression suites and 602/602 full
+Chromium smoke checks; focused browser checks cover buffered frames, playback,
+search, 320/390px light/dark layout and axe in both themes. Offline and synthetic
+upgrade checks passed, as did a representative non-weather computed-style
+comparison in both themes. The tests use fixtures; physical phones, screen
+readers and live third-party delivery were not verified.
+
 ## v1.74.0 — Singapore weather
 
 The chat chip opens a bottom sheet with forecast, station temperatures and an
